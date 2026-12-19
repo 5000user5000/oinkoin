@@ -8,9 +8,12 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:piggybank/i18n.dart';
 
 import '../helpers/alert-dialog-builder.dart';
+import '../helpers/records-utility-functions.dart' show obscuredAmountText;
 import '../services/backup-service.dart';
 import '../services/local-backup-format.dart';
 import '../services/logger.dart';
+import '../services/restore-review.dart';
+import '../services/service-config.dart';
 
 /// Logs the app lifecycle transitions observed during a restore attempt.
 ///
@@ -234,47 +237,9 @@ class BackupRestoreDialog {
         }
         return;
       }
-      if (!context.mounted || !await _confirmRestore(context, prepared)) return;
-      if (!context.mounted) return;
-
-      final restore = BackupService.restorePreparedBackupWithResult(
-        prepared,
-        restorePointDirectory: BackupService.getRestorePointDirectory,
-      );
-      final restoreResult = await showDialog<BackupRestoreResult>(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) =>
-            PopScope(canPop: false, child: FutureProgressDialog(restore)),
-      ) ?? BackupRestoreResult.failed;
-      if (!context.mounted) return;
-      _logger.info(
-        'Restore finished with ${restoreResult.name} after '
-        '${stopwatch.elapsedMilliseconds} ms',
-      );
-      final (title, message) = switch (restoreResult) {
-        BackupRestoreResult.restored => (
-          'Restore successful'.i18n,
-          'The data from the backup file are now restored.'.i18n,
-        ),
-        BackupRestoreResult.restoredWithPreferenceErrors => (
-          'Restore successful'.i18n,
-          'Your financial data was restored. Some settings could not be restored.'.i18n,
-        ),
-        BackupRestoreResult.unresolvedTransfer => (
-          'Restore unsuccessful'.i18n,
-          'A transfer could not be linked to both wallets. Your existing data was kept.'.i18n,
-        ),
-        BackupRestoreResult.restorePointFailed => (
-          'Restore unsuccessful'.i18n,
-          'The restore point could not be saved. Your existing data was kept.'.i18n,
-        ),
-        BackupRestoreResult.failed => (
-          'Restore unsuccessful'.i18n,
-          'The restore could not finish. Your existing data was kept.'.i18n,
-        ),
-      };
-      await showBackupRestoreDialog(context, title, message);
+      if (context.mounted) {
+        await _reviewAndRestore(context, prepared, stopwatch);
+      }
     } else {
       // Either the picker was dismissed or it returned a document without a
       // local path. Both cases used to be indistinguishable in the log.
@@ -285,9 +250,90 @@ class BackupRestoreDialog {
     }
   }
 
+  static Future<void> _reviewAndRestore(
+    BuildContext context,
+    PreparedLocalBackup prepared,
+    Stopwatch stopwatch,
+  ) async {
+    while (context.mounted) {
+      final reviewFuture = BackupService.reviewPreparedBackup(prepared);
+      final review = await showDialog<RestoreReview>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) =>
+            PopScope(canPop: false, child: FutureProgressDialog(reviewFuture)),
+      );
+      if (!context.mounted) return;
+      if (review == null) {
+        await showBackupRestoreDialog(
+          context,
+          'Restore unsuccessful'.i18n,
+          'The restore review could not be prepared.'.i18n,
+        );
+        return;
+      }
+      if (!await _confirmRestore(context, prepared, review) ||
+          !context.mounted) {
+        return;
+      }
+
+      final restore = BackupService.restorePreparedBackupWithResult(
+        prepared,
+        restorePointDirectory: BackupService.getRestorePointDirectory,
+        confirmedReview: review,
+      );
+      final result =
+          await showDialog<BackupRestoreResult>(
+            context: context,
+            barrierDismissible: false,
+            builder: (context) =>
+                PopScope(canPop: false, child: FutureProgressDialog(restore)),
+          ) ??
+          BackupRestoreResult.failed;
+      if (!context.mounted) return;
+      _logger.info(
+        'Restore finished with ${result.name} after '
+        '${stopwatch.elapsedMilliseconds} ms',
+      );
+      final (title, message) = switch (result) {
+        BackupRestoreResult.restored => (
+          'Restore successful'.i18n,
+          'The data from the backup file are now restored.'.i18n,
+        ),
+        BackupRestoreResult.restoredWithPreferenceErrors => (
+          'Restore successful'.i18n,
+          'Your financial data was restored. Some settings could not be restored.'
+              .i18n,
+        ),
+        BackupRestoreResult.unresolvedTransfer => (
+          'Restore unsuccessful'.i18n,
+          'A transfer could not be linked to both wallets. Your existing data was kept.'
+              .i18n,
+        ),
+        BackupRestoreResult.restorePointFailed => (
+          'Restore unsuccessful'.i18n,
+          'The restore point could not be saved. Your existing data was kept.'
+              .i18n,
+        ),
+        BackupRestoreResult.reviewChanged => (
+          'Review changes again'.i18n,
+          'Local transactions changed after your review. Please review them again.'
+              .i18n,
+        ),
+        BackupRestoreResult.failed => (
+          'Restore unsuccessful'.i18n,
+          'The restore could not finish. Your existing data was kept.'.i18n,
+        ),
+      };
+      await showBackupRestoreDialog(context, title, message);
+      if (result != BackupRestoreResult.reviewChanged) return;
+    }
+  }
+
   static Future<bool> _confirmRestore(
     BuildContext context,
     PreparedLocalBackup prepared,
+    RestoreReview review,
   ) async {
     final backup = prepared.data;
     final createdAt = prepared.createdAt;
@@ -303,6 +349,26 @@ class BackupRestoreDialog {
                 if (createdAt != null)
                   Text(DateFormat.yMMMd().add_jm().format(createdAt.toLocal())),
                 Text('${'Records'.i18n}  ${backup.records.length}'),
+                Text('${'New transactions'.i18n}  ${review.newRecords}'),
+                Text(
+                  '${'Identical transactions'.i18n}  ${review.identicalRecords}',
+                ),
+                Text(
+                  '${'Conflicting transactions'.i18n}  ${review.conflicts.length}',
+                ),
+                if (review.legacyRecords > 0)
+                  Text(
+                    '${'Legacy transactions checked during restore'.i18n}  ${review.legacyRecords}',
+                  ),
+                if (review.repeatedIds > 0)
+                  Text(
+                    '${'Repeated transaction IDs in this backup'.i18n}  ${review.repeatedIds}',
+                  ),
+                if (review.conflicts.isNotEmpty)
+                  TextButton(
+                    onPressed: () => _showConflicts(dialogContext, review),
+                    child: Text('View differences'.i18n),
+                  ),
                 Text('${'Profiles'.i18n}  ${backup.profiles.length}'),
                 Text('${'Wallets'.i18n}  ${backup.wallets.length}'),
                 Text('${'Budgets'.i18n}  ${backup.budgets.length}'),
@@ -326,13 +392,72 @@ class BackupRestoreDialog {
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text('Continue'.i18n),
+                child: Text(
+                  review.conflicts.isEmpty
+                      ? 'Continue'.i18n
+                      : 'Keep local transactions and continue'.i18n,
+                ),
               ),
             ],
           ),
         ) ??
         false;
   }
+
+  static Future<void> _showConflicts(
+    BuildContext context,
+    RestoreReview review,
+  ) {
+    final formatter = DateFormat.yMMMd();
+    return showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      builder: (context) => SafeArea(
+        child: ValueListenableBuilder<bool>(
+          valueListenable: ServiceConfig.privacyModeHiddenNotifier,
+          builder: (context, hidden, _) => ListView.builder(
+            itemCount: review.conflicts.length,
+            itemBuilder: (context, index) {
+              final conflict = review.conflicts[index];
+              final localTitle = conflict.local.title ?? '—';
+              final backupTitle = conflict.incoming.title ?? '—';
+              String amount(double? value) =>
+                  hidden ? obscuredAmountText : value?.toString() ?? '—';
+              return ListTile(
+                title: Text(formatter.format(conflict.incoming.dateTime)),
+                subtitle: Text(
+                  [
+                    '${'On this device'.i18n}  $localTitle · ${amount(conflict.local.value)}'
+                        ' · ${formatter.format(conflict.local.dateTime)}',
+                    if (conflict.fields.contains(RestoreRecordField.notes))
+                      conflict.local.description ?? '—',
+                    '${'Backup'.i18n}  $backupTitle · ${amount(conflict.incoming.value)}'
+                        ' · ${formatter.format(conflict.incoming.dateTime)}',
+                    if (conflict.fields.contains(RestoreRecordField.notes))
+                      conflict.incoming.description ?? '—',
+                    conflict.fields.map(_fieldLabel).join(' · '),
+                  ].join('\n'),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _fieldLabel(RestoreRecordField field) => switch (field) {
+    RestoreRecordField.title => 'Title'.i18n,
+    RestoreRecordField.amount => 'Amount'.i18n,
+    RestoreRecordField.date => 'Date'.i18n,
+    RestoreRecordField.notes => 'Notes'.i18n,
+    RestoreRecordField.category => 'Category'.i18n,
+    RestoreRecordField.tags => 'Tags'.i18n,
+    RestoreRecordField.wallet => 'Wallet'.i18n,
+    RestoreRecordField.transfer => 'Transfer'.i18n,
+    RestoreRecordField.profile => 'Profiles'.i18n,
+    RestoreRecordField.recurrence => 'Recurrent Records'.i18n,
+  };
 
   static Future<void> showBackupRestoreDialog(
     BuildContext context,

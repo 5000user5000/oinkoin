@@ -8,7 +8,7 @@
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
     "last_updated": "2026-12-17",
-    "total_keys": 686
+    "total_keys": 698
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -6902,6 +6902,126 @@
       "page": "Settings > Delete all data",
       "component": "Deletion result snackbar",
       "meaning": "One or more private restore files could not be removed. Separately exported files are outside this operation.",
+      "notes": null,
+      "status": "verified"
+    },
+    "The restore review could not be prepared.": {
+      "key": "The restore review could not be prepared.",
+      "context": "Transaction conflict review before merging a backup",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore review and confirmation",
+      "meaning": "The database could not be read to compare backed-up transactions.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Review changes again": {
+      "key": "Review changes again",
+      "context": "Transaction conflict review before merging a backup",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore review and confirmation",
+      "meaning": "Title when local records changed while the restore preview was open.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Local transactions changed after your review. Please review them again.": {
+      "key": "Local transactions changed after your review. Please review them again.",
+      "context": "Transaction conflict review before merging a backup",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore review and confirmation",
+      "meaning": "The previous review is stale and must be repeated before restoring.",
+      "notes": null,
+      "status": "verified"
+    },
+    "New transactions": {
+      "key": "New transactions",
+      "context": "Transaction conflict review before merging a backup",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore review and confirmation",
+      "meaning": "Number of stable transaction IDs in the backup that are missing on this device.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Identical transactions": {
+      "key": "Identical transactions",
+      "context": "Transaction conflict review before merging a backup",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore review and confirmation",
+      "meaning": "Number of existing transaction IDs whose reviewed fields match the backup.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Conflicting transactions": {
+      "key": "Conflicting transactions",
+      "context": "Transaction conflict review before merging a backup",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore review and confirmation",
+      "meaning": "Number of transaction IDs in both locations with different reviewed fields.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Legacy transactions checked during restore": {
+      "key": "Legacy transactions checked during restore",
+      "context": "Transaction conflict review before merging a backup",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore review and confirmation",
+      "meaning": "Number of legacy rows without stable IDs.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Repeated transaction IDs in this backup": {
+      "key": "Repeated transaction IDs in this backup",
+      "context": "Transaction conflict review before merging a backup",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore review and confirmation",
+      "meaning": "Extra occurrences of already-seen stable IDs within the selected backup.",
+      "notes": null,
+      "status": "verified"
+    },
+    "View differences": {
+      "key": "View differences",
+      "context": "Transaction conflict review before merging a backup",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore review and confirmation",
+      "meaning": "Opens the list of conflicting transactions.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Keep local transactions and continue": {
+      "key": "Keep local transactions and continue",
+      "context": "Transaction conflict review before merging a backup",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore review and confirmation",
+      "meaning": "Confirms the restore while preserving existing transactions with conflicting IDs.",
+      "notes": null,
+      "status": "verified"
+    },
+    "On this device": {
+      "key": "On this device",
+      "context": "Transaction conflict review before merging a backup",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore review and confirmation",
+      "meaning": "Labels the transaction already stored on this device.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Notes": {
+      "key": "Notes",
+      "context": "Transaction conflict review before merging a backup",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore review and confirmation",
+      "meaning": "Labels the notes field when it differs between the local and backed-up transaction.",
       "notes": null,
       "status": "verified"
     }

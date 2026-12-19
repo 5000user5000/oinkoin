@@ -211,6 +211,52 @@ void main() {
   );
 
   test(
+    'an ID added after review must be reviewed before any restore writes',
+    () async {
+      final prepared = syntheticBackup();
+      final review = await BackupService.reviewPreparedBackup(prepared);
+      expect(review.newRecords, 1);
+      await sql.insert('records', {
+        'id': 'backup-record',
+        'title': 'Created after review',
+        'value': 88.5,
+        'datetime': DateTime.utc(2025).millisecondsSinceEpoch,
+        'timezone': 'Etc/UTC',
+      });
+      final before = await databaseContents();
+      var pointRequested = false;
+
+      expect(
+        await BackupService.restorePreparedBackupWithResult(
+          prepared,
+          confirmedReview: review,
+          restorePointDirectory: () async {
+            pointRequested = true;
+            throw StateError('Outdated reviews must stop before backup');
+          },
+        ),
+        BackupRestoreResult.reviewChanged,
+      );
+      expect(await databaseContents(), before);
+      expect(pointRequested, isFalse);
+      expect(notifications, 0);
+
+      final refreshed = await BackupService.reviewPreparedBackup(prepared);
+      expect(refreshed.conflicts.single.local.value, 88.5);
+      expect(
+        await BackupService.restorePreparedBackupWithResult(
+          prepared,
+          confirmedReview: refreshed,
+        ),
+        BackupRestoreResult.restored,
+      );
+      final record = (await sql.query('records')).single;
+      expect(record['value'], 88.5);
+      expect(record['title'], 'Created after review');
+    },
+  );
+
+  test(
     'a rejected optional setting reports a committed financial restore',
     () async {
       final previous = SharedPreferencesStorePlatform.instance;

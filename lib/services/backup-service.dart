@@ -33,12 +33,14 @@ import 'package:crypto/crypto.dart';
 import 'database/sqlite-database.dart';
 import 'local-backup-format.dart';
 import 'logger.dart';
+import 'restore-review.dart';
 
 enum BackupRestoreResult {
   restored,
   restoredWithPreferenceErrors,
   unresolvedTransfer,
   restorePointFailed,
+  reviewChanged,
   failed,
 }
 
@@ -48,6 +50,10 @@ class _UnresolvedBackupTransfer implements Exception {
 
 class _RestorePointFailure implements Exception {
   const _RestorePointFailure();
+}
+
+class _RestoreReviewChanged implements Exception {
+  const _RestoreReviewChanged();
 }
 
 /// BackupService contains the methods to create/restore backup file
@@ -723,7 +729,16 @@ class BackupService {
 
   static bool _restoreInProgress = false;
 
-  static Future<bool> restorePreparedBackup(PreparedLocalBackup prepared) async {
+  static Future<RestoreReview> reviewPreparedBackup(
+    PreparedLocalBackup prepared,
+  ) async {
+    final local = await _collectLocalBackup();
+    return RestoreReview.compare(prepared.newRestoreData(), local);
+  }
+
+  static Future<bool> restorePreparedBackup(
+    PreparedLocalBackup prepared,
+  ) async {
     final result = await restorePreparedBackupWithResult(prepared);
     return result == BackupRestoreResult.restored ||
         result == BackupRestoreResult.restoredWithPreferenceErrors;
@@ -732,6 +747,7 @@ class BackupService {
   static Future<BackupRestoreResult> restorePreparedBackupWithResult(
     PreparedLocalBackup prepared, {
     Future<Directory> Function()? restorePointDirectory,
+    RestoreReview? confirmedReview,
   }) async {
     if (_restoreInProgress) return BackupRestoreResult.failed;
     _restoreInProgress = true;
@@ -739,7 +755,8 @@ class BackupService {
     var committed = false;
     try {
       final db = database;
-      if (restorePointDirectory != null && db is! SqliteDatabase) {
+      if ((restorePointDirectory != null || confirmedReview != null) &&
+          db is! SqliteDatabase) {
         throw const _RestorePointFailure();
       }
       final backup = prepared.newRestoreData();
@@ -783,15 +800,23 @@ class BackupService {
           _logger.warning('Could not finish restoring portable settings');
         }
       }
-
       Future<void> merge(DatabaseInterface scoped) async {
+        final local = restorePointDirectory != null || confirmedReview != null
+            ? await _collectLocalBackup(source: scoped)
+            : null;
+        if (confirmedReview != null &&
+            RestoreReview.compare(backup, local!).revision !=
+                confirmedReview.revision) {
+          throw const _RestoreReviewChanged();
+        }
         if (restorePointDirectory != null) {
           try {
             final directory = await restorePointDirectory();
             final result = await _createLocalBackup(
-              backupFileName: '$_restorePointPrefix${await generateBackupFileName()}',
+              backupFileName:
+                  '$_restorePointPrefix${await generateBackupFileName()}',
               directoryPath: directory.path,
-              snapshot: await _collectLocalBackup(source: scoped),
+              snapshot: local,
               useSaf: false,
             );
             restorePoint = result.file;
@@ -801,6 +826,7 @@ class BackupService {
         }
         await _mergeBackup(scoped, backup, walletsEnabled: walletsEnabled);
       }
+
       if (db is SqliteDatabase) {
         await db.restoreAtomically(merge, applyPreferences: applyPreferences);
       } else {
@@ -814,11 +840,17 @@ class BackupService {
           ? BackupRestoreResult.restored
           : BackupRestoreResult.restoredWithPreferenceErrors;
     } on _UnresolvedBackupTransfer {
-      _logger.warning('Backup restore stopped because a transfer could not be mapped');
+      _logger.warning(
+        'Backup restore stopped because a transfer could not be mapped',
+      );
       return BackupRestoreResult.unresolvedTransfer;
     } on _RestorePointFailure {
-      _logger.warning('Restore stopped because a private restore point could not be saved');
+      _logger.warning(
+        'Restore stopped because a private restore point could not be saved',
+      );
       return BackupRestoreResult.restorePointFailed;
+    } on _RestoreReviewChanged {
+      return BackupRestoreResult.reviewChanged;
     } catch (error) {
       _logger.error('Could not restore backup (${error.runtimeType})');
       return BackupRestoreResult.failed;
@@ -1126,6 +1158,7 @@ class BackupService {
     for (final backupBudget in backup.budgets) {
       if (backupBudget.profileId != null &&
           profileIdMap.containsKey(backupBudget.profileId)) {
+
         backupBudget.profileId = profileIdMap[backupBudget.profileId];
       } else {
         backupBudget.profileId = fallbackProfileId;
@@ -1158,7 +1191,6 @@ class BackupService {
       '$patternsAdded added/$patternsSkipped skipped, budgets $budgetsAdded '
       'added',
     );
-
   }
 
   static void _loadRestoredCustomCurrencies(String? rawCurrencies) {
