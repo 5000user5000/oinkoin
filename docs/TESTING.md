@@ -29,6 +29,10 @@
 
 受測路徑包含舊 JSON 的相容性、新檔被改動／截斷及不支援版本時拒絕寫入、並行備份使用不同檔名、SAF mock 的驗證參數和寫入失敗後跳過清理。Android SAF 原生讀回、OEM 文件提供者及 vivo 換機尚需實測。
 
+## Phase 1 帳務還原回滾
+
+macOS 隔離副本通過 397 項備份、還原、匯入及資料庫相關測試。記帳控制器以 `TZ=Europe/Vienna` 另外通過 57 項。還原測試在預算寫入階段注入失敗，逐表比對原資料，核對設定和變更通知，並用同一份已預檢備份重試。一般轉帳、週期轉帳缺少目的錢包及兩端相同都會回滾。也驗證儲存設定失敗與帳務成功會得到不同結果。vivo 實機仍待驗證。
+
 ## 本機建置後的驗收順序
 
 1. 用 [BUILD](BUILD.md) 的工具版本與 flavor 安裝 debug APK，記錄 Flutter／Dart、Android、SQLite、vivo 型號和 APK ID。執行 `flutter analyze` 和 `flutter test`；較快的基線指令列於下。

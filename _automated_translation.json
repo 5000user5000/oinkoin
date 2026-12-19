@@ -8,7 +8,7 @@
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
     "last_updated": "2026-12-17",
-    "total_keys": 677
+    "total_keys": 680
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -6812,6 +6812,36 @@
       "page": "Settings > Restore Backup",
       "component": "Restore confirmation dialog",
       "meaning": "Before starting the existing merge restore, explain the effect on the local data.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Your financial data was restored. Some settings could not be restored.": {
+      "key": "Your financial data was restored. Some settings could not be restored.",
+      "context": "Status after confirming a backup restore",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore result dialog",
+      "meaning": "Financial data committed successfully, but at least one optional setting could not be saved.",
+      "notes": null,
+      "status": "verified"
+    },
+    "A transfer could not be linked to both wallets. Your existing data was kept.": {
+      "key": "A transfer could not be linked to both wallets. Your existing data was kept.",
+      "context": "Status after confirming a backup restore",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore result dialog",
+      "meaning": "Restore rolled back because a transfer was missing one of its wallets or both endpoints resolved to the same wallet.",
+      "notes": null,
+      "status": "verified"
+    },
+    "The restore could not finish. Your existing data was kept.": {
+      "key": "The restore could not finish. Your existing data was kept.",
+      "context": "Status after confirming a backup restore",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore result dialog",
+      "meaning": "The financial database restore failed without committing any of its changes.",
       "notes": null,
       "status": "verified"
     }

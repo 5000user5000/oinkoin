@@ -50,7 +50,10 @@ class SqliteDatabase implements DatabaseInterface {
   ///
   static final _logger = Logger.withClass(SqliteDatabase);
 
-  SqliteDatabase._privateConstructor();
+  SqliteDatabase._privateConstructor([this._restoreTransaction]);
+
+  final Transaction? _restoreTransaction;
+  bool _restoreChanged = false;
   static final SqliteDatabase instance = SqliteDatabase._privateConstructor();
   static int get version => 38;
   static Database? _db;
@@ -67,7 +70,11 @@ class SqliteDatabase implements DatabaseInterface {
 
   static final ValueNotifier<int> dataChangeNotifier = ValueNotifier(0);
 
-  static void _notifyDatabaseChanged() {
+  void _notifyDatabaseChanged() {
+    if (_restoreTransaction != null) {
+      _restoreChanged = true;
+      return;
+    }
     try {
       onDatabaseChanged?.call();
     } catch (e, st) {
@@ -87,11 +94,44 @@ class SqliteDatabase implements DatabaseInterface {
   }
 
   Future<Database?> get database async {
+    if (_restoreTransaction != null) {
+      throw StateError('A scoped restore must use its transaction executor');
+    }
     if (_db != null) return _db;
 
     // if _database is null we instantiate it
     _db = await init();
     return _db;
+  }
+
+  Future<DatabaseExecutor> get _executor async =>
+      _restoreTransaction ?? (await database)!;
+
+  Future<T> _inTransaction<T>(Future<T> Function(Transaction) action) async {
+    final transaction = _restoreTransaction;
+    return transaction != null
+        ? action(transaction)
+        : (await database)!.transaction(action);
+  }
+
+  /// Runs all database writes from a restore against one SQLite transaction.
+  /// Only the scoped database is passed to the merge. Observers are notified
+  /// once after the transaction commits and portable settings are applied.
+  Future<void> restoreAtomically(
+    Future<void> Function(DatabaseInterface database) restore, {
+    required Future<void> Function() applyPreferences,
+  }) async {
+    var changed = false;
+    await _inTransaction((transaction) async {
+      final scoped = SqliteDatabase._privateConstructor(transaction);
+      await restore(scoped);
+      changed = scoped._restoreChanged;
+    });
+    try {
+      await applyPreferences();
+    } finally {
+      if (changed) _notifyDatabaseChanged();
+    }
   }
 
   /// Directory holding the database file: the user-picked custom folder
@@ -480,7 +520,7 @@ class SqliteDatabase implements DatabaseInterface {
   // Budget implementation
   @override
   Future<List<Budget>> getBudgets({int? profileId}) async =>
-      _readBudgets((await database)!, profileId: profileId);
+      _readBudgets(await _executor, profileId: profileId);
 
   Future<List<Budget>> _readBudgets(
     DatabaseExecutor db, {
@@ -499,7 +539,7 @@ class SqliteDatabase implements DatabaseInterface {
 
   @override
   Future<int> addBudget(Budget budget) async {
-    final db = (await database)!;
+    final db = await _executor;
     budget.profileId ??= ProfileService.instance.activeProfileId;
     final map = budget.toMap()..remove('id');
     final id = await db.insert('budgets', map);
@@ -554,7 +594,7 @@ class SqliteDatabase implements DatabaseInterface {
     String? categoryName,
     CategoryType categoryType,
   ) async {
-    final db = (await database)!;
+    final db = await _executor;
     List<Map> results = await db.query(
       "categories",
       where: "name = ? AND category_type = ?",
@@ -569,7 +609,7 @@ class SqliteDatabase implements DatabaseInterface {
   Future<int> addCategory(Category? category) async {
     try {
       _logger.debug('Adding category: ${category?.name}');
-      final db = (await database)!;
+      final db = await _executor;
       Category? foundCategory = await this.getCategory(
         category!.name,
         category.categoryType!,
@@ -704,7 +744,6 @@ class SqliteDatabase implements DatabaseInterface {
       {bool preserveIds = false}) async {
     try {
       _logger.debug('Adding ${records.length} records in batch...');
-      final db = (await database)!;
 
       // With [preserveIds] a record carrying an id keeps it: it is inserted
       // as-is and skipped when the database already holds that id (identity
@@ -731,7 +770,7 @@ class SqliteDatabase implements DatabaseInterface {
 
       var inserted = 0;
       var insertedTags = 0;
-      await db.transaction((txn) async {
+      await _inTransaction((txn) async {
         for (var record in records) {
           if (record == null) {
             continue;
@@ -794,7 +833,7 @@ class SqliteDatabase implements DatabaseInterface {
         }
       });
 
-      _logger.info('Batch insert committed: $inserted of ${records.length} '
+      _logger.info('Batch insert complete: $inserted of ${records.length} '
           'records, $insertedTags tag associations');
       if (inserted == 0) {
         // Nothing changed: no need to notify listeners (or to schedule a
@@ -1035,7 +1074,7 @@ class SqliteDatabase implements DatabaseInterface {
 
   @override
   Future<List<Record>> getAllRecords({int? profileId}) async =>
-      _readAllRecords((await database)!, profileId: profileId);
+      _readAllRecords(await _executor, profileId: profileId);
 
   Future<List<Record>> _readAllRecords(
     DatabaseExecutor db, {
@@ -1404,7 +1443,7 @@ class SqliteDatabase implements DatabaseInterface {
 
   @override
   Future<Profile?> getDefaultProfile() async {
-    final db = (await database)!;
+    final db = await _executor;
     final maps = await db.query('profiles', where: 'is_default = 1', limit: 1);
     if (maps.isEmpty) return null;
     return Profile.fromMap(Map<String, dynamic>.from(maps.first));
@@ -1428,7 +1467,7 @@ class SqliteDatabase implements DatabaseInterface {
 
   @override
   Future<int> addProfile(Profile profile) async {
-    final db = (await database)!;
+    final db = await _executor;
     final map = profile.toMap()..remove('id');
     final profileId = await db.insert('profiles', map);
     await db.rawInsert(
@@ -1489,7 +1528,7 @@ class SqliteDatabase implements DatabaseInterface {
 
   @override
   Future<List<Wallet>> getAllWallets({int? profileId}) async =>
-      _readAllWallets((await database)!, profileId: profileId);
+      _readAllWallets(await _executor, profileId: profileId);
 
   Future<List<Wallet>> _readAllWallets(
     DatabaseExecutor db, {
@@ -1522,7 +1561,7 @@ class SqliteDatabase implements DatabaseInterface {
 
   @override
   Future<Wallet?> getWalletById(int id) async {
-    final db = (await database)!;
+    final db = await _executor;
     final maps = await db.rawQuery(
       """
       SELECT w.*,
@@ -1563,7 +1602,7 @@ class SqliteDatabase implements DatabaseInterface {
   @override
   Future<int> addWallet(Wallet wallet) async {
     _logger.debug('Adding wallet: ${wallet.name}');
-    final db = (await database)!;
+    final db = await _executor;
     wallet.profileId ??= ProfileService.instance.activeProfileId;
     final map = wallet.toMap()..remove('id');
     final id = await db.insert('wallets', map);
@@ -1575,7 +1614,7 @@ class SqliteDatabase implements DatabaseInterface {
   @override
   Future<void> updateWallet(int id, Wallet wallet) async {
     _logger.debug('Updating wallet ID $id: ${wallet.name}');
-    final db = (await database)!;
+    final db = await _executor;
     final map = wallet.toMap()..remove('id');
     await db.update('wallets', map, where: 'id = ?', whereArgs: [id]);
     _logger.info('Wallet updated: ID $id (${wallet.name})');
@@ -1779,7 +1818,7 @@ class SqliteDatabase implements DatabaseInterface {
   /// Returns the first wallet with [flagColumn] set to 1, scoped to
   /// [profileId] when non-null, together with its computed balance.
   Future<Wallet?> _getWalletByFlag(String flagColumn, int? profileId) async {
-    final db = (await database)!;
+    final db = await _executor;
     final profileFilter = profileId != null ? "AND w.profile_id = ?" : "";
     final maps = await db.rawQuery("""
       SELECT w.*,
@@ -1984,7 +2023,7 @@ class SqliteDatabase implements DatabaseInterface {
   Future<List<RecurrentRecordPattern>> getRecurrentRecordPatterns({
     int? profileId,
   }) async =>
-      _readRecurrentRecordPatterns((await database)!, profileId: profileId);
+      _readRecurrentRecordPatterns(await _executor, profileId: profileId);
 
   Future<List<RecurrentRecordPattern>> _readRecurrentRecordPatterns(
     DatabaseExecutor db, {
@@ -2012,7 +2051,7 @@ class SqliteDatabase implements DatabaseInterface {
   Future<RecurrentRecordPattern?> getRecurrentRecordPattern(
     String? recurrentPatternId,
   ) async {
-    final db = (await database)!;
+    final db = await _executor;
     var maps = await db.rawQuery(
       """
             SELECT m.*, c.name, c.color, c.category_type, c.icon, c.icon_emoji, m.tags
@@ -2035,11 +2074,11 @@ class SqliteDatabase implements DatabaseInterface {
   Future<int> addRecurrentRecordPattern(
     RecurrentRecordPattern recordPattern,
   ) async {
-    final db = (await database)!;
+    final db = await _executor;
     recordPattern.id ??= Uuid().v4();
     recordPattern.profileId ??= ProfileService.instance.activeProfileId;
-    _notifyDatabaseChanged();
     final id = await db.insert("recurrent_record_patterns", recordPattern.toMap());
+    _notifyDatabaseChanged();
     _logger.info(
         'Recurrent pattern added: ID ${recordPattern.id} (${recordPattern.title})');
     return id;

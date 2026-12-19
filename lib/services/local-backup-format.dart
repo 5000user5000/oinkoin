@@ -7,11 +7,16 @@ import 'package:uuid/uuid.dart';
 /// A validated backup that can be previewed and then restored without reopening
 /// a file that may have changed after preview.
 class PreparedLocalBackup {
+  final Map<String, dynamic> _payload;
   final Backup data;
   final bool hasChecksum;
   final DateTime? createdAt;
 
-  const PreparedLocalBackup(this.data, this.hasChecksum, this.createdAt);
+  PreparedLocalBackup._(this._payload, this.hasChecksum, this.createdAt)
+    : data = Backup.fromMap(_payload);
+
+  /// Merge remaps IDs. Each restore attempt must start with the source IDs.
+  Backup newRestoreData() => Backup.fromMap(_payload);
 }
 
 class LocalBackupFormat {
@@ -78,7 +83,7 @@ class LocalBackupFormat {
             rawCreatedAt <= 8640000000000000
         ? DateTime.fromMillisecondsSinceEpoch(rawCreatedAt, isUtc: true)
         : null;
-    return PreparedLocalBackup(Backup.fromMap(payload), hasChecksum, createdAt);
+    return PreparedLocalBackup._(payload, hasChecksum, createdAt);
   }
 
   static String _checksum(Map<String, dynamic> payload) =>

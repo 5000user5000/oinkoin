@@ -34,6 +34,17 @@ import 'database/sqlite-database.dart';
 import 'local-backup-format.dart';
 import 'logger.dart';
 
+enum BackupRestoreResult {
+  restored,
+  restoredWithPreferenceErrors,
+  unresolvedTransfer,
+  failed,
+}
+
+class _UnresolvedBackupTransfer implements Exception {
+  const _UnresolvedBackupTransfer();
+}
+
 /// BackupService contains the methods to create/restore backup file
 class BackupService {
   static final _logger = Logger.withClass(BackupService);
@@ -636,376 +647,412 @@ class BackupService {
     }
   }
 
-  static Future<bool> restorePreparedBackup(
+  static bool _restoreInProgress = false;
+
+  static Future<bool> restorePreparedBackup(PreparedLocalBackup prepared) async {
+    final result = await restorePreparedBackupWithResult(prepared);
+    return result == BackupRestoreResult.restored ||
+        result == BackupRestoreResult.restoredWithPreferenceErrors;
+  }
+
+  static Future<BackupRestoreResult> restorePreparedBackupWithResult(
     PreparedLocalBackup prepared,
   ) async {
+    if (_restoreInProgress) return BackupRestoreResult.failed;
+    _restoreInProgress = true;
     try {
-      final backup = prepared.data;
-      _logger.debug(
-        'Import context: walletsEnabled=${ServiceConfig.walletsEnabled}, '
-        'budgetsEnabled=${ServiceConfig.budgetsEnabled}',
-      );
-      // Restore portable preferences independently. A malformed, obsolete, or
-      // failing setting is skipped by the preference service and cannot abort
-      // the database restore. Very old backups stored user currencies in a
-      // top-level field, so expose that field to the same tolerant path when
-      // the newer preferences map does not contain it.
-      if (backup.preferences.isNotEmpty || backup.userCurrencies != null) {
-        SharedPreferences? restorePrefs;
+      final db = database;
+      final backup = prepared.newRestoreData();
+      final portablePreferences = <String, dynamic>{
+        ...backup.preferences,
+        if (!backup.preferences.containsKey(PreferencesKeys.userCurrencies) &&
+            backup.userCurrencies != null)
+          PreferencesKeys.userCurrencies: backup.userCurrencies,
+      };
+      SharedPreferences? prefs;
+      if (portablePreferences.isNotEmpty) {
         try {
-          restorePrefs = await SharedPreferences.getInstance();
-        } catch (error, stackTrace) {
-          // Preferences are optional for legacy/database-only imports. A
-          // missing platform implementation must not prevent the actual data
-          // from being restored.
-          _logger.handle(
-            error,
-            stackTrace,
-            'Skipping preferences because they are unavailable',
-          );
+          prefs = await SharedPreferences.getInstance();
+        } catch (_) {
+          _logger.warning('Portable settings are unavailable for restore');
         }
-        if (restorePrefs != null) {
-          final preferencesToRestore = <String, dynamic>{
-            ...backup.preferences,
-            if (!backup.preferences.containsKey(
-                  PreferencesKeys.userCurrencies,
-                ) &&
-                backup.userCurrencies != null)
-              PreferencesKeys.userCurrencies: backup.userCurrencies,
-          };
-          await PreferencesBackupService.restorePreferences(
-            restorePrefs,
-            preferencesToRestore,
-          );
-          ServiceConfig.initBudgetsEnabled();
+      }
+      final incomingWalletsEnabled =
+          portablePreferences[PreferencesKeys.walletsEnabled];
+      final walletsEnabled = prefs != null && incomingWalletsEnabled is bool
+          ? incomingWalletsEnabled
+          : ServiceConfig.walletsEnabled;
 
-          // Load custom currencies into CurrencyInfo before wallets are
-          // restored. The payload may come from an old backup and can be
-          // malformed; this must never make an otherwise usable backup fail.
-          _loadRestoredCustomCurrencies(
-            restorePrefs.getString(PreferencesKeys.userCurrencies),
+      var preferencesApplied = portablePreferences.isEmpty;
+      Future<void> applyPreferences() async {
+        final target = prefs;
+        if (target == null || portablePreferences.isEmpty) return;
+        try {
+          preferencesApplied = await PreferencesBackupService.restorePreferences(
+            target,
+            portablePreferences,
           );
+          if (!preferencesApplied) await target.reload();
+          ServiceConfig.initBudgetsEnabled();
+          ServiceConfig.initWalletsEnabled();
+          _loadRestoredCustomCurrencies(
+            target.getString(PreferencesKeys.userCurrencies),
+          );
+        } catch (_) {
+          preferencesApplied = false;
+          _logger.warning('Could not finish restoring portable settings');
         }
       }
 
-      // Insert profiles and build backup_id → new_db_id mapping
-      final profileIdMap =
-          <int, int>{}; // backup profile id → new db profile id
-      int? fallbackProfileId;
-      var profilesCreated = 0;
-      var profilesReused = 0;
+      Future<void> merge(DatabaseInterface scoped) =>
+          _mergeBackup(scoped, backup, walletsEnabled: walletsEnabled);
+      if (db is SqliteDatabase) {
+        await db.restoreAtomically(merge, applyPreferences: applyPreferences);
+      } else {
+        await merge(db);
+        await applyPreferences();
+      }
 
-      if (backup.profiles.isNotEmpty) {
-        // Check if a default profile already exists in the database
-        final existingDefaultProfile = await database.getDefaultProfile();
-        final int? existingDefaultProfileId = existingDefaultProfile?.id;
+      _logger.info('Backup data restored');
+      return preferencesApplied
+          ? BackupRestoreResult.restored
+          : BackupRestoreResult.restoredWithPreferenceErrors;
+    } on _UnresolvedBackupTransfer {
+      _logger.warning('Backup restore stopped because a transfer could not be mapped');
+      return BackupRestoreResult.unresolvedTransfer;
+    } catch (error) {
+      _logger.error('Could not restore backup (${error.runtimeType})');
+      return BackupRestoreResult.failed;
+    } finally {
+      _restoreInProgress = false;
+    }
+  }
 
-        for (var backupProfile in backup.profiles) {
-          final backupId = backupProfile.id;
+  static Future<void> _mergeBackup(
+    DatabaseInterface database,
+    Backup backup, {
+    required bool walletsEnabled,
+  }) async {
+    // Insert profiles and build backup_id → new_db_id mapping
+    final profileIdMap =
+        <int, int>{}; // backup profile id → new db profile id
+    int? fallbackProfileId;
+    var profilesCreated = 0;
+    var profilesReused = 0;
 
-          if (backupProfile.isDefault && existingDefaultProfileId != null) {
-            // Reuse the existing Default Profile instead of creating a duplicate
-            profilesReused++;
-            if (backupId != null) {
-              profileIdMap[backupId] = existingDefaultProfileId;
-            }
-            fallbackProfileId = existingDefaultProfileId;
-          } else {
-            backupProfile.id = null;
-            final newId = await database.addProfile(backupProfile);
-            profilesCreated++;
-            if (backupId != null) {
-              profileIdMap[backupId] = newId;
-            }
-            if (backupProfile.isDefault) fallbackProfileId = newId;
+    if (backup.profiles.isNotEmpty) {
+      // Check if a default profile already exists in the database
+      final existingDefaultProfile = await database.getDefaultProfile();
+      final int? existingDefaultProfileId = existingDefaultProfile?.id;
+
+      for (var backupProfile in backup.profiles) {
+        final backupId = backupProfile.id;
+
+        if (backupProfile.isDefault && existingDefaultProfileId != null) {
+          // Reuse the existing Default Profile instead of creating a duplicate
+          profilesReused++;
+          if (backupId != null) {
+            profileIdMap[backupId] = existingDefaultProfileId;
           }
+          fallbackProfileId = existingDefaultProfileId;
+        } else {
+          backupProfile.id = null;
+          final newId = await database.addProfile(backupProfile);
+          profilesCreated++;
+          if (backupId != null) {
+            profileIdMap[backupId] = newId;
+          }
+          if (backupProfile.isDefault) fallbackProfileId = newId;
+        }
+      }
+    } else {
+      // Old backup with no profiles: assign everything to the existing Default Profile
+      final defaultProfile = await database.getDefaultProfile();
+      fallbackProfileId = defaultProfile?.id;
+    }
+
+    // Insert wallets and build backup_id → new_db_id mapping
+    final walletIdMap = <int, int>{}; // backup wallet id → new db wallet id
+    var walletsCreated = 0;
+    var walletsReused = 0;
+    var walletsOverwritten = 0;
+
+    // A default wallet that no record, recurrent pattern or budget on this
+    // device references is still the pristine placeholder created
+    // automatically (fresh install, data reset, or addProfile() during this
+    // import), not genuine user data. When the backup carries a default
+    // wallet for the same profile, the placeholder must be overwritten with
+    // the backup's real values (name, color, icon, currency, initial
+    // amount, flags) instead of being reused untouched - otherwise the
+    // restored balance drops the backup wallet's initial amount. Computed
+    // lazily, before records, patterns and budgets are restored, so only
+    // pre-existing device data is considered.
+    final placeholderByWalletId = <int, bool>{};
+    Future<bool> isPlaceholderWallet(Wallet wallet) async {
+      final walletId = wallet.id;
+      if (walletId != null && placeholderByWalletId.containsKey(walletId)) {
+        return placeholderByWalletId[walletId]!;
+      }
+      bool referencesWallet(int? referenceId) =>
+          referenceId != null && referenceId == wallet.id;
+      final records =
+          await database.getAllRecords(profileId: wallet.profileId);
+      final patterns = await database
+          .getRecurrentRecordPatterns(profileId: wallet.profileId);
+      final budgets = await database.getBudgets(profileId: wallet.profileId);
+      final isReferenced = records.any((record) =>
+              record != null &&
+              (referencesWallet(record.walletId) ||
+                  referencesWallet(record.transferWalletId))) ||
+          patterns.any((pattern) =>
+              referencesWallet(pattern.walletId) ||
+              referencesWallet(pattern.transferWalletId)) ||
+          budgets.any((budget) => budget.walletIds.contains(wallet.id));
+      final isPlaceholder = !isReferenced;
+      if (walletId != null) {
+        placeholderByWalletId[walletId] = isPlaceholder;
+      }
+      return isPlaceholder;
+    }
+
+    // Get all existing wallets grouped by profile for name-based merging
+    final existingWalletsByProfile = <int?, List<Wallet>>{};
+    for (var profileId in profileIdMap.values.toSet()) {
+      final wallets = await database.getAllWallets(profileId: profileId);
+      existingWalletsByProfile[profileId] = wallets;
+    }
+
+    for (var backupWallet in backup.wallets) {
+      final backupId = backupWallet.id;
+      // Remap profile_id
+      if (backupWallet.profileId != null &&
+          profileIdMap.containsKey(backupWallet.profileId)) {
+        backupWallet.profileId = profileIdMap[backupWallet.profileId];
+      } else {
+        backupWallet.profileId = fallbackProfileId;
+      }
+
+      int? mappedWalletId;
+      bool overwritePlaceholder = false;
+
+      // Check if this is a default wallet and reuse the default wallet of
+      // the same target profile. is_default is a per-profile flag, so the
+      // single global default returned by getDefaultWallet() can belong to
+      // another profile on a multi-profile device: reusing it would remap
+      // this wallet's records into the wrong profile.
+      if (backupWallet.isDefault) {
+        final existingDefaultInProfile =
+            (existingWalletsByProfile[backupWallet.profileId] ?? [])
+                .where((w) => w.isDefault);
+        if (existingDefaultInProfile.isNotEmpty) {
+          final existingDefault = existingDefaultInProfile.first;
+          mappedWalletId = existingDefault.id;
+          // An unused placeholder may be replaced by the backup's data; a
+          // wallet already referenced by device records in the same profile
+          // is genuine user data and keeps its current values.
+          if (await isPlaceholderWallet(existingDefault)) {
+            overwritePlaceholder = true;
+          }
+        }
+      }
+      if (mappedWalletId == null) {
+        // Check if a wallet with the same name exists in the same profile
+        final existingInProfile =
+            existingWalletsByProfile[backupWallet.profileId] ?? [];
+        final match = existingInProfile.where(
+          (w) => w.name.toLowerCase() == backupWallet.name.toLowerCase(),
+        );
+        if (match.isNotEmpty) {
+          mappedWalletId = match.first.id;
+        }
+      }
+
+      if (overwritePlaceholder && mappedWalletId != null) {
+        walletsOverwritten++;
+        await database.updateWallet(mappedWalletId, backupWallet);
+        if (backupId != null) {
+          walletIdMap[backupId] = mappedWalletId;
+        }
+      } else if (mappedWalletId != null) {
+        // Reuse existing wallet
+        walletsReused++;
+        if (backupId != null) {
+          walletIdMap[backupId] = mappedWalletId;
         }
       } else {
-        // Old backup with no profiles: assign everything to the existing Default Profile
-        final defaultProfile = await database.getDefaultProfile();
-        fallbackProfileId = defaultProfile?.id;
-      }
-
-      // Insert wallets and build backup_id → new_db_id mapping
-      final walletIdMap = <int, int>{}; // backup wallet id → new db wallet id
-      var walletsCreated = 0;
-      var walletsReused = 0;
-      var walletsOverwritten = 0;
-
-      // A default wallet that no record, recurrent pattern or budget on this
-      // device references is still the pristine placeholder created
-      // automatically (fresh install, data reset, or addProfile() during this
-      // import), not genuine user data. When the backup carries a default
-      // wallet for the same profile, the placeholder must be overwritten with
-      // the backup's real values (name, color, icon, currency, initial
-      // amount, flags) instead of being reused untouched - otherwise the
-      // restored balance drops the backup wallet's initial amount. Computed
-      // lazily, before records, patterns and budgets are restored, so only
-      // pre-existing device data is considered.
-      final placeholderByWalletId = <int, bool>{};
-      Future<bool> isPlaceholderWallet(Wallet wallet) async {
-        final walletId = wallet.id;
-        if (walletId != null && placeholderByWalletId.containsKey(walletId)) {
-          return placeholderByWalletId[walletId]!;
+        // Insert without the old id so the DB auto-assigns a new one
+        backupWallet.id = null;
+        walletsCreated++;
+        final newId = await database.addWallet(backupWallet);
+        if (backupId != null) {
+          walletIdMap[backupId] = newId;
         }
-        bool referencesWallet(int? referenceId) =>
-            referenceId != null && referenceId == wallet.id;
-        final records =
-            await database.getAllRecords(profileId: wallet.profileId);
-        final patterns = await database
-            .getRecurrentRecordPatterns(profileId: wallet.profileId);
-        final budgets = await database.getBudgets(profileId: wallet.profileId);
-        final isReferenced = records.any((record) =>
-                record != null &&
-                (referencesWallet(record.walletId) ||
-                    referencesWallet(record.transferWalletId))) ||
-            patterns.any((pattern) =>
-                referencesWallet(pattern.walletId) ||
-                referencesWallet(pattern.transferWalletId)) ||
-            budgets.any((budget) => budget.walletIds.contains(wallet.id));
-        final isPlaceholder = !isReferenced;
-        if (walletId != null) {
-          placeholderByWalletId[walletId] = isPlaceholder;
-        }
-        return isPlaceholder;
-      }
-
-      // Get all existing wallets grouped by profile for name-based merging
-      final existingWalletsByProfile = <int?, List<Wallet>>{};
-      for (var profileId in profileIdMap.values.toSet()) {
-        final wallets = await database.getAllWallets(profileId: profileId);
-        existingWalletsByProfile[profileId] = wallets;
-      }
-
-      for (var backupWallet in backup.wallets) {
-        final backupId = backupWallet.id;
-        // Remap profile_id
-        if (backupWallet.profileId != null &&
-            profileIdMap.containsKey(backupWallet.profileId)) {
-          backupWallet.profileId = profileIdMap[backupWallet.profileId];
-        } else {
-          backupWallet.profileId = fallbackProfileId;
-        }
-
-        int? mappedWalletId;
-        bool overwritePlaceholder = false;
-
-        // Check if this is a default wallet and reuse the default wallet of
-        // the same target profile. is_default is a per-profile flag, so the
-        // single global default returned by getDefaultWallet() can belong to
-        // another profile on a multi-profile device: reusing it would remap
-        // this wallet's records into the wrong profile.
-        if (backupWallet.isDefault) {
-          final existingDefaultInProfile =
-              (existingWalletsByProfile[backupWallet.profileId] ?? [])
-                  .where((w) => w.isDefault);
-          if (existingDefaultInProfile.isNotEmpty) {
-            final existingDefault = existingDefaultInProfile.first;
-            mappedWalletId = existingDefault.id;
-            // An unused placeholder may be replaced by the backup's data; a
-            // wallet already referenced by device records in the same profile
-            // is genuine user data and keeps its current values.
-            if (await isPlaceholderWallet(existingDefault)) {
-              overwritePlaceholder = true;
-            }
-          }
-        }
-        if (mappedWalletId == null) {
-          // Check if a wallet with the same name exists in the same profile
-          final existingInProfile =
-              existingWalletsByProfile[backupWallet.profileId] ?? [];
-          final match = existingInProfile.where(
-            (w) => w.name.toLowerCase() == backupWallet.name.toLowerCase(),
-          );
-          if (match.isNotEmpty) {
-            mappedWalletId = match.first.id;
-          }
-        }
-
-        if (overwritePlaceholder && mappedWalletId != null) {
-          walletsOverwritten++;
-          await database.updateWallet(mappedWalletId, backupWallet);
-          if (backupId != null) {
-            walletIdMap[backupId] = mappedWalletId;
-          }
-        } else if (mappedWalletId != null) {
-          // Reuse existing wallet
-          walletsReused++;
-          if (backupId != null) {
-            walletIdMap[backupId] = mappedWalletId;
-          }
-        } else {
-          // Insert without the old id so the DB auto-assigns a new one
-          backupWallet.id = null;
-          walletsCreated++;
-          final newId = await database.addWallet(backupWallet);
-          if (backupId != null) {
-            walletIdMap[backupId] = newId;
-          }
-          // Add to existing list for subsequent duplicates in same profile
-          final newWallet = await database.getWalletById(newId);
-          if (newWallet != null) {
-            existingWalletsByProfile
-                .putIfAbsent(backupWallet.profileId, () => [])
-                .add(newWallet);
-          }
+        // Add to existing list for subsequent duplicates in same profile
+        final newWallet = await database.getWalletById(newId);
+        if (newWallet != null) {
+          existingWalletsByProfile
+              .putIfAbsent(backupWallet.profileId, () => [])
+              .add(newWallet);
         }
       }
-
-      // Records with no wallet mapping (old backups, missing wallet data, etc.)
-      // fall back to the Default Wallet, which always exists.
-      final defaultWallet = await database.getDefaultWallet();
-      final fallbackWalletId = defaultWallet?.id;
-
-      // Add categories
-      var categoriesCreated = 0;
-      var categoriesAlreadyPresent = 0;
-      for (var backupCategory in backup.categories) {
-        try {
-          await database.addCategory(backupCategory);
-          categoriesCreated++;
-        } on ElementAlreadyExists {
-          categoriesAlreadyPresent++;
-          _logger.debug(
-            'Category ${backupCategory?.name} already exists, skipped',
-          );
-        }
-      }
-
-      // Build a map of record id -> tags from the backup's tag associations.
-      // Current backups reference records by uuid; backups written before the
-      // uuid migration reference them by integer id, which is kept in the
-      // string form of the same key.
-      final recordIdToTags = <String, Set<String>>{};
-      for (var assoc in backup.recordTagAssociations) {
-        recordIdToTags
-            .putIfAbsent(assoc.recordId, () => <String>{})
-            .add(assoc.tagName);
-      }
-      _logger.info(
-          'Restoring backup: ${backup.recordTagAssociations.length} tag associations '
-          'across ${recordIdToTags.length} records');
-
-      // Populate record.tags and remap wallet_id + profile_id
-      for (var record in backup.records) {
-        if (record == null) continue;
-        final tagLookupId = record.id ?? record.legacyBackupId?.toString();
-        if (tagLookupId != null && recordIdToTags.containsKey(tagLookupId)) {
-          record.tags = recordIdToTags[tagLookupId]!;
-        }
-        // Remap profile_id from backup id to new db id
-        if (record.profileId != null &&
-            profileIdMap.containsKey(record.profileId)) {
-          record.profileId = profileIdMap[record.profileId];
-        } else {
-          record.profileId = fallbackProfileId;
-        }
-        // Remap wallet_id from backup id to new db id
-        if (record.walletId != null &&
-            walletIdMap.containsKey(record.walletId)) {
-          record.walletId = walletIdMap[record.walletId];
-        } else if (fallbackWalletId != null) {
-          record.walletId = fallbackWalletId;
-        }
-        // Remap transfer_wallet_id from backup id to new db id
-        if (record.transferWalletId != null &&
-            walletIdMap.containsKey(record.transferWalletId)) {
-          record.transferWalletId = walletIdMap[record.transferWalletId];
-        } else if (record.transferWalletId != null &&
-            !walletIdMap.containsKey(record.transferWalletId)) {
-          // Destination wallet not found in backup mapping — clear the transfer
-          record.transferWalletId = null;
-        }
-      }
-
-      // Add records in batch. A record that already carries a uuid (current
-      // backups) keeps it, so records already stored are skipped by identity
-      // and identical records inside the backup are all restored. Backups
-      // written before the uuid migration have integer ids: those records get
-      // a new uuid and the content based duplicate check keeps repeat imports
-      // from duplicating them.
-      await database.addRecordsInBatch(backup.records, preserveIds: true);
-
-      // Add recurrent patterns (remap profile_id)
-      var patternsAdded = 0;
-      var patternsSkipped = 0;
-      for (var backupRecurrentPatterns in backup.recurrentRecordsPattern) {
-        // Remap profile_id
-        if (backupRecurrentPatterns.profileId != null &&
-            profileIdMap.containsKey(backupRecurrentPatterns.profileId)) {
-          backupRecurrentPatterns.profileId =
-              profileIdMap[backupRecurrentPatterns.profileId];
-        } else {
-          backupRecurrentPatterns.profileId = fallbackProfileId;
-        }
-        // Remap wallet_id — fall back to default wallet when the backup
-        // wallet is missing (mirrors the record remapping logic above).
-        if (backupRecurrentPatterns.walletId != null &&
-            walletIdMap.containsKey(backupRecurrentPatterns.walletId)) {
-          backupRecurrentPatterns.walletId =
-              walletIdMap[backupRecurrentPatterns.walletId];
-        } else if (fallbackWalletId != null) {
-          backupRecurrentPatterns.walletId = fallbackWalletId;
-        }
-        String? recurrentPatternId = backupRecurrentPatterns.id;
-        if (await database.getRecurrentRecordPattern(recurrentPatternId) ==
-            null) {
-          await database.addRecurrentRecordPattern(backupRecurrentPatterns);
-          patternsAdded++;
-        } else {
-          patternsSkipped++;
-          _logger.debug(
-            'Recurrent pattern with id $recurrentPatternId already exists, '
-            'skipped',
-          );
-        }
-      }
-
-      // Add budgets after profiles have been remapped. Budget filters use
-      // category names, so no category ID remapping is necessary.
-      var budgetsAdded = 0;
-      for (final backupBudget in backup.budgets) {
-        if (backupBudget.profileId != null &&
-            profileIdMap.containsKey(backupBudget.profileId)) {
-          backupBudget.profileId = profileIdMap[backupBudget.profileId];
-        } else {
-          backupBudget.profileId = fallbackProfileId;
-        }
-        // Wallet filters are not valid while the Wallets feature is disabled.
-        // Clear them on import so they cannot become active unexpectedly if
-        // the feature is later enabled.
-        if (!ServiceConfig.walletsEnabled) {
-          backupBudget.walletIds = [];
-        } else {
-          // Budget wallet filters reference wallet IDs from the backup. Remap
-          // them to the IDs assigned during wallet restore, just like records.
-          backupBudget.walletIds = backupBudget.walletIds
-              .map((walletId) => walletIdMap[walletId])
-              .whereType<int>()
-              .toList();
-        }
-        backupBudget.id = null;
-        await database.addBudget(backupBudget);
-        budgetsAdded++;
-      }
-
-      // Summary of what the import actually wrote: a restore that reports
-      // success but changes nothing is otherwise invisible.
-      _logger.info(
-        'Import summary: profiles $profilesCreated created/$profilesReused '
-        'reused, wallets $walletsCreated created/$walletsReused reused/'
-        '$walletsOverwritten overwritten, categories $categoriesCreated '
-        'created/$categoriesAlreadyPresent already present, patterns '
-        '$patternsAdded added/$patternsSkipped skipped, budgets $budgetsAdded '
-        'added',
-      );
-
-      _logger.info('Backup imported successfully');
-      return true;
-    } catch (e) {
-      _logger.error('Failed to import backup (${e.runtimeType})');
-      return false;
     }
+
+    // Records with no wallet mapping (old backups, missing wallet data, etc.)
+    // fall back to the Default Wallet, which always exists.
+    final defaultWallet = await database.getDefaultWallet();
+    final fallbackWalletId = defaultWallet?.id;
+
+    (int, int) transferWallets(int? sourceId, int destinationId) {
+      final source = walletIdMap[sourceId];
+      final destination = walletIdMap[destinationId];
+      if (source == null || destination == null || source == destination) {
+        throw const _UnresolvedBackupTransfer();
+      }
+      return (source, destination);
+    }
+
+    // Add categories
+    var categoriesCreated = 0;
+    var categoriesAlreadyPresent = 0;
+    for (var backupCategory in backup.categories) {
+      try {
+        await database.addCategory(backupCategory);
+        categoriesCreated++;
+      } on ElementAlreadyExists {
+        categoriesAlreadyPresent++;
+      }
+    }
+
+    // Build a map of record id -> tags from the backup's tag associations.
+    // Current backups reference records by uuid; backups written before the
+    // uuid migration reference them by integer id, which is kept in the
+    // string form of the same key.
+    final recordIdToTags = <String, Set<String>>{};
+    for (var assoc in backup.recordTagAssociations) {
+      recordIdToTags
+          .putIfAbsent(assoc.recordId, () => <String>{})
+          .add(assoc.tagName);
+    }
+    _logger.info(
+        'Restoring backup: ${backup.recordTagAssociations.length} tag associations '
+        'across ${recordIdToTags.length} records');
+
+    // Populate record.tags and remap wallet_id + profile_id
+    for (var record in backup.records) {
+      if (record == null) continue;
+      final tagLookupId = record.id ?? record.legacyBackupId?.toString();
+      if (tagLookupId != null && recordIdToTags.containsKey(tagLookupId)) {
+        record.tags = recordIdToTags[tagLookupId]!;
+      }
+      // Remap profile_id from backup id to new db id
+      if (record.profileId != null &&
+          profileIdMap.containsKey(record.profileId)) {
+        record.profileId = profileIdMap[record.profileId];
+      } else {
+        record.profileId = fallbackProfileId;
+      }
+      final transferDestination = record.transferWalletId;
+      if (transferDestination != null) {
+        final (source, destination) = transferWallets(
+          record.walletId,
+          transferDestination,
+        );
+        record.walletId = source;
+        record.transferWalletId = destination;
+      } else if (walletIdMap.containsKey(record.walletId)) {
+        record.walletId = walletIdMap[record.walletId];
+      } else if (fallbackWalletId != null) {
+        record.walletId = fallbackWalletId;
+      }
+    }
+
+    // Add records in batch. A record that already carries a uuid (current
+    // backups) keeps it, so records already stored are skipped by identity
+    // and identical records inside the backup are all restored. Backups
+    // written before the uuid migration have integer ids: those records get
+    // a new uuid and the content based duplicate check keeps repeat imports
+    // from duplicating them.
+    await database.addRecordsInBatch(backup.records, preserveIds: true);
+
+    // Add recurrent patterns (remap profile_id)
+    var patternsAdded = 0;
+    var patternsSkipped = 0;
+    for (var backupRecurrentPatterns in backup.recurrentRecordsPattern) {
+      // Remap profile_id
+      if (backupRecurrentPatterns.profileId != null &&
+          profileIdMap.containsKey(backupRecurrentPatterns.profileId)) {
+        backupRecurrentPatterns.profileId =
+            profileIdMap[backupRecurrentPatterns.profileId];
+      } else {
+        backupRecurrentPatterns.profileId = fallbackProfileId;
+      }
+      final transferDestination = backupRecurrentPatterns.transferWalletId;
+      if (transferDestination != null) {
+        final (source, destination) = transferWallets(
+          backupRecurrentPatterns.walletId,
+          transferDestination,
+        );
+        backupRecurrentPatterns.walletId = source;
+        backupRecurrentPatterns.transferWalletId = destination;
+      } else if (walletIdMap.containsKey(backupRecurrentPatterns.walletId)) {
+        backupRecurrentPatterns.walletId =
+            walletIdMap[backupRecurrentPatterns.walletId];
+      } else if (fallbackWalletId != null) {
+        backupRecurrentPatterns.walletId = fallbackWalletId;
+      }
+      String? recurrentPatternId = backupRecurrentPatterns.id;
+      if (await database.getRecurrentRecordPattern(recurrentPatternId) ==
+          null) {
+        await database.addRecurrentRecordPattern(backupRecurrentPatterns);
+        patternsAdded++;
+      } else {
+        patternsSkipped++;
+        _logger.debug(
+          'Recurrent pattern with id $recurrentPatternId already exists, '
+          'skipped',
+        );
+      }
+    }
+
+    // Add budgets after profiles have been remapped. Budget filters use
+    // category names, so no category ID remapping is necessary.
+    var budgetsAdded = 0;
+    for (final backupBudget in backup.budgets) {
+      if (backupBudget.profileId != null &&
+          profileIdMap.containsKey(backupBudget.profileId)) {
+        backupBudget.profileId = profileIdMap[backupBudget.profileId];
+      } else {
+        backupBudget.profileId = fallbackProfileId;
+      }
+      // Wallet filters are not valid while the Wallets feature is disabled.
+      // Clear them on import so they cannot become active unexpectedly if
+      // the feature is later enabled.
+      if (!walletsEnabled) {
+        backupBudget.walletIds = [];
+      } else {
+        // Budget wallet filters reference wallet IDs from the backup. Remap
+        // them to the IDs assigned during wallet restore, just like records.
+        backupBudget.walletIds = backupBudget.walletIds
+            .map((walletId) => walletIdMap[walletId])
+            .whereType<int>()
+            .toList();
+      }
+      backupBudget.id = null;
+      await database.addBudget(backupBudget);
+      budgetsAdded++;
+    }
+
+    // Summary of what the import actually wrote: a restore that reports
+    // success but changes nothing is otherwise invisible.
+    _logger.info(
+      'Import summary: profiles $profilesCreated created/$profilesReused '
+      'reused, wallets $walletsCreated created/$walletsReused reused/'
+      '$walletsOverwritten overwritten, categories $categoriesCreated '
+      'created/$categoriesAlreadyPresent already present, patterns '
+      '$patternsAdded added/$patternsSkipped skipped, budgets $budgetsAdded '
+      'added',
+    );
+
   }
 
   static void _loadRestoredCustomCurrencies(String? rawCurrencies) {

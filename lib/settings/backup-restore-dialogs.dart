@@ -237,35 +237,37 @@ class BackupRestoreDialog {
       if (!context.mounted || !await _confirmRestore(context, prepared)) return;
       if (!context.mounted) return;
 
-      final restore = BackupService.restorePreparedBackup(prepared);
-      final successful =
-          await showDialog<bool>(
-            context: context,
-            barrierDismissible: false,
-            builder: (context) =>
-                PopScope(canPop: false, child: FutureProgressDialog(restore)),
-          ) ??
-          false;
+      final restore = BackupService.restorePreparedBackupWithResult(prepared);
+      final restoreResult = await showDialog<BackupRestoreResult>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) =>
+            PopScope(canPop: false, child: FutureProgressDialog(restore)),
+      ) ?? BackupRestoreResult.failed;
       if (!context.mounted) return;
       _logger.info(
-        'Restore finished: the import reported $successful '
-        '(type: ${successful.runtimeType}) after '
+        'Restore finished with ${restoreResult.name} after '
         '${stopwatch.elapsedMilliseconds} ms',
       );
-      if (successful) {
-        await showBackupRestoreDialog(
-          context,
-          "Restore successful".i18n,
-          "The data from the backup file are now restored.".i18n,
-        );
-      } else {
-        await showBackupRestoreDialog(
-          context,
-          "Restore unsuccessful".i18n,
-          "Make sure you have the latest version of the app. If so, the backup file may be corrupted."
-              .i18n,
-        );
-      }
+      final (title, message) = switch (restoreResult) {
+        BackupRestoreResult.restored => (
+          'Restore successful'.i18n,
+          'The data from the backup file are now restored.'.i18n,
+        ),
+        BackupRestoreResult.restoredWithPreferenceErrors => (
+          'Restore successful'.i18n,
+          'Your financial data was restored. Some settings could not be restored.'.i18n,
+        ),
+        BackupRestoreResult.unresolvedTransfer => (
+          'Restore unsuccessful'.i18n,
+          'A transfer could not be linked to both wallets. Your existing data was kept.'.i18n,
+        ),
+        BackupRestoreResult.failed => (
+          'Restore unsuccessful'.i18n,
+          'The restore could not finish. Your existing data was kept.'.i18n,
+        ),
+      };
+      await showBackupRestoreDialog(context, title, message);
     } else {
       // Either the picker was dismissed or it returned a document without a
       // local path. Both cases used to be indistinguishable in the log.

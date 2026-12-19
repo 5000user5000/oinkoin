@@ -271,7 +271,7 @@ class PreferencesBackupService {
 
   /// Restores preferences independently, skipping every unknown or invalid
   /// entry without aborting the rest of the backup import.
-  static Future<void> restorePreferences(
+  static Future<bool> restorePreferences(
     SharedPreferences prefs,
     Map<String, dynamic> preferences,
   ) async {
@@ -314,6 +314,7 @@ class PreferencesBackupService {
     _logger.info(
       'Portable preference restore completed: $restored restored, $skippedUnknown unknown, $skippedInvalid invalid, $skippedErrors errors',
     );
+    return skippedErrors == 0;
   }
 
   static bool _isValid(String key, Object value) {

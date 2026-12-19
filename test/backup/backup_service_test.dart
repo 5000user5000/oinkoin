@@ -895,7 +895,7 @@ void main() {
     await prefs.remove(PreferencesKeys.userCurrencies);
   });
 
-  testlib.test('importDataFromBackupFile loads custom currencies into CurrencyInfo before restoring wallets', () async {
+  testlib.test('importDataFromBackupFile registers custom currencies after restoring financial data', () async {
     const userCurrenciesJson =
         '{"mainCurrency":"USD","currencies":[{"isoCode":"USD","ratioToMain":1.0},{"isoCode":"MYC","ratioToMain":2.5,"customSymbol":"M","customName":"My Currency"}]}';
 
