@@ -50,6 +50,12 @@ abstract class DatabaseInterface {
   Future<void> addRecordsInBatch(List<Record?> records,
       {bool preserveIds = false});
   Future<void> addRecordsInBatchNoDuplicateCheck(List<Record?> records);
+  Future<bool> addCsvImportBatch(
+    List<({Record record, String walletName, int sourceRow})> entries, {
+    required String fingerprint,
+    required int? profileId,
+    required bool allowRepeat,
+  });
   Future<int?> updateRecordById(String? recordId, Record? newRecord);
   Future<void> updateRecordWalletInBatch(List<String> ids, int? walletId);
   Future<void> duplicateRecordsInBatch(List<String> ids);

@@ -14,10 +14,14 @@
 | 區域 | 可沿用的測試 | 缺口 |
 | --- | --- | --- |
 | schema／資料完整性 | [database](../test/database)、[profiles](../test/profiles)、[wallets](../test/wallets)、[批次交易](../test/batch_records_operations_test.dart) | 跨多步寫入的故障注入、舊資料升到最新版本的裝置驗證、孤兒資料治理與長期規模。 |
-| 匯入／出口 | [CSV service](../test/csv_import_service_test.dart)、[CSV 整合](../test/csv_import_integration_test.dart)、[CSV export](../test/csv_service_test.dart)、PDF 與 Sankey 測試 | 既有整合測試預期同檔重匯會增加重複交易。需改成明確的批次去重與覆寫策略，補零元分類、失敗回滾及來源覆蓋。 |
+| 匯入／匯出 | [CSV service](../test/csv_import_service_test.dart)、[CSV 整合](../test/csv_import_integration_test.dart)、[v38 遷移](../test/database/csv_import_migration_test.dart)、[CSV export](../test/csv_service_test.dart)、PDF 與 Sankey 測試 | Phase 1 已測同檔確認、競爭寫入、合法相同交易、零元支出、帳本隔離、失敗回滾、原始資料來源與遷移。來源部分重疊、匯入後撤回與實機操作仍需另驗。 |
 | 備份／還原 | [backup](../test/backup) 有 JSON、密碼、舊資料、UUID、標籤、SAF mock、偏好和保留案例 | 實機來源提供者、選擇性範圍、完整性、重試、回滾、系統備份、雲端失敗與跨裝置復原。 |
 | 財務核心 | [截止日餘額](../test/wallets/wallet_balance_as_of_test.dart)、[單端轉帳](../test/single_side_transfer_totals_test.dart)、[預算多幣別](../test/budget_multicurrency_test.dart)、[儲蓄預算](../test/budget_savings_net_test.dart)、[最近匯率](../test/latest_transfer_exchange_rates_test.dart)、[零元](../test/zero_amount_records_test.dart) | 精確金額與缺匯率、確認零消費／缺資料、部分退款、拆分、不同週期分母、薪資週期、資產與還款。 |
 | UI 與日期 | 既有 widget 測試涵蓋顯示隱私、鍵盤輸入、導覽、圖表、語系、時區、週期與未來日期；[appium](../appium) 是獨立 Android 測試專案。 | 真實裝置的長按捷徑和 App 鎖、批次匯入長時間反應、換機、核心導覽與大字級驗收。 |
+
+## Phase 1 CSV 驗證
+
+在 macOS 的隔離副本使用 Flutter 3.50.3，跑過 CSV、批次交易、SQLite 遷移、備份、帳本和錢包的 387 項測試。SDK 需要在該副本重新解析測試依賴，儲存庫的依賴清單和鎖檔保留原版本。修改檔案的靜態分析只有上游 Material 套件的兩則棄用資訊。Android 與 vivo 實機測試仍待執行。
 
 ## 本機建置後的驗收順序
 

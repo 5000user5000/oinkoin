@@ -5,6 +5,7 @@ import 'package:piggybank/i18n.dart';
 import 'package:piggybank/models/csv_import_mapping.dart';
 import 'package:piggybank/services/csv_import_service.dart';
 import 'package:piggybank/services/logger.dart';
+import 'package:piggybank/services/profile-service.dart';
 
 /// Third and final screen of the CSV import flow.
 ///
@@ -30,12 +31,14 @@ class CsvImportSummaryScreen extends StatefulWidget {
 class _CsvImportSummaryScreenState extends State<CsvImportSummaryScreen> {
   static final _logger = Logger.withClass(_CsvImportSummaryScreenState);
 
+  final int? _targetProfileId = ProfileService.instance.activeProfileId;
   bool _isImporting = false;
   double _importProgress = 0;
   CsvImportResult? _result;
   String? _error;
 
-  Future<void> _doImport() async {
+  Future<void> _doImport({bool allowRepeat = false}) async {
+    if (_isImporting) return;
     setState(() {
       _isImporting = true;
       _error = null;
@@ -46,64 +49,48 @@ class _CsvImportSummaryScreenState extends State<CsvImportSummaryScreen> {
       final result = await CsvImportService.importRecords(
         widget.rows,
         widget.mapping,
+        allowRepeat: allowRepeat,
+        targetProfileId: _targetProfileId,
         onProgress: (p) {
           if (mounted) setState(() => _importProgress = p);
         },
       );
-      _logger.info('CSV import complete: ${result.imported} imported');
-      if (mounted) {
-        _showResultDialog(result);
+      if (!mounted) return;
+      if (result.wasAlreadyImported) {
+        setState(() => _isImporting = false);
+        final repeat = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text('CSV already imported'.i18n),
+            content: Text('Importing again will create new transactions.'.i18n),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text('Cancel'.i18n),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text('Import again'.i18n),
+              ),
+            ],
+          ),
+        );
+        if (repeat == true && mounted) await _doImport(allowRepeat: true);
+        return;
       }
-    } catch (e, st) {
-      _logger.handle(e, st, 'CSV import failed');
+      setState(() {
+        _isImporting = false;
+        _result = result;
+      });
+    } catch (_) {
+      _logger.error('CSV import failed');
       if (mounted) {
         setState(() {
           _isImporting = false;
-          _error = e.toString();
+          _error = 'Import Failed'.i18n;
         });
       }
     }
-  }
-
-  void _showResultDialog(CsvImportResult result) {
-    final isSuccess = result.isSuccess;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        icon: Icon(
-          isSuccess ? Icons.check_circle : Icons.error,
-          size: 48,
-          color: isSuccess
-              ? Colors.green.shade600
-              : Theme.of(ctx).colorScheme.error,
-        ),
-        title: Text(
-          isSuccess ? 'Import Complete'.i18n : 'Import Failed'.i18n,
-          textAlign: TextAlign.center,
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _resultRow(
-                'Records imported'.i18n, '${result.imported}', Theme.of(ctx)),
-            _resultRow('Skipped (duplicates)'.i18n,
-                '${result.skippedDuplicates}', Theme.of(ctx)),
-            _resultRow('Skipped (errors)'.i18n, '${result.skippedErrors}',
-                Theme.of(ctx)),
-          ],
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              Navigator.popUntil(context, (route) => route.isFirst);
-            },
-            child: Text('Done'.i18n),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -115,55 +102,55 @@ class _CsvImportSummaryScreenState extends State<CsvImportSummaryScreen> {
       return _buildResultScreen(theme);
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Import Summary'.i18n),
-      ),
-      body: _isImporting
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
+    return PopScope(
+      canPop: !_isImporting,
+      child: Scaffold(
+        appBar: AppBar(title: Text('Import Summary'.i18n)),
+        body: _isImporting
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      LinearProgressIndicator(value: _importProgress),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Importing records'.i18n,
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : SingleChildScrollView(
+                padding: withBottomBarClearance(
+                  context,
+                  const EdgeInsets.all(16),
+                ),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    LinearProgressIndicator(value: _importProgress),
+                    // Summary header
+                    _buildSummaryCard(theme),
                     const SizedBox(height: 16),
-                    Text(
-                      'Importing records'.i18n,
-                      style: theme.textTheme.bodyLarge,
-                    ),
+
+                    // Warnings
+                    if (widget.preview.warnings.isNotEmpty) ...[
+                      _buildWarningsCard(theme),
+                      const SizedBox(height: 16),
+                    ],
+
+                    if (widget.preview.invalidRows.isNotEmpty)
+                      _buildInvalidRows(),
+
+                    // Error
+                    if (_error != null) _buildErrorContainer(theme),
                   ],
                 ),
               ),
-            )
-          : SingleChildScrollView(
-              padding: withBottomBarClearance(
-                context,
-                const EdgeInsets.all(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Summary header
-                  _buildSummaryCard(theme),
-                  const SizedBox(height: 16),
-
-                  // Warnings
-                  if (widget.preview.warnings.isNotEmpty) ...[
-                    _buildWarningsCard(theme),
-                    const SizedBox(height: 16),
-                  ],
-
-                  // Duplicate notice
-                  _buildDuplicateNotice(theme),
-                  const SizedBox(height: 16),
-
-                  // Error
-                  if (_error != null) _buildErrorContainer(theme),
-                ],
-              ),
-            ),
-      bottomNavigationBar: _isImporting ? null : _buildBottomBar(theme),
+        bottomNavigationBar: _isImporting ? null : _buildBottomBar(theme),
+      ),
     );
   }
 
@@ -197,6 +184,31 @@ class _CsvImportSummaryScreenState extends State<CsvImportSummaryScreen> {
               value: '${p.totalParsableRows}',
               theme: theme,
             ),
+            _summaryRow(
+              icon: Icons.south_west,
+              label: 'Income'.i18n,
+              value: p.income,
+              theme: theme,
+            ),
+            _summaryRow(
+              icon: Icons.north_east,
+              label: 'Expense'.i18n,
+              value: p.expenses,
+              theme: theme,
+            ),
+            _summaryRow(
+              icon: Icons.calculate_outlined,
+              label: 'Net total'.i18n,
+              value: p.net,
+              theme: theme,
+            ),
+            if (p.zeroAmountRows > 0)
+              _summaryRow(
+                icon: Icons.exposure_zero,
+                label: 'Zero-amount records'.i18n,
+                value: '${p.zeroAmountRows}',
+                theme: theme,
+              ),
             if (p.unparseableRows > 0)
               _summaryRow(
                 icon: Icons.warning_amber,
@@ -304,25 +316,34 @@ class _CsvImportSummaryScreenState extends State<CsvImportSummaryScreen> {
     );
   }
 
-  Widget _buildDuplicateNotice(ThemeData theme) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.info_outline, size: 18, color: theme.colorScheme.primary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Duplicate records (same datetime, value, title, category, and wallet) will be skipped automatically.'
-                  .i18n,
-              style: theme.textTheme.bodySmall,
+  Widget _buildInvalidRows() {
+    final rows = widget.preview.invalidRows;
+    return Card(
+      child: ListTile(
+        title: Text('Unparseable rows'.i18n),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          useSafeArea: true,
+          builder: (context) => SafeArea(
+            child: ListView.builder(
+              itemCount: rows.length,
+              itemBuilder: (context, index) {
+                final row = rows[index];
+                return ListTile(
+                  dense: true,
+                  title: Text('#${row.row}'),
+                  subtitle: Text(
+                    [
+                      if (row.invalidAmount) 'Invalid amount'.i18n,
+                      if (row.invalidDate) 'Invalid date'.i18n,
+                    ].join(' · '),
+                  ),
+                );
+              },
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -356,7 +377,9 @@ class _CsvImportSummaryScreenState extends State<CsvImportSummaryScreen> {
       ),
       child: SafeArea(
         child: FilledButton.icon(
-          onPressed: widget.preview.totalParsableRows > 0 ? _doImport : null,
+          onPressed: widget.preview.totalParsableRows > 0
+              ? () => _doImport()
+              : null,
           icon: const Icon(Icons.upload),
           label: Text('Import'.i18n),
         ),

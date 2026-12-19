@@ -1,4 +1,4 @@
-import 'dart:math';
+import 'dart:convert';
 
 import 'package:csv/csv.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -6,12 +6,11 @@ import 'package:piggybank/models/category.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/csv_import_mapping.dart';
 import 'package:piggybank/models/record.dart';
-import 'package:piggybank/models/wallet.dart';
 import 'package:piggybank/services/database/database-interface.dart';
-import 'package:piggybank/services/database/exceptions.dart';
 import 'package:piggybank/services/logger.dart';
 import 'package:piggybank/services/profile-service.dart';
 import 'package:piggybank/services/service-config.dart';
+import 'package:uuid/uuid.dart';
 
 /// Result of a CSV import operation.
 class CsvImportResult {
@@ -28,6 +27,7 @@ class CsvImportResult {
   });
 
   bool get isSuccess => imported > 0;
+  bool get wasAlreadyImported => imported == 0 && skippedDuplicates > 0;
 }
 
 /// Preview generated from a CSV before import.
@@ -42,6 +42,11 @@ class CsvImportPreview {
   final DateTime? earliestDate;
   final DateTime? latestDate;
   final List<String> warnings;
+  final List<({int row, bool invalidAmount, bool invalidDate})> invalidRows;
+  final String income;
+  final String expenses;
+  final String net;
+  final int zeroAmountRows;
 
   const CsvImportPreview({
     this.sampleRecord,
@@ -54,6 +59,11 @@ class CsvImportPreview {
     this.earliestDate,
     this.latestDate,
     this.warnings = const [],
+    this.invalidRows = const [],
+    this.income = '0',
+    this.expenses = '0',
+    this.net = '0',
+    this.zeroAmountRows = 0,
   });
 }
 
@@ -67,9 +77,7 @@ class CsvParseResult {
 
 /// Service for parsing, mapping, and importing records from CSV data.
 ///
-/// Mirrors the behaviour of `scripts/oinkoin_from_csv_importer.py` but imports
-/// directly into the database using the same duplicate-handling logic as
-/// [BackupService.importDataFromBackupFile].
+/// Validates rows and commits the selected import as one SQLite operation.
 class CsvImportService {
   static final _logger = Logger.withClass(CsvImportService);
 
@@ -109,11 +117,7 @@ class CsvImportService {
     // Normalise line endings so \r\n works with eol: '\n'
     content = content.replaceAll('\r\n', '\n');
 
-    // Auto-detect delimiter from first 4096 chars
-    final sniffSample = content.length > 4096
-        ? content.substring(0, 4096)
-        : content;
-    final delimiter = _detectDelimiter(sniffSample);
+    final delimiter = _detectDelimiter(content);
 
     final codec = Csv(fieldDelimiter: delimiter, dynamicTyping: false);
     final List<List<dynamic>> raw = codec.decode(content);
@@ -124,16 +128,16 @@ class CsvImportService {
     }
 
     // Normalise headers — trim whitespace, use original case
-    final headers = raw.first
-        .map((h) => h.toString().trim())
-        .where((h) => h.isNotEmpty)
-        .toList();
+    final rawHeaders = raw.first.map((h) => h.toString().trim()).toList();
+    final headers = rawHeaders.where((h) => h.isNotEmpty).toList();
+    if (headers.toSet().length != headers.length) {
+      throw const FormatException('CSV contains duplicate column headers.');
+    }
 
     if (headers.isEmpty) {
       _logger.warning('CSV has no valid headers after normalisation');
       return CsvParseResult(headers, []);
     }
-    _logger.debug('Found ${headers.length} headers: ${headers.join(", ")}');
 
     final rows = <Map<String, String>>[];
     int skippedEmpty = 0;
@@ -144,8 +148,10 @@ class CsvImportService {
         continue; // skip completely empty rows
       }
       final map = <String, String>{};
-      for (int j = 0; j < headers.length; j++) {
-        map[headers[j]] = j < row.length ? row[j].toString().trim() : '';
+      for (int j = 0; j < rawHeaders.length; j++) {
+        if (rawHeaders[j].isNotEmpty) {
+          map[rawHeaders[j]] = j < row.length ? row[j].toString().trim() : '';
+        }
       }
       rows.add(map);
     }
@@ -154,17 +160,18 @@ class CsvImportService {
       'Parsed ${rows.length} data rows ($skippedEmpty empty skipped) '
       'with ${headers.length} columns (delimiter: "${delimiter}")',
     );
-    _logger.debug(
-      'First row sample: ${rows.isNotEmpty ? rows.first.values.where((v) => v.isNotEmpty).join(" | ") : "<none>"}',
-    );
     return CsvParseResult(headers, rows);
   }
 
-  /// Heuristically detects the CSV delimiter from a sample.
-  static String _detectDelimiter(String sample) {
-    // Count occurrences of common delimiters
+  /// Counts delimiters in the header, ignoring quoted cells.
+  static String _detectDelimiter(String content) {
     final counts = <String, int>{',': 0, ';': 0, '\t': 0};
-    for (final char in sample.split('')) {
+    var quoted = false;
+    for (var i = 0; i < content.length; i++) {
+      final char = content[i];
+      if (char == '"') quoted = !quoted;
+      if (quoted) continue;
+      if (char == '\n') break;
       if (counts.containsKey(char)) {
         counts[char] = counts[char]! + 1;
       }
@@ -200,26 +207,23 @@ class CsvImportService {
       return null;
     }
 
-    final mapping = CsvImportMapping(
-      titleColumn: findExact(['title', 'name']),
-      valueColumn: findContaining(['money', 'amount', 'value']),
-      datetimeColumn: findContaining(['date', 'time', 'timestamp']),
-      categoryColumn: findExact(['category', 'categoria']),
-      descriptionColumn: findContaining(['description', 'note', 'memo']),
-      tagsColumn: findContaining(['tags', 'tag', 'labels']),
-      walletColumn: findContaining(['wallet', 'account']),
+    return CsvImportMapping(
+      titleColumn: findExact(['title', 'name', '標題']),
+      valueColumn:
+          findExact(['金額']) ?? findContaining(['money', 'amount', 'value']),
+      datetimeColumn:
+          findExact(['日期', '日期時間']) ??
+          findContaining(['date', 'time', 'timestamp']),
+      categoryColumn: findExact(['category', 'categoria', '分類', '類別']),
+      descriptionColumn:
+          findExact(['備註', '說明']) ??
+          findContaining(['description', 'note', 'memo']),
+      tagsColumn:
+          findExact(['標籤']) ?? findContaining(['tags', 'tag', 'labels']),
+      walletColumn:
+          findExact(['錢包', '帳戶']) ?? findContaining(['wallet', 'account']),
+      typeColumn: findExact(['type', 'category_type', '收支']),
     );
-    _logger.info(
-      'Auto-mapped columns: '
-      'title=${mapping.titleColumn ?? "<none>"} '
-      'value=${mapping.valueColumn ?? "<none>"} '
-      'datetime=${mapping.datetimeColumn ?? "<none>"} '
-      'category=${mapping.categoryColumn ?? "<none>"} '
-      'description=${mapping.descriptionColumn ?? "<none>"} '
-      'tags=${mapping.tagsColumn ?? "<none>"} '
-      'wallet=${mapping.walletColumn ?? "<none>"}',
-    );
-    return mapping;
   }
 
   // ---------------------------------------------------------------------------
@@ -231,6 +235,11 @@ class CsvImportService {
   /// Handles currency symbols, thousand separators, and locale-aware decimal
   /// separators (period vs comma) by detecting which format the string uses.
   static double? parseMoney(String? value) {
+    final normalized = _normalizeMoney(value);
+    return normalized == null ? null : double.tryParse(normalized);
+  }
+
+  static String? _normalizeMoney(String? value) {
     if (value == null) return null;
     final valStr = value.trim();
     if (valStr.isEmpty) return null;
@@ -239,11 +248,7 @@ class CsvImportService {
     if (valStr.startsWith('(') && valStr.endsWith(')')) {
       final inner = valStr.substring(1, valStr.length - 1).trim();
       final innerClean = inner.replaceAll(RegExp(r'[^\d,.\-]'), '');
-      if (innerClean.isNotEmpty) {
-        final parsed = parseMoney('-$innerClean');
-        return parsed;
-      }
-      return null;
+      return innerClean.isEmpty ? null : _normalizeMoney('-$innerClean');
     }
 
     // Strip everything except digits, comma, period, and leading minus
@@ -285,14 +290,8 @@ class CsvImportService {
       // Otherwise, period is already the decimal separator — leave as-is.
     }
 
-    try {
-      final result = double.parse(clean);
-      _logger.debug('parseMoney: "$valStr" → $result');
-      return result;
-    } catch (e) {
-      _logger.debug('parseMoney: "$valStr" failed to parse — $e');
-      return null;
-    }
+    final amount = double.tryParse(clean);
+    return amount != null && amount.isFinite ? clean : null;
   }
 
   /// Parses a date/time string into UTC milliseconds-since-epoch.
@@ -308,26 +307,26 @@ class CsvImportService {
     for (final fmt in _dateFormats) {
       final parsed = _tryParseFormat(valStr, fmt);
       if (parsed != null) {
-        _logger.debug('parseToMs: "$valStr" → format "$fmt" → $parsed');
         return parsed;
       }
     }
 
     // Try plain number (Unix timestamp) after named formats
     final numVal = double.tryParse(valStr);
-    if (numVal != null) {
-      if (numVal < 10000000000) {
-        final ms = (numVal * 1000).round();
-        _logger.debug('parseToMs: "$valStr" → Unix seconds → $ms');
-        return ms;
-      } else {
-        final ms = numVal.round();
-        _logger.debug('parseToMs: "$valStr" → Unix ms → $ms');
-        return ms;
-      }
+    if (numVal != null && numVal.isFinite) {
+      final milliseconds = numVal.abs() < 10000000000 ? numVal * 1000 : numVal;
+      if (milliseconds.abs() <= 8640000000000000) return milliseconds.round();
     }
 
-    // Try ISO 8601
+    // DateTime.tryParse normalizes out-of-range components.
+    final isoDate = RegExp(r'^(\d{4})-(\d{2})-(\d{2})(?:[T ]|$)')
+        .firstMatch(valStr);
+    if (isoDate != null) {
+      final day = int.parse(isoDate[3]!);
+      final month = int.parse(isoDate[2]!);
+      final date = DateTime.utc(int.parse(isoDate[1]!), month, day);
+      if (date.month != month || date.day != day) return null;
+    }
     final dt = DateTime.tryParse(valStr);
     if (dt != null) {
       // Interpret as local time in the user's timezone, then convert to UTC
@@ -343,11 +342,9 @@ class CsvImportService {
         dt.millisecond,
       );
       final ms = local.toUtc().millisecondsSinceEpoch;
-      _logger.debug('parseToMs: "$valStr" → ISO 8601 → $ms');
       return ms;
     }
 
-    _logger.debug('parseToMs: "$valStr" → null (unrecognised format)');
     return null;
   }
 
@@ -476,6 +473,8 @@ class CsvImportService {
       return null;
     }
 
+    final check = DateTime.utc(year, month, day);
+    if (check.month != month || check.day != day) return null;
     return [year, month, day];
   }
 
@@ -488,303 +487,180 @@ class CsvImportService {
     List<Map<String, String>> rows,
     CsvImportMapping mapping,
   ) {
-    _logger.info('Building preview: ${rows.length} rows');
-
-    int parsable = 0;
-    int unparseable = 0;
+    final checked = _checkRows(rows, mapping);
     final categories = <String>{};
     final tags = <String>{};
     final wallets = <String>{};
-    int? earliestMs;
-    int? latestMs;
+    final totals = _CsvTotals();
+    DateTime? earliest;
+    DateTime? latest;
+    var zeroCount = 0;
 
-    Record? sampleRecord;
-    Map<String, String>? sampleCsvRow;
-
-    for (int i = 0; i < rows.length; i++) {
-      final row = rows[i];
-      final value = parseMoney(row[mapping.valueColumn]);
-      final dateMs = parseToMs(row[mapping.datetimeColumn]);
-      final cat = row[mapping.categoryColumn] ?? 'Uncategorized';
-
-      if (value != null && dateMs != null) {
-        parsable++;
-        categories.add(cat);
-
-        if (earliestMs == null || dateMs < earliestMs) earliestMs = dateMs;
-        if (latestMs == null || dateMs > latestMs) latestMs = dateMs;
-
-        if (mapping.tagsColumn != null) {
-          final raw = row[mapping.tagsColumn];
-          if (raw != null && raw.isNotEmpty) {
-            final parsed = _splitTags(raw);
-            _logger.debug('Row $i: tags "$raw" → ${parsed.length} tag(s)');
-            for (final t in parsed) {
-              tags.add(t);
-            }
-          }
-        }
-
-        if (mapping.walletColumn != null) {
-          final w = row[mapping.walletColumn];
-          if (w != null && w.trim().isNotEmpty) {
-            wallets.add(w.trim());
-          }
-        }
-
-        // Keep first parsable row as sample
-        sampleCsvRow ??= Map.from(row);
-        if (sampleRecord == null) {
-          sampleRecord = rowToRecord(row, mapping);
-          _logger.debug('Row $i selected as preview sample');
-        }
-      } else {
-        unparseable++;
-        _logger.debug('Row $i: unparseable (value=$value, date=$dateMs)');
-      }
+    for (final entry in checked.valid) {
+      final record = entry.record;
+      final date = record.utcDateTime;
+      if (earliest == null || date.isBefore(earliest)) earliest = date;
+      if (latest == null || date.isAfter(latest)) latest = date;
+      categories.add(record.category!.name!);
+      tags.addAll(record.tags);
+      if (entry.walletName.isNotEmpty) wallets.add(entry.walletName);
+      if (record.value == 0) zeroCount++;
+      totals.add(entry.amount);
     }
 
-    final warnings = <String>[];
-    if (!mapping.hasMinimumMapping) {
-      warnings.add(
-        'Amount and Date/Time columns must be mapped for records to be imported.',
-      );
-    }
-    if (unparseable > 0) {
-      warnings.add(
-        '$unparseable row(s) could not be parsed and will be skipped.',
-      );
-    }
-    if (parsable == 0) {
-      warnings.add('No records can be imported with the current mapping.');
-    }
-
-    final preview = CsvImportPreview(
-      sampleRecord: sampleRecord,
-      sampleCsvRow: sampleCsvRow,
-      totalParsableRows: parsable,
-      unparseableRows: unparseable,
+    final sample = checked.valid.firstOrNull;
+    return CsvImportPreview(
+      sampleRecord: sample?.record,
+      sampleCsvRow: sample == null ? null : Map.of(rows[sample.sourceRow - 1]),
+      totalParsableRows: checked.valid.length,
+      unparseableRows: checked.invalid.length,
       uniqueCategories: categories.toList()..sort(),
       uniqueTags: tags.toList()..sort(),
       uniqueWallets: wallets.toList()..sort(),
-      earliestDate: earliestMs != null
-          ? DateTime.fromMillisecondsSinceEpoch(earliestMs, isUtc: true)
-          : null,
-      latestDate: latestMs != null
-          ? DateTime.fromMillisecondsSinceEpoch(latestMs, isUtc: true)
-          : null,
-      warnings: warnings,
+      earliestDate: earliest,
+      latestDate: latest,
+      warnings: [
+        if (!mapping.hasMinimumMapping) 'Amount and Date/Time columns must be mapped for records to be imported.',
+        if (checked.invalid.isNotEmpty)
+          '${checked.invalid.length} row(s) could not be parsed and will be skipped.',
+        if (checked.valid.isEmpty)
+          'No records can be imported with the current mapping.',
+      ],
+      invalidRows: checked.invalid,
+      income: totals.format(totals.income),
+      expenses: totals.format(totals.expenses),
+      net: totals.format(totals.income - totals.expenses),
+      zeroAmountRows: zeroCount,
     );
-    _logger.info(
-      'Preview: $parsable parsable, $unparseable unparseable, '
-      '${categories.length} categories, ${tags.length} tags, '
-      '${wallets.length} wallets, ${warnings.length} warnings',
-    );
-    return preview;
   }
 
-  // ---------------------------------------------------------------------------
-  // Import
-  // ---------------------------------------------------------------------------
-
-  /// Imports records from the parsed CSV rows into the database.
-  ///
-  ///  - Categories are inserted with [ElementAlreadyExists] catch.
-  ///  - Records use [DatabaseInterface.addRecordsInBatchNoDuplicateCheck], so
-  ///    every CSV row is imported as-is, unlike
-  ///    [BackupService.importDataFromBackupFile] which relies on
-  ///    [DatabaseInterface.addRecordsInBatch] to skip duplicates.
-  ///  - Tags are inserted after records are committed.
+  /// Checks the whole source independently of the selected mapping. Each
+  /// occurrence within a file can carry a different transaction UUID.
   static Future<CsvImportResult> importRecords(
     List<Map<String, String>> rows,
     CsvImportMapping mapping, {
     DatabaseInterface? database,
     void Function(double progress)? onProgress,
+    bool allowRepeat = false,
+    int? targetProfileId,
   }) async {
     final db = database ?? ServiceConfig.database;
-    _logger.info('Starting CSV import: ${rows.length} rows');
-    _logger.debug(
-      'Mapping: value=${mapping.valueColumn}, datetime=${mapping.datetimeColumn}, '
-      'category=${mapping.categoryColumn}, wallet=${mapping.walletColumn}',
-    );
+    final profileId =
+        targetProfileId ?? ProfileService.instance.activeProfileId;
+    final checked = _checkRows(rows, mapping);
+    final entries = [
+      for (final entry in checked.valid)
+        (
+          record: entry.record,
+          walletName: entry.walletName,
+          sourceRow: entry.sourceRow,
+        ),
+    ];
+    onProgress?.call(0.5);
 
-    // 1. Collect unique categories
-    final categoryMap = <String, Map<String, dynamic>>{};
-    for (final row in rows) {
-      final val = parseMoney(row[mapping.valueColumn]);
-      if (val == null) continue;
-      final dateMs = parseToMs(row[mapping.datetimeColumn]);
-      if (dateMs == null) continue;
-
-      final catName = row[mapping.categoryColumn] ?? 'Uncategorized';
-      final catType = val < 0 ? CategoryType.expense : CategoryType.income;
-      final catKey = '$catName|${catType.index}';
-
-      if (!categoryMap.containsKey(catKey)) {
-        final color = _randomColor();
-        categoryMap[catKey] = {
-          'name': catName,
-          'category_type': catType.index,
-          'last_used': dateMs,
-          'record_count': 0,
-          'color': color,
-          'is_archived': 0,
-          'sort_order': categoryMap.length,
-          'icon': 63, // default question mark icon
-        };
-      }
-    }
-
-    // 2. Insert categories (skip duplicates)
-    int categoriesInserted = 0;
-    for (final entry in categoryMap.entries) {
-      final cat = Category(
-        entry.value['name'],
-        categoryType: CategoryType.values[entry.value['category_type']],
+    var committed = false;
+    if (entries.isNotEmpty) {
+      final canonicalSource = jsonEncode([
+        for (final row in rows)
+          [
+            for (final key in row.keys.toList()..sort()) [key, row[key]],
+          ],
+      ]);
+      final fingerprint = Uuid().v5(
+        'cfc0201b-a329-46e6-9c61-731059607fb6',
+        canonicalSource,
       );
-      cat.lastUsed = DateTime.fromMillisecondsSinceEpoch(
-        entry.value['last_used'],
-        isUtc: true,
+      committed = await db.addCsvImportBatch(
+        entries,
+        fingerprint: fingerprint,
+        profileId: profileId,
+        allowRepeat: allowRepeat,
       );
-      try {
-        await db.addCategory(cat);
-        categoriesInserted++;
-      } catch (e) {
-        if (e is ElementAlreadyExists) {
-          // already exists — skip silently
-        } else {
-          _logger.warning('Failed to insert category "${cat.name}": $e');
-        }
-      }
     }
-    _logger.info(
-      'Categories: $categoriesInserted new / ${categoryMap.length - categoriesInserted} existing',
-    );
-    _logger.debug('Category map has ${categoryMap.length} unique entries');
-    onProgress?.call(0.15);
-
-    // 3. Build records (only parsable rows)
-    final records = <Record>[];
-    int skippedErrors = 0;
-
-    // Resolve wallets lazily — cache by name to avoid repeated DB calls
-    final walletCache = <String, Wallet>{};
-      final defaultWallet = await db.getDefaultWalletForProfile(
-          ProfileService.instance.activeProfileId);
-
-    for (int i = 0; i < rows.length; i++) {
-      final row = rows[i];
-      final value = parseMoney(row[mapping.valueColumn]);
-      final dateMs = parseToMs(row[mapping.datetimeColumn]);
-
-      if (value == null || dateMs == null) {
-        skippedErrors++;
-        _logger.debug('Row $i: skipped (value=$value, date=$dateMs)');
-        continue;
-      }
-
-      int? walletId;
-      if (mapping.walletColumn != null) {
-        final walletName = row[mapping.walletColumn]?.trim() ?? '';
-        if (walletName.isEmpty) {
-          walletId = defaultWallet?.id;
-          _logger.debug(
-            'Row $i: wallet column mapped but empty → default wallet ID $walletId',
-          );
-        } else {
-          if (!walletCache.containsKey(walletName)) {
-            _logger.debug('Row $i: resolving wallet "$walletName"');
-            walletCache[walletName] = await _getOrCreateWallet(walletName, db);
-          }
-          walletId = walletCache[walletName]!.id;
-          _logger.debug('Row $i: wallet "$walletName" → ID $walletId');
-        }
-      } else {
-        walletId = defaultWallet?.id;
-        _logger.debug(
-          'Row $i: no wallet column mapped → default wallet ID $walletId',
-        );
-      }
-
-      final record = rowToRecord(row, mapping, walletId: walletId);
-      records.add(record);
-
-      // Report progress every 50 rows during record building.
-      if (i > 0 && i % 50 == 0) {
-        onProgress?.call(0.15 + 0.65 * (i / rows.length));
-      }
-    }
-    _logger.info(
-      'Built ${records.length} records ($skippedErrors parse errors)',
-    );
-    onProgress?.call(0.80);
-
-    final totalBeforeBatch = records.length;
-
-    // 4. Insert records — uses addRecordsInBatchNoDuplicateCheck so every CSV
-    //    row is imported as a distinct transaction.  The original duplicate
-    //    detection (INSERT OR IGNORE) was too aggressive for CSV imports,
-    //    flagging same-day same-amount transactions as duplicates even when
-    //    their descriptions differed.
-    _logger.info('Inserting $totalBeforeBatch records...');
-    await db.addRecordsInBatchNoDuplicateCheck(records);
-    onProgress?.call(0.95);
-
-    // 5. Report results.  Since no deduplication is performed all parsable
-    //    records are imported, so the duplicate count is always 0.
-    _logger.info(
-      'Import complete: $totalBeforeBatch inserted, '
-      '$skippedErrors parse errors, '
-      'total records in DB now: ${(await db.getAllRecords()).length}',
-    );
 
     return CsvImportResult(
-      imported: totalBeforeBatch,
-      skippedDuplicates: 0,
-      skippedErrors: skippedErrors,
+      imported: committed ? entries.length : 0,
+      skippedDuplicates: committed ? 0 : entries.length,
+      skippedErrors: checked.invalid.length,
       totalRows: rows.length,
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Helpers
-  // ---------------------------------------------------------------------------
+  static ({
+    List<({Record record, String walletName, int sourceRow, String amount})>
+    valid,
+    List<({int row, bool invalidAmount, bool invalidDate})> invalid,
+  })
+  _checkRows(List<Map<String, String>> rows, CsvImportMapping mapping) {
+    final valid =
+        <({Record record, String walletName, int sourceRow, String amount})>[];
+    final invalid = <({int row, bool invalidAmount, bool invalidDate})>[];
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
+      final amount = _normalizeMoney(row[mapping.valueColumn]);
+      final date = parseToMs(row[mapping.datetimeColumn]);
+      if (amount == null || date == null) {
+        invalid.add((
+          row: i + 1,
+          invalidAmount: amount == null,
+          invalidDate: date == null,
+        ));
+        continue;
+      }
+      valid.add((
+        record: _makeRecord(row, mapping, double.parse(amount), date),
+        walletName: row[mapping.walletColumn]?.trim() ?? '',
+        sourceRow: i + 1,
+        amount: amount,
+      ));
+    }
+    return (valid: valid, invalid: invalid);
+  }
 
-  /// Converts a parsed CSV row to a [Record] using the given mapping.
+  /// Converts a parsed CSV row for the mapping screen's sample.
   static Record rowToRecord(
     Map<String, String> row,
     CsvImportMapping mapping, {
     int? walletId,
   }) {
-    final value = parseMoney(row[mapping.valueColumn]) ?? 0.0;
-    final dateMs =
-        parseToMs(row[mapping.datetimeColumn]) ??
-        DateTime.now().toUtc().millisecondsSinceEpoch;
-    final utcDateTime = DateTime.fromMillisecondsSinceEpoch(
-      dateMs,
-      isUtc: true,
+    final record = _makeRecord(
+      row,
+      mapping,
+      parseMoney(row[mapping.valueColumn]) ?? 0,
+      parseToMs(row[mapping.datetimeColumn]) ??
+          DateTime.now().millisecondsSinceEpoch,
     );
-    final catName = row[mapping.categoryColumn] ?? 'Uncategorized';
-    final catType = value < 0 ? CategoryType.expense : CategoryType.income;
+    record.walletId = walletId;
+    return record;
+  }
 
-    final category = Category(catName, categoryType: catType);
-    final tags = _splitTags(row[mapping.tagsColumn]);
-
-    _logger.debug(
-      'rowToRecord: value=$value, date=${utcDateTime.toIso8601String()}, '
-      'category="$catName", tags=$tags, walletId=$walletId, '
-      'title="${row[mapping.titleColumn] ?? ""}"',
+  static Record _makeRecord(
+    Map<String, String> row,
+    CsvImportMapping mapping,
+    double value,
+    int dateMs,
+  ) {
+    final categoryName = row[mapping.categoryColumn]?.trim();
+    final sourceType = row[mapping.typeColumn]?.trim().toLowerCase();
+    final zeroExpense =
+        sourceType == 'expense' || sourceType == '支出' || sourceType == '0';
+    final category = Category(
+      categoryName == null || categoryName.isEmpty
+          ? 'Uncategorized'
+          : categoryName,
+      categoryType: value < 0 || (value == 0 && zeroExpense)
+          ? CategoryType.expense
+          : CategoryType.income,
     );
 
     return Record(
       value,
       row[mapping.titleColumn] ?? '',
       category,
-      utcDateTime,
+      DateTime.fromMillisecondsSinceEpoch(dateMs, isUtc: true),
       description: row[mapping.descriptionColumn],
       timeZoneName: ServiceConfig.localTimezone,
-      walletId: walletId,
-      tags: tags.toSet(),
+      tags: _splitTags(row[mapping.tagsColumn]).toSet(),
     );
   }
 
@@ -798,55 +674,43 @@ class CsvImportService {
         .toList();
   }
 
-  /// Generates a random category color matching `scripts/oinkoin_from_csv_importer.py`.
-  static String _randomColor() {
-    final rng = Random();
-    return '255:${rng.nextInt(205) + 50}:${rng.nextInt(205) + 50}:${rng.nextInt(205) + 50}';
+}
+
+/// Sums the decimal source amounts without rounding the import preview.
+class _CsvTotals {
+  BigInt income = BigInt.zero;
+  BigInt expenses = BigInt.zero;
+  int _scale = 0;
+
+  void add(String amount) {
+    final pieces = amount.split('.');
+    final decimals = pieces.length == 2 ? pieces[1].length : 0;
+    if (decimals > _scale) {
+      final factor = BigInt.from(10).pow(decimals - _scale);
+      income *= factor;
+      expenses *= factor;
+      _scale = decimals;
+    }
+    final leadingSign = amount.startsWith('-') ? '-' : '';
+    final digits = amount.replaceAll(RegExp(r'[^0-9]'), '');
+    final units =
+        BigInt.parse('$leadingSign$digits') *
+        BigInt.from(10).pow(_scale - decimals);
+    if (units.isNegative) {
+      expenses -= units;
+    } else {
+      income += units;
+    }
   }
 
-  /// Returns an existing wallet by name (case-insensitive), or creates a new
-  /// one in the current profile. New wallets are not marked as default.
-  static Future<Wallet> _getOrCreateWallet(
-    String walletName,
-    DatabaseInterface db,
-  ) async {
-    final trimmed = walletName.trim();
-    if (trimmed.isEmpty) {
-    final defaultWallet = await db.getDefaultWalletForProfile(
-        ProfileService.instance.activeProfileId);
-      _logger.debug(
-        '_getOrCreateWallet: empty name → default wallet "${defaultWallet!.name}" (ID ${defaultWallet.id})',
-      );
-      return defaultWallet;
-    }
-
-    // Look up by name (case-insensitive) in the current profile
-    Wallet? existing;
-    try {
-      existing = await db.getWalletByName(
-        trimmed,
-        ProfileService.instance.activeProfileId,
-      );
-    } catch (_) {
-      // getWalletByName may throw on some implementations; fall through
-    }
-
-    if (existing != null) {
-      _logger.debug(
-        '_getOrCreateWallet: found existing wallet "${existing.name}" (ID ${existing.id})',
-      );
-      return existing;
-    }
-
-    // Create a new wallet
-    _logger.info('_getOrCreateWallet: creating new wallet "$trimmed"');
-    final wallet = Wallet(trimmed, initialAmount: 0);
-    final newId = await db.addWallet(wallet);
-    final created = await db.getWalletById(newId);
-    _logger.info(
-      '_getOrCreateWallet: created wallet "${created!.name}" (ID ${created.id})',
-    );
-    return created;
+  String format(BigInt units) {
+    if (_scale == 0) return units.toString();
+    final digits = units.abs().toString().padLeft(_scale + 1, '0');
+    final split = digits.length - _scale;
+    final whole = digits.substring(0, split);
+    final fraction = digits.substring(split).replaceFirst(RegExp(r'0+$'), '');
+    final sign = units.isNegative ? '-' : '';
+    return fraction.isEmpty ? '$sign$whole' : '$sign$whole.$fraction';
   }
 }
 

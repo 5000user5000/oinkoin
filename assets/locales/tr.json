@@ -211,7 +211,6 @@
   "Do you really want to unarchive this wallet?": "Bu cüzdanı gerçekten arşivden çıkarmak istiyor musunuz?",
   "Done": "Tamam",
   "Duplicate": "Çoğalt",
-  "Duplicate records (same datetime, value, title, category, and wallet) will be skipped automatically.": "Yinelenen kayıtlar (aynı tarih/saat, değer, başlık, kategori ve cüzdan) otomatik olarak atlanacaktır.",
   "Edge margin": "Kenar boşluğu",
   "Edit": "Düzenle",
   "Edit Custom Currency": "Özel para birimini düzenle",

@@ -125,6 +125,37 @@ void main() {
     });
   });
 
+  test('keeps blank header positions and ignores quoted delimiters', () {
+    const content =
+        '"title, label";;amount;date\n"Note, with commas";x;12;2024-01-01';
+    final parsed = CsvImportService.parseCsv(content);
+    expect(parsed.headers, ['title, label', 'amount', 'date']);
+    expect(parsed.rows.single['amount'], '12');
+    expect(parsed.rows.single['date'], '2024-01-01');
+  });
+
+  test('previews exact decimal totals and identifies invalid rows', () {
+    const csv =
+        '日期,收支,分類,金額\n'
+        '2024-01-01,收入,合成,0.1\n'
+        '2024-01-01,收入,合成,0.2\n'
+        '2024-01-02,支出,合成,-0.04\n'
+        '2024-01-02,支出,合成,0\n'
+        '2024-02-30,支出,合成,-50\n'
+        '2024-01-01,支出,合成,invalid';
+    final parsed = CsvImportService.parseCsv(csv);
+    final mapping = CsvImportService.autoMap(parsed.headers);
+    final preview = CsvImportService.buildPreview(parsed.rows, mapping);
+    expect(preview.income, '0.3');
+    expect(preview.expenses, '0.04');
+    expect(preview.net, '0.26');
+    expect(preview.zeroAmountRows, 1);
+    expect(preview.invalidRows, [
+      (row: 5, invalidAmount: false, invalidDate: true),
+      (row: 6, invalidAmount: true, invalidDate: false),
+    ]);
+  });
+
   group('CsvImportService.autoMap', () {
     test('matches exact header names', () {
       final mapping = CsvImportService.autoMap([

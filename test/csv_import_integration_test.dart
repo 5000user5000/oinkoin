@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybank/models/profile.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/category.dart';
 import 'package:piggybank/models/csv_import_mapping.dart';
 import 'package:piggybank/models/wallet.dart';
 import 'package:piggybank/services/csv_import_service.dart';
+import 'package:piggybank/services/profile-service.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -14,6 +18,7 @@ import 'helpers/test_database.dart';
 /// correctly inserted into the database with duplicate handling via
 /// [CsvImportService.importRecords].
 void main() {
+  late Database sql;
   setUpAll(() {
     TestWidgetsFlutterBinding.ensureInitialized();
     sqfliteFfiInit();
@@ -23,7 +28,8 @@ void main() {
   });
 
   setUp(() async {
-    await TestDatabaseHelper.setupTestDatabase();
+    sql = await TestDatabaseHelper.setupTestDatabase();
+    await ProfileService.instance.initialize();
   });
 
   // ---------------------------------------------------------------------------
@@ -31,11 +37,18 @@ void main() {
   // ---------------------------------------------------------------------------
   Future<CsvImportResult> importCsvString(
     String csvContent,
-    CsvImportMapping mapping,
-  ) async {
+    CsvImportMapping mapping, {
+    bool allowRepeat = false,
+    int? targetProfileId,
+  }) async {
     final parsed = CsvImportService.parseCsv(csvContent);
-    return CsvImportService.importRecords(parsed.rows, mapping,
-        database: ServiceConfig.database);
+    return CsvImportService.importRecords(
+      parsed.rows,
+      mapping,
+      database: ServiceConfig.database,
+      allowRepeat: allowRepeat,
+      targetProfileId: targetProfileId,
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -114,7 +127,7 @@ void main() {
     expect(values, contains(3000.0));
   });
 
-  test('import same CSV twice creates duplicate records', () async {
+  test('import same CSV twice requires explicit override', () async {
     const csv = 'title,amount,date,category\n'
         'Groceries,-45.50,2024-01-15,Food';
 
@@ -130,11 +143,15 @@ void main() {
     expect(
         (await ServiceConfig.database.getAllRecords()).length, 1);
 
-    // Second import — CSV import does not deduplicate, so the row is
-    // imported again as a distinct transaction.
-    await importCsvString(csv, mapping);
-    expect(
-        (await ServiceConfig.database.getAllRecords()).length, 2);
+    final duplicate = await importCsvString(csv, mapping);
+    expect(duplicate.wasAlreadyImported, isTrue);
+    expect(duplicate.skippedDuplicates, 1);
+    expect(await ServiceConfig.database.getAllRecords(), hasLength(1));
+
+    final repeated = await importCsvString(csv, mapping, allowRepeat: true);
+    expect(repeated.imported, 1);
+    expect(await ServiceConfig.database.getAllRecords(), hasLength(2));
+    expect(await sql.query('csv_import_batches'), hasLength(2));
   });
 
   test('import assigns records to the default wallet', () async {
@@ -417,12 +434,14 @@ void main() {
     expect(myBankWallets.length, 1);
   });
 
-  test('import same CSV twice with wallets creates duplicate records',
-      () async {
-    const csv = 'title,amount,date,category,wallet\n'
-        'Coffee,-5,2024-06-01,Food,Cash\n'
-        'Rent,-800,2024-06-01,Housing,Bank\n'
-        'Salary,3000,2024-06-05,Income,Bank';
+  test(
+    'import same CSV twice with wallets leaves the first batch intact',
+    () async {
+      const csv =
+          'title,amount,date,category,wallet\n'
+          'Coffee,-5,2024-06-01,Food,Cash\n'
+          'Rent,-800,2024-06-01,Housing,Bank\n'
+          'Salary,3000,2024-06-05,Income,Bank';
 
     final mapping = CsvImportMapping(
       titleColumn: 'title',
@@ -437,15 +456,112 @@ void main() {
     expect(
         (await ServiceConfig.database.getAllRecords()).length, 3);
 
-    // Second import — CSV import does not deduplicate, so rows are
-    // imported again as distinct transactions.
-    await importCsvString(csv, mapping);
-    expect(
-        (await ServiceConfig.database.getAllRecords()).length, 6);
+      final repeated = await importCsvString(csv, mapping);
+      expect(repeated.skippedDuplicates, 3);
+      expect(await ServiceConfig.database.getAllRecords(), hasLength(3));
 
-    // Wallets should not be duplicated (they're deduplicated by name)
-    final wallets = await ServiceConfig.database.getAllWallets();
-    expect(wallets.where((w) => w.name == 'Cash').length, 1);
-    expect(wallets.where((w) => w.name == 'Bank').length, 1);
+      // Wallets should not be duplicated (they're deduplicated by name)
+      final wallets = await ServiceConfig.database.getAllWallets();
+      expect(wallets.where((w) => w.name == 'Cash').length, 1);
+      expect(wallets.where((w) => w.name == 'Bank').length, 1);
+    },
+  );
+  test(
+    'keeps identical source rows and zero-value expense in their profile',
+    () async {
+      const csv =
+          '\uFEFF日期,收支,分類,備註,金額,錢包\n'
+          '2024-01-15,支出,測試,零元,0,現金\n'
+          '2024-01-15,支出,測試,相同,-2,現金\n'
+          '2024-01-15,支出,測試,相同,-2,現金';
+      final parsed = CsvImportService.parseCsv(csv);
+      final mapping = CsvImportService.autoMap(parsed.headers);
+      final otherProfile = await ServiceConfig.database.addProfile(
+        Profile('Other'),
+      );
+
+      final one = await importCsvString(csv, mapping);
+      final two = await importCsvString(
+        csv,
+        mapping,
+        targetProfileId: otherProfile,
+      );
+      expect(one.imported, 3);
+      expect(two.imported, 3);
+      final records = await ServiceConfig.database.getAllRecords(
+        profileId: otherProfile,
+      );
+      expect(records.map((record) => record?.id).toSet(), hasLength(3));
+      expect(
+        records.where((record) => record?.description == '相同'),
+        hasLength(2),
+      );
+      final zero = records.singleWhere((record) => record?.value == 0);
+      expect(zero?.category?.categoryType, CategoryType.expense);
+
+      final receipts = await sql.query(
+        'csv_import_batches',
+        where: 'profile_id = ?',
+        whereArgs: [otherProfile],
+      );
+      final sourceRows = jsonDecode(
+        receipts.single['source_records'] as String,
+      ) as Map<String, dynamic>;
+      expect(sourceRows.keys.toSet(), records.map((r) => r!.id!).toSet());
+      expect(sourceRows.values.toSet(), {1, 2, 3});
+    },
+  );
+
+  test(
+    'rolls back categories, wallets, records, tags and receipt on failure',
+    () async {
+      await sql.execute("""
+      CREATE TRIGGER reject_test_csv BEFORE INSERT ON records
+      WHEN NEW.title = 'Reject'
+      BEGIN
+        SELECT RAISE(ABORT, 'synthetic write failure');
+      END
+    """);
+      const csv =
+          'title,amount,date,category,wallet,tags\n'
+          'First,-3,2024-06-01,Temporary Category,Temporary Wallet,test-tag\n'
+          'Reject,-1,2024-06-02,Temporary Category,Temporary Wallet,';
+      final parsed = CsvImportService.parseCsv(csv);
+      final mapping = CsvImportService.autoMap(parsed.headers);
+
+      await expectLater(importCsvString(csv, mapping), throwsA(anything));
+      expect(await sql.query('records'), isEmpty);
+      expect(await sql.query('records_tags'), isEmpty);
+      expect(await sql.query('csv_import_batches'), isEmpty);
+      expect(
+        await ServiceConfig.database.getCategory(
+          'Temporary Category',
+          CategoryType.expense,
+        ),
+        isNull,
+      );
+      expect(
+        (await ServiceConfig.database.getAllWallets()).where(
+          (wallet) => wallet.name == 'Temporary Wallet',
+        ),
+        isEmpty,
+      );
+
+      await sql.execute('DROP TRIGGER reject_test_csv');
+      expect((await importCsvString(csv, mapping)).imported, 2);
+    },
+  );
+
+  test('concurrent imports of one source commit only one batch', () async {
+    const csv = 'title,amount,date,category\nExample,-3,2024-06-01,Food';
+    final parsed = CsvImportService.parseCsv(csv);
+    final mapping = CsvImportService.autoMap(parsed.headers);
+    final results = await Future.wait([
+      importCsvString(csv, mapping),
+      importCsvString(csv, mapping),
+    ]);
+
+    expect(results.map((result) => result.imported), unorderedEquals([0, 1]));
+    expect(await sql.query('csv_import_batches'), hasLength(1));
   });
 }

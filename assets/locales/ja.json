@@ -211,7 +211,6 @@
   "Do you really want to unarchive this wallet?": "このウォレットのアーカイブを解除してもよろしいですか?",
   "Done": "完了",
   "Duplicate": "複製",
-  "Duplicate records (same datetime, value, title, category, and wallet) will be skipped automatically.": "重複レコード（同じ日時、値、タイトル、カテゴリ、ウォレット）は自動的にスキップされます。",
   "Edge margin": "余白",
   "Edit": "編集",
   "Edit Custom Currency": "カスタム通貨を編集",

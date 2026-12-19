@@ -9,6 +9,7 @@ class CsvImportMapping {
   String? descriptionColumn;
   String? tagsColumn;
   String? walletColumn;
+  String? typeColumn;
 
   CsvImportMapping({
     this.titleColumn,
@@ -18,18 +19,20 @@ class CsvImportMapping {
     this.descriptionColumn,
     this.tagsColumn,
     this.walletColumn,
+    this.typeColumn,
   });
 
   /// All column-to-field entries as a map, keyed by field name.
   Map<String, String?> get asFieldMap => {
-        'title': titleColumn,
-        'value': valueColumn,
-        'datetime': datetimeColumn,
-        'category_name': categoryColumn,
-        'description': descriptionColumn,
-        'tags': tagsColumn,
-        'wallet': walletColumn,
-      };
+    'title': titleColumn,
+    'value': valueColumn,
+    'datetime': datetimeColumn,
+    'category_name': categoryColumn,
+    'description': descriptionColumn,
+    'tags': tagsColumn,
+    'wallet': walletColumn,
+    'type': typeColumn,
+  };
 
   /// Returns the mapped column for a field name, or null.
   String? columnFor(String field) => asFieldMap[field];
@@ -58,6 +61,9 @@ class CsvImportMapping {
       case 'wallet':
         walletColumn = column;
         break;
+      case 'type':
+        typeColumn = column;
+        break;
     }
   }
 
@@ -74,6 +80,7 @@ class CsvImportMapping {
     'description',
     'tags',
     'wallet',
+    'type',
   ];
 
   /// Human-readable names for each field.
@@ -85,6 +92,7 @@ class CsvImportMapping {
     'description': 'Description',
     'tags': 'Tags',
     'wallet': 'Wallet',
+    'type': 'Type',
   };
 
   /// Whether every field is unmapped.
@@ -95,7 +103,8 @@ class CsvImportMapping {
       categoryColumn == null &&
       descriptionColumn == null &&
       tagsColumn == null &&
-      walletColumn == null;
+      walletColumn == null &&
+      typeColumn == null;
 
   Map<String, dynamic> toJson() => asFieldMap;
 
@@ -108,6 +117,7 @@ class CsvImportMapping {
       descriptionColumn: json['description'] as String?,
       tagsColumn: json['tags'] as String?,
       walletColumn: json['wallet'] as String?,
+      typeColumn: json['type'] as String?,
     );
   }
 

@@ -8,7 +8,7 @@
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
     "last_updated": "2026-12-17",
-    "total_keys": 668
+    "total_keys": 674
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -1970,13 +1970,74 @@
       "notes": null,
       "status": "pending"
     },
-    "Duplicate records (same datetime, value, title, category, and wallet) will be skipped automatically.": {
-      "context": "Informational notice on the import summary screen about duplicate detection",
+    "CSV already imported": {
+      "key": "CSV already imported",
+      "context": "CSV import confirmation and validation",
       "file": "lib/settings/csv_import/csv_import_summary_screen.dart",
       "page": "Settings > Import from CSV > Import Summary",
-      "component": "Info banner",
-      "meaning": "Explains that identical records won't be imported twice",
-      "notes": "May need adjustment for length in some languages. Keeps 'datetime' and other technical terms.",
+      "component": "CSV import summary or confirmation dialog",
+      "meaning": "Title displayed when the target ledger already has a receipt for this CSV.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Import again": {
+      "key": "Import again",
+      "context": "CSV import confirmation and validation",
+      "file": "lib/settings/csv_import/csv_import_summary_screen.dart",
+      "page": "Settings > Import from CSV > Import Summary",
+      "component": "CSV import summary or confirmation dialog",
+      "meaning": "Action confirming that the user intentionally wants to import the same batch again.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Importing again will create new transactions.": {
+      "key": "Importing again will create new transactions.",
+      "context": "CSV import confirmation and validation",
+      "file": "lib/settings/csv_import/csv_import_summary_screen.dart",
+      "page": "Settings > Import from CSV > Import Summary",
+      "component": "CSV import summary or confirmation dialog",
+      "meaning": "Confirmation explains that an explicit repeat adds another copy of the imported transactions.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Invalid amount": {
+      "key": "Invalid amount",
+      "context": "CSV import confirmation and validation",
+      "file": "lib/settings/csv_import/csv_import_summary_screen.dart",
+      "page": "Settings > Import from CSV > Import Summary",
+      "component": "CSV import summary or confirmation dialog",
+      "meaning": "Reason for excluding a row from a CSV import when its amount cannot be parsed.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Invalid date": {
+      "key": "Invalid date",
+      "context": "CSV import confirmation and validation",
+      "file": "lib/settings/csv_import/csv_import_summary_screen.dart",
+      "page": "Settings > Import from CSV > Import Summary",
+      "component": "CSV import summary or confirmation dialog",
+      "meaning": "Reason for excluding a row from a CSV import when its date cannot be parsed.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Net total": {
+      "key": "Net total",
+      "context": "CSV import confirmation and validation",
+      "file": "lib/settings/csv_import/csv_import_summary_screen.dart",
+      "page": "Settings > Import from CSV > Import Summary",
+      "component": "CSV import summary or confirmation dialog",
+      "meaning": "Net of positive amounts minus expense magnitude before committing a CSV import.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Zero-amount records": {
+      "key": "Zero-amount records",
+      "context": "CSV import confirmation and validation",
+      "file": "lib/settings/csv_import/csv_import_summary_screen.dart",
+      "page": "Settings > Import from CSV > Import Summary",
+      "component": "CSV import summary or confirmation dialog",
+      "meaning": "Number of valid transaction rows with amount equal to zero.",
+      "notes": null,
       "status": "verified"
     },
     "Edit": {

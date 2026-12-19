@@ -68,6 +68,7 @@ class _CsvMappingScreenState extends State<CsvMappingScreen> {
   }
 
   void _parseBatches(int rowStart) {
+    if (!mounted) return;
     const batchSize = 80;
     final headers = widget.headers;
     final rows = widget.rows;
@@ -134,89 +135,6 @@ class _CsvMappingScreenState extends State<CsvMappingScreen> {
       _sampleIndex = 0;
       _preview = null; // invalidate — will be recomputed on Continue
     });
-  }
-
-  /// Builds a preview from the cached pre-parsed values (no re-parsing).
-  CsvImportPreview _buildPreviewFromCache() {
-    final moneyCol = _mapping.valueColumn;
-    final dateCol = _mapping.datetimeColumn;
-    final catCol = _mapping.categoryColumn;
-    final tagCol = _mapping.tagsColumn;
-    final walletCol = _mapping.walletColumn;
-
-    int parsable = 0;
-    int unparseable = 0;
-    final categories = <String>{};
-    final tags = <String>{};
-    final wallets = <String>{};
-    int? earliestMs;
-    int? latestMs;
-
-    for (int i = 0; i < widget.rows.length; i++) {
-      final row = widget.rows[i];
-      final moneyValues = moneyCol != null ? _moneyCache[moneyCol] : null;
-      final dateValues = dateCol != null ? _dateCache[dateCol] : null;
-      final value = moneyValues != null ? moneyValues[i] : null;
-      final dateMs = dateValues != null ? dateValues[i] : null;
-
-      if (value != null && dateMs != null) {
-        parsable++;
-
-        final cat =
-            catCol != null ? (row[catCol] ?? 'Uncategorized') : 'Uncategorized';
-        categories.add(cat);
-
-        if (earliestMs == null || dateMs < earliestMs) earliestMs = dateMs;
-        if (latestMs == null || dateMs > latestMs) latestMs = dateMs;
-
-        if (tagCol != null) {
-          final raw = row[tagCol];
-          if (raw != null && raw.isNotEmpty) {
-            for (final t in raw.split(RegExp(r'[;,]'))) {
-              final trimmed = t.trim();
-              if (trimmed.isNotEmpty) tags.add(trimmed);
-            }
-          }
-        }
-
-        if (walletCol != null) {
-          final w = row[walletCol];
-          if (w != null && w.trim().isNotEmpty) {
-            wallets.add(w.trim());
-          }
-        }
-      } else {
-        unparseable++;
-      }
-    }
-
-    final warnings = <String>[];
-    if (!_mapping.hasMinimumMapping) {
-      warnings.add(
-          'Amount and Date/Time columns must be mapped for records to be imported.');
-    }
-    if (unparseable > 0) {
-      warnings
-          .add('$unparseable row(s) could not be parsed and will be skipped.');
-    }
-    if (parsable == 0) {
-      warnings.add('No records can be imported with the current mapping.');
-    }
-
-    return CsvImportPreview(
-      totalParsableRows: parsable,
-      unparseableRows: unparseable,
-      uniqueCategories: categories.toList()..sort(),
-      uniqueTags: tags.toList()..sort(),
-      uniqueWallets: wallets.toList()..sort(),
-      earliestDate: earliestMs != null
-          ? DateTime.fromMillisecondsSinceEpoch(earliestMs, isUtc: true)
-          : null,
-      latestDate: latestMs != null
-          ? DateTime.fromMillisecondsSinceEpoch(latestMs, isUtc: true)
-          : null,
-      warnings: warnings,
-    );
   }
 
   // -------------------------------------------------------------------------
@@ -395,10 +313,9 @@ class _CsvMappingScreenState extends State<CsvMappingScreen> {
       return;
     }
 
-    // Compute preview from cache (fast — no re-parsing).
-    _preview = _buildPreviewFromCache();
+    _preview = CsvImportService.buildPreview(widget.rows, _mapping);
 
-    Navigator.pushReplacement(
+    Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => CsvImportSummaryScreen(

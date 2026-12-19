@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -50,7 +51,7 @@ class SqliteDatabase implements DatabaseInterface {
 
   SqliteDatabase._privateConstructor();
   static final SqliteDatabase instance = SqliteDatabase._privateConstructor();
-  static int get version => 37;
+  static int get version => 38;
   static Database? _db;
 
   static const String databaseFileName = 'movements.db';
@@ -832,18 +833,8 @@ class SqliteDatabase implements DatabaseInterface {
       await db.transaction((txn) async {
         for (var record in records) {
           if (record == null) continue;
-          record.id = Uuid().v4();
           record.profileId ??= ProfileService.instance.activeProfileId;
-          await txn.insert("records", record.toMap());
-
-          for (String tag in record.tags) {
-            if (tag.trim().isNotEmpty) {
-              await txn.insert("records_tags", {
-                'record_id': record.id,
-                'tag_name': tag,
-              }, conflictAlgorithm: ConflictAlgorithm.ignore);
-            }
-          }
+          await _insertNewRecord(txn, record);
         }
       });
 
@@ -857,6 +848,113 @@ class SqliteDatabase implements DatabaseInterface {
       _logger.handle(e, st, 'Failed to add records in batch (no dup check)');
       rethrow;
     }
+  }
+
+  Future<String> _insertNewRecord(Transaction txn, Record record) async {
+    final id = Uuid().v4();
+    record.id = id;
+    await txn.insert('records', record.toMap());
+    for (final tag in record.tags) {
+      if (tag.trim().isNotEmpty) {
+        await txn.insert('records_tags', {
+          'record_id': id,
+          'tag_name': tag,
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      }
+    }
+    return id;
+  }
+
+  @override
+  Future<bool> addCsvImportBatch(
+    List<({Record record, String walletName, int sourceRow})> entries, {
+    required String fingerprint,
+    required int? profileId,
+    required bool allowRepeat,
+  }) async {
+    if (entries.isEmpty) return false;
+    final db = (await database)!;
+    final committed = await db.transaction((txn) async {
+      final profiles = await txn.query(
+        'profiles',
+        columns: ['id'],
+        where: profileId == null ? 'is_default = 1' : 'id = ?',
+        whereArgs: profileId == null ? null : [profileId],
+        limit: 1,
+      );
+      if (profiles.isEmpty) throw StateError('CSV import profile not found');
+      final targetProfile = profiles.single['id'] as int;
+      if (!allowRepeat) {
+        final previous = await txn.query(
+          'csv_import_batches',
+          columns: ['id'],
+          where: 'profile_id = ? AND fingerprint = ?',
+          whereArgs: [targetProfile, fingerprint],
+          limit: 1,
+        );
+        if (previous.isNotEmpty) return false;
+      }
+
+      final wallets = await txn.query(
+        'wallets',
+        columns: ['id', 'name', 'is_default'],
+        where: 'profile_id = ?',
+        whereArgs: [targetProfile],
+        orderBy: 'is_default DESC, is_archived, id',
+      );
+      final firstWallet = wallets.firstOrNull;
+      final defaultWallet = firstWallet?['is_default'] == 1
+          ? firstWallet!['id'] as int
+          : null;
+      final walletIds = <String, int>{};
+      for (final wallet in wallets) {
+        walletIds.putIfAbsent(
+          (wallet['name'] as String).toLowerCase(),
+          () => wallet['id'] as int,
+        );
+      }
+
+      final categoryKeys = <(String, CategoryType)>{};
+      final sourceRecords = <String, int>{};
+      for (final entry in entries) {
+        final record = entry.record;
+        final category = record.category!;
+        if (categoryKeys.add((category.name!, category.categoryType!))) {
+          await txn.insert(
+            'categories',
+            category.toMap()..remove('record_count'),
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
+        }
+
+        record.profileId = targetProfile;
+        final walletKey = entry.walletName.toLowerCase();
+        if (walletKey.isNotEmpty && !walletIds.containsKey(walletKey)) {
+          final wallet = Wallet(
+            entry.walletName,
+            initialAmount: 0,
+            profileId: targetProfile,
+          );
+          walletIds[walletKey] = await txn.insert(
+            'wallets',
+            wallet.toMap()..remove('id'),
+          );
+        }
+        record.walletId = walletIds[walletKey] ?? defaultWallet;
+        final id = await _insertNewRecord(txn, record);
+        sourceRecords[id] = entry.sourceRow;
+      }
+      await txn.insert('csv_import_batches', {
+        'id': Uuid().v4(),
+        'profile_id': targetProfile,
+        'fingerprint': fingerprint,
+        'imported_at': DateTime.now().toUtc().millisecondsSinceEpoch,
+        'source_records': jsonEncode(sourceRecords),
+      });
+      return true;
+    });
+    if (committed) _notifyDatabaseChanged();
+    return committed;
   }
 
   @override

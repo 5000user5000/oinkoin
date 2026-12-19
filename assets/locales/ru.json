@@ -211,7 +211,6 @@
   "Do you really want to unarchive this wallet?": "Вы действительно хотите разархивировать этот кошелёк?",
   "Done": "Готово",
   "Duplicate": "Дублировать",
-  "Duplicate records (same datetime, value, title, category, and wallet) will be skipped automatically.": "Дублирующиеся записи (одинаковые дата/время, значение, название, категория и кошелёк) будут автоматически пропущены.",
   "Edge margin": "Отступ от краёв",
   "Edit": "Редактировать",
   "Edit Custom Currency": "Редактировать пользовательскую валюту",

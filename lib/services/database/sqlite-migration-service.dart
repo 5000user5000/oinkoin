@@ -677,6 +677,36 @@ class SqliteMigrationService {
   // Version 37 is intentionally a no-op: it was used during development for
   // a reserved untagged column that is no longer part of the schema. Keeping
   // the version prevents existing installs from downgrading.
+  static void _createCsvImportBatches(Batch batch) {
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS csv_import_batches (
+        id TEXT PRIMARY KEY NOT NULL,
+        profile_id INTEGER NOT NULL,
+        fingerprint TEXT NOT NULL,
+        imported_at INTEGER NOT NULL,
+        source_records TEXT NOT NULL
+      )
+    ''');
+    batch.execute('''
+      CREATE INDEX IF NOT EXISTS csv_import_batches_lookup
+      ON csv_import_batches (profile_id, fingerprint)
+    ''');
+    batch.execute('''
+      CREATE TRIGGER IF NOT EXISTS delete_profile_csv_imports
+      AFTER DELETE ON profiles
+      FOR EACH ROW
+      BEGIN
+        DELETE FROM csv_import_batches WHERE profile_id = OLD.id;
+      END
+    ''');
+  }
+
+  static Future<void> _migrateTo38(Database db) async {
+    final batch = db.batch();
+    _createCsvImportBatches(batch);
+    await batch.commit(noResult: true);
+  }
+
   static Map<int, Function(Database)?> migrationFunctions = {
     6: SqliteMigrationService._migrateTo6,
     7: SqliteMigrationService._migrateTo7,
@@ -708,6 +738,7 @@ class SqliteMigrationService {
     34: SqliteMigrationService._migrateTo34,
     35: SqliteMigrationService._migrateTo35,
     36: SqliteMigrationService._migrateTo36,
+    38: SqliteMigrationService._migrateTo38,
   };
 
   // Public Methods
@@ -738,6 +769,7 @@ class SqliteMigrationService {
     _createWalletsTable(batch);
     _createProfilesTable(batch);
     _createBudgetsTable(batch);
+    _createCsvImportBatches(batch);
 
     // Create Triggers
     _createAllTriggers(batch);

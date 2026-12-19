@@ -2,7 +2,7 @@
 
 ## Astra Ledger 開發文件
 
-Astra Ledger 是基於 Oinkoin 的離線優先個人記帳專案，目前處於 Phase 0。以下保留原本的 Oinkoin 專案說明與發布資訊。
+Astra Ledger 是基於 Oinkoin 的離線優先個人記帳專案，目前進行 Phase 1 的可靠匯入與本機復原。以下保留原本的 Oinkoin 專案說明與發布資訊。
 
 - [開發指引](AGENTS.md) · [路線圖](docs/ROADMAP.md) · [變更紀錄](CHANGELOG.md)
 - [架構](docs/ARCHITECTURE.md) · [資料庫](docs/DATABASE.md) · [功能與差距](docs/FEATURES.md) · [財務規則](docs/FINANCIAL_RULES.md) · [技術決策](docs/DECISIONS.md)
