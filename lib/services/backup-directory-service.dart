@@ -80,6 +80,14 @@ class BackupDirectoryService {
   /// directory dialog with regular file access.
   static bool get isSupported => !kIsWeb && !_isIOS;
 
+  static Future<String> getAndroidNoBackupDirectory() async {
+    final path = await _channel.invokeMethod<String>('noBackupDirectory');
+    if (path == null || path.isEmpty) {
+      throw StateError('Android private backup directory is unavailable');
+    }
+    return path;
+  }
+
   /// Opens the platform directory picker and verifies that the app can
   /// actually write into the chosen folder. Returns cancelled on platforms
   /// without custom-folder support, so callers keep the default folder.

@@ -498,8 +498,7 @@ class SqliteDatabase implements DatabaseInterface {
     required String? userCurrencies,
     required Map<String, dynamic> preferences,
   }) async {
-    final db = (await database)!;
-    return db.transaction((txn) async {
+    Future<Backup> collect(DatabaseExecutor txn) async {
       return Backup(
         packageName,
         appVersion,
@@ -514,7 +513,12 @@ class SqliteDatabase implements DatabaseInterface {
         userCurrencies: userCurrencies,
         preferences: preferences,
       );
-    }, exclusive: false);
+    }
+
+    final transaction = _restoreTransaction;
+    if (transaction != null) return collect(transaction);
+    final db = (await database)!;
+    return db.transaction(collect, exclusive: false);
   }
 
   // Budget implementation

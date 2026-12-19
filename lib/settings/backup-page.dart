@@ -2,6 +2,7 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:path/path.dart' show join;
 import 'package:path_provider/path_provider.dart';
 import 'package:piggybank/i18n.dart';
@@ -94,6 +95,46 @@ class BackupPageState extends State<BackupPage> {
       throw StateError('Backup encryption is enabled without a password');
     }
     return password;
+  }
+
+  Future<void> _exportRestorePoint() async {
+    try {
+      final points = await BackupService.listRestorePoints();
+      if (!mounted) return;
+      if (points.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No restore points yet.'.i18n)),
+        );
+        return;
+      }
+
+      final formatter = DateFormat.yMMMd().add_Hms();
+      final selected = await showDialog<File>(
+        context: context,
+        builder: (dialogContext) => SimpleDialog(
+          title: Text('Export a restore point'.i18n),
+          children: [
+            for (final point in points)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(dialogContext, point.file),
+                child: Text(formatter.format(point.savedAt.toLocal())),
+              ),
+          ],
+        ),
+      );
+      if (selected == null || !mounted) return;
+      final file = await BackupService.exportRestorePoint(
+        selected,
+        encryptionPassword: _backupEncryptionPassword(),
+      );
+      await PlatformFileService.shareOrSaveFile(filePath: file.path);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(BackupService.ERROR_MSG)),
+        );
+      }
+    }
   }
 
   shareDatabase() async {
@@ -428,6 +469,13 @@ class BackupPageState extends State<BackupPage> {
                         iconBackgroundColor: Colors.lightBlue.shade600,
                         title: 'Store the Backup on disk'.i18n,
                         onPressed: () async => await storeBackupFile(context)),
+                    SettingsItem(
+                      icon: const Icon(Icons.restore, color: Colors.white),
+                      iconBackgroundColor: Colors.blueGrey.shade600,
+                      title: 'Export a restore point'.i18n,
+                      subtitle: 'A copy of your data from before a restore'.i18n,
+                      onPressed: _exportRestorePoint,
+                    ),
                     Visibility(
                       visible: BackupDirectoryService.isSupported,
                       child: Column(

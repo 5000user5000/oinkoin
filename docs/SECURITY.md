@@ -7,6 +7,7 @@
 - Android 原始 manifest 未定義 `allowBackup`、`fullBackupContent` 或 `dataExtractionRules`。在支援的裝置和備份設定下，系統備份可處理資料庫、偏好和部分 App 檔案。Android 12 以上部分製造商仍會進行裝置間移轉，即使停用雲端備份。正式版本需設符合版本的排除規則，並在 vivo 檢查系統備份和換機路徑。[Android Auto Backup](https://developer.android.com/identity/data/autobackup) · [Android 備份安全指引](https://developer.android.com/privacy-and-security/risks/backup-best-practices)
 - CSV 解析與備份／還原診斷可能記錄金額、資料值、路徑或錢包名稱。Talker 保存歷史並可在設定開啟。App 鎖是 UI 驗證，資料庫、桌面小工具及可分享的檔案有各自的資料邊界。快速記帳捷徑另走根導覽，與 App 鎖的冷啟動時序需用合成資料在實機驗收。[記錄器](../lib/services/logger.dart) · [CSV 匯入](../lib/services/csv_import_service.dart) · [捷徑](../lib/main.dart) · [App 鎖](../lib/shell.dart)
 - 既有選用加密經 `BackupService` 的舊檔序列化和密碼流程。備份頁保存會供自動備份使用的密碼衍生值於 SharedPreferences，故須視作敏感物件；它也不應進入系統備份。手動儲存、分享前建立的檔案與自動備份會套用既有加密設定。啟用加密但缺少密碼時會停止寫入。原始資料庫副本是明文。舊流程可保留為受控相容讀取，雲端加密、可攜復原與驗證應採附件規格所要求、經實測的流程。[備份頁](../lib/settings/backup-page.dart) · [備份服務](../lib/services/backup-service.dart)
+- 還原前的復原點存在 Android 的 App 私有 `noBackupFilesDir`。Android Auto Backup 排除該目錄，匯出時才依使用者當下的備份設定套用加密。原有 SQLite 與偏好設定的系統備份規則另有待驗收事項。[Android Auto Backup 檔案規則](https://developer.android.com/identity/data/autobackup#Files)
 
 ## 後續安全驗收
 

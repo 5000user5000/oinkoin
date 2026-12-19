@@ -8,6 +8,7 @@ import 'package:piggybank/i18n.dart';
 import 'package:piggybank/premium/splash-screen.dart';
 import 'package:piggybank/premium/util-widgets.dart';
 import 'package:piggybank/recurrent_record_patterns/patterns-page-view.dart';
+import 'package:piggybank/services/backup-service.dart';
 import 'package:piggybank/services/database/database-interface.dart';
 import 'package:piggybank/services/logger.dart';
 import 'package:piggybank/services/premium-license-store.dart';
@@ -50,8 +51,19 @@ class TabSettings extends StatelessWidget {
         builder: (BuildContext context) {
           return premiumDialog.build(context);
         });
-    if (ok) {
+    if (ok == true && context.mounted) {
       await database.deleteDatabase();
+      try {
+        await BackupService.clearRestorePoints();
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not remove all restore points.'.i18n)),
+          );
+        }
+        return;
+      }
+      if (!context.mounted) return;
       AlertDialogBuilder resultDialog =
           AlertDialogBuilder("Data is deleted".i18n)
               .addSubtitle("All the data has been deleted".i18n)

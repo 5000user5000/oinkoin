@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:piggybank/models/backup.dart';
 import 'package:piggybank/models/budget-type.dart';
 import 'package:piggybank/models/budget.dart';
@@ -85,6 +88,13 @@ void main() {
     databaseFactory = databaseFactoryFfi;
     tz.initializeTimeZones();
     ServiceConfig.localTimezone = 'Etc/UTC';
+    PackageInfo.setMockInitialValues(
+      appName: 'Synthetic ledger',
+      packageName: 'test.ledger',
+      version: '1.0',
+      buildNumber: '1',
+      buildSignature: '',
+    );
   });
 
   setUp(() async {
@@ -215,6 +225,116 @@ void main() {
       expect(await sql.query('records'), hasLength(1));
       expect(preferences.getBool(PreferencesKeys.showFutureRecords), isFalse);
       expect(notifications, 1);
+    },
+  );
+
+  test(
+    'a successful restore retains and exports the verified original ledger',
+    () async {
+      final directory = await Directory.systemTemp.createTemp('astra_points_');
+      addTearDown(() => directory.delete(recursive: true));
+      final exportDirectory = Directory('${directory.path}/export');
+      await sql.insert('records', {
+        'id': 'before-restore',
+        'profile_id': (await sql.query('profiles')).single['id'],
+        'wallet_id': (await sql.query('wallets')).single['id'],
+        'value': 77.25,
+        'datetime': DateTime.utc(2025).millisecondsSinceEpoch,
+        'timezone': 'Etc/UTC',
+      });
+      expect(
+        await BackupService.restorePreparedBackupWithResult(
+          syntheticBackup(),
+          restorePointDirectory: () async => directory,
+        ),
+        BackupRestoreResult.restored,
+      );
+
+      final points = await BackupService.listRestorePoints(
+        directory: directory,
+      );
+      final recovery = await BackupService.prepareLocalBackup(
+        points.single.file,
+      );
+      expect(recovery.hasChecksum, isTrue);
+      expect(recovery.data.records.single?.id, 'before-restore');
+      expect(recovery.data.records.single?.value, 77.25);
+      expect(
+        recovery.data.preferences[PreferencesKeys.showFutureRecords],
+        isFalse,
+      );
+      expect(await sql.query('records'), hasLength(2));
+
+      final exported = await BackupService.exportRestorePoint(
+        points.single.file,
+        encryptionPassword: 'synthetic-test-only',
+        exportDirectory: exportDirectory,
+      );
+      expect(await BackupService.isEncrypted(exported), isTrue);
+      final decoded = await BackupService.prepareLocalBackup(
+        exported,
+        encryptionPassword: 'synthetic-test-only',
+      );
+      expect(decoded.data.records.single?.id, 'before-restore');
+      expect(decoded.createdAt, recovery.createdAt);
+
+      expect(
+        await BackupService.restorePreparedBackupWithResult(
+          syntheticBackup(destinationWallet: 999),
+          restorePointDirectory: () async => directory,
+        ),
+        BackupRestoreResult.unresolvedTransfer,
+      );
+      expect(
+        (await BackupService.listRestorePoints(directory: directory))
+            .single
+            .file
+            .path,
+        points.single.file.path,
+      );
+    },
+  );
+
+  test(
+    'an unavailable restore point directory stops before any changes',
+    () async {
+      final directory = await Directory.systemTemp.createTemp('astra_points_');
+      addTearDown(() => directory.delete(recursive: true));
+      final nonDirectory = await File('${directory.path}/file').create();
+      final before = await databaseContents();
+
+      expect(
+        await BackupService.restorePreparedBackupWithResult(
+          syntheticBackup(),
+          restorePointDirectory: () async => Directory(nonDirectory.path),
+        ),
+        BackupRestoreResult.restorePointFailed,
+      );
+      expect(await databaseContents(), before);
+      expect(preferences.getBool(PreferencesKeys.showFutureRecords), isFalse);
+      expect(notifications, 0);
+    },
+  );
+
+  test(
+    'clearing local restore artifacts leaves separately saved copies',
+    () async {
+      final root = await Directory.systemTemp.createTemp('astra_clear_points_');
+      addTearDown(() => root.delete(recursive: true));
+      final points = await Directory('${root.path}/points').create();
+      final exports = await Directory('${root.path}/exports').create();
+      final separate = await File('${root.path}/saved_backup.json').create();
+      await File('${points.path}/restore_point_example_obackup.json').create();
+      await File('${exports.path}/shared_obackup.json').create();
+
+      await BackupService.clearRestorePoints(
+        pointDirectory: points,
+        exportDirectory: exports,
+      );
+
+      expect(await points.exists(), isFalse);
+      expect(await exports.exists(), isFalse);
+      expect(await separate.exists(), isTrue);
     },
   );
 }

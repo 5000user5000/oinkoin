@@ -38,11 +38,16 @@ enum BackupRestoreResult {
   restored,
   restoredWithPreferenceErrors,
   unresolvedTransfer,
+  restorePointFailed,
   failed,
 }
 
 class _UnresolvedBackupTransfer implements Exception {
   const _UnresolvedBackupTransfer();
+}
+
+class _RestorePointFailure implements Exception {
+  const _RestorePointFailure();
 }
 
 /// BackupService contains the methods to create/restore backup file
@@ -53,6 +58,7 @@ class BackupService {
       "/storage/emulated/0/Documents/oinkoin";
 
   static const String MANDATORY_BACKUP_SUFFIX = "obackup.json";
+  static const _restorePointPrefix = 'restore_point_';
 
   static String ERROR_MSG =
       "Unable to create a backup: please, delete manually the old backup".i18n;
@@ -186,6 +192,8 @@ class BackupService {
     String? backupFileName,
     String? directoryPath,
     String? encryptionPassword,
+    Backup? snapshot,
+    bool useSaf = true,
   }) async {
     try {
       _logger.info('Starting backup creation...');
@@ -204,14 +212,14 @@ class BackupService {
       // Android custom folders are only writable through the Storage Access
       // Framework: scoped storage blocks direct file writes outside the
       // app-specific directories even when a persistable URI grant exists.
-      final safFolderUri = await _getSafFolderUri(directoryPath);
+      final safFolderUri = useSaf ? await _getSafFolderUri(directoryPath) : null;
 
       // Ensure the directory exists (raw file writes only)
       if (safFolderUri == null) {
         await path.create(recursive: true);
       }
 
-      final backup = await _collectLocalBackup();
+      final backup = snapshot ?? await _collectLocalBackup();
       var backupJson = LocalBackupFormat.encode(backup);
       if (encryptionPassword != null && encryptionPassword.isNotEmpty) {
         backupJson = encryptData(backupJson, encryptionPassword);
@@ -260,8 +268,8 @@ class BackupService {
     }
   }
 
-  static Future<Backup> _collectLocalBackup() async {
-    final db = database;
+  static Future<Backup> _collectLocalBackup({DatabaseInterface? source}) async {
+    final db = source ?? database;
     final info = await PackageInfo.fromPlatform();
     final prefs = await SharedPreferences.getInstance();
     final userCurrencies = prefs.getString(PreferencesKeys.userCurrencies);
@@ -297,6 +305,72 @@ class BackupService {
       userCurrencies: userCurrencies,
       preferences: preferences,
     );
+  }
+
+  static Future<Directory> getRestorePointDirectory() async {
+    final root = Platform.isAndroid
+        ? await BackupDirectoryService.getAndroidNoBackupDirectory()
+        : (await getApplicationSupportDirectory()).path;
+    return Directory(join(root, 'restore_points'));
+  }
+
+  static Future<Directory> _restoreExportDirectory() async =>
+      Directory(join((await getTemporaryDirectory()).path, 'restore_exports'));
+
+  /// Removes only app-owned restore points and temporary share copies.
+  static Future<void> clearRestorePoints({
+    Directory? pointDirectory,
+    Directory? exportDirectory,
+  }) async {
+    for (final directory in [
+      pointDirectory ?? await getRestorePointDirectory(),
+      exportDirectory ?? await _restoreExportDirectory(),
+    ]) {
+      if (await directory.exists()) await directory.delete(recursive: true);
+    }
+  }
+
+  static Future<List<({File file, DateTime savedAt})>> listRestorePoints({
+    Directory? directory,
+  }) async {
+    final folder = directory ?? await getRestorePointDirectory();
+    if (!await folder.exists()) return [];
+
+    final points = <({File file, DateTime savedAt})>[];
+    await for (final entry in folder.list(followLinks: false)) {
+      final name = basename(entry.path);
+      if (entry is File &&
+          name.startsWith(_restorePointPrefix) &&
+          name.endsWith(MANDATORY_BACKUP_SUFFIX)) {
+        points.add((file: entry, savedAt: await entry.lastModified()));
+      }
+    }
+    points.sort((a, b) => b.savedAt.compareTo(a.savedAt));
+    return points;
+  }
+
+  /// A restore point stays private. Only an explicitly requested export is
+  /// copied out for the share flow, using the current backup password setting.
+  static Future<File> exportRestorePoint(
+    File point, {
+    String? encryptionPassword,
+    Directory? exportDirectory,
+  }) async {
+    final prepared = await prepareLocalBackup(point);
+    if (!prepared.hasChecksum) {
+      throw const FormatException('Restore point has no checksum');
+    }
+    final data = prepared.data;
+    data.created_at = prepared.createdAt?.millisecondsSinceEpoch ?? data.created_at;
+    final destination = exportDirectory ?? await _restoreExportDirectory();
+    final result = await _createLocalBackup(
+      backupFileName: '$_restorePointPrefix${await generateBackupFileName()}',
+      directoryPath: destination.path,
+      encryptionPassword: encryptionPassword,
+      snapshot: data,
+      useSaf: false,
+    );
+    return result.file;
   }
 
   /// Determines if an automatic backup should be created.
@@ -656,12 +730,18 @@ class BackupService {
   }
 
   static Future<BackupRestoreResult> restorePreparedBackupWithResult(
-    PreparedLocalBackup prepared,
-  ) async {
+    PreparedLocalBackup prepared, {
+    Future<Directory> Function()? restorePointDirectory,
+  }) async {
     if (_restoreInProgress) return BackupRestoreResult.failed;
     _restoreInProgress = true;
+    File? restorePoint;
+    var committed = false;
     try {
       final db = database;
+      if (restorePointDirectory != null && db is! SqliteDatabase) {
+        throw const _RestorePointFailure();
+      }
       final backup = prepared.newRestoreData();
       final portablePreferences = <String, dynamic>{
         ...backup.preferences,
@@ -704,8 +784,23 @@ class BackupService {
         }
       }
 
-      Future<void> merge(DatabaseInterface scoped) =>
-          _mergeBackup(scoped, backup, walletsEnabled: walletsEnabled);
+      Future<void> merge(DatabaseInterface scoped) async {
+        if (restorePointDirectory != null) {
+          try {
+            final directory = await restorePointDirectory();
+            final result = await _createLocalBackup(
+              backupFileName: '$_restorePointPrefix${await generateBackupFileName()}',
+              directoryPath: directory.path,
+              snapshot: await _collectLocalBackup(source: scoped),
+              useSaf: false,
+            );
+            restorePoint = result.file;
+          } catch (_) {
+            throw const _RestorePointFailure();
+          }
+        }
+        await _mergeBackup(scoped, backup, walletsEnabled: walletsEnabled);
+      }
       if (db is SqliteDatabase) {
         await db.restoreAtomically(merge, applyPreferences: applyPreferences);
       } else {
@@ -713,6 +808,7 @@ class BackupService {
         await applyPreferences();
       }
 
+      committed = true;
       _logger.info('Backup data restored');
       return preferencesApplied
           ? BackupRestoreResult.restored
@@ -720,10 +816,20 @@ class BackupService {
     } on _UnresolvedBackupTransfer {
       _logger.warning('Backup restore stopped because a transfer could not be mapped');
       return BackupRestoreResult.unresolvedTransfer;
+    } on _RestorePointFailure {
+      _logger.warning('Restore stopped because a private restore point could not be saved');
+      return BackupRestoreResult.restorePointFailed;
     } catch (error) {
       _logger.error('Could not restore backup (${error.runtimeType})');
       return BackupRestoreResult.failed;
     } finally {
+      if (!committed && restorePoint != null) {
+        try {
+          await restorePoint!.delete();
+        } on FileSystemException {
+          _logger.warning('Could not remove an unused restore point');
+        }
+      }
       _restoreInProgress = false;
     }
   }

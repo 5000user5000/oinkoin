@@ -237,7 +237,10 @@ class BackupRestoreDialog {
       if (!context.mounted || !await _confirmRestore(context, prepared)) return;
       if (!context.mounted) return;
 
-      final restore = BackupService.restorePreparedBackupWithResult(prepared);
+      final restore = BackupService.restorePreparedBackupWithResult(
+        prepared,
+        restorePointDirectory: BackupService.getRestorePointDirectory,
+      );
       final restoreResult = await showDialog<BackupRestoreResult>(
         context: context,
         barrierDismissible: false,
@@ -261,6 +264,10 @@ class BackupRestoreDialog {
         BackupRestoreResult.unresolvedTransfer => (
           'Restore unsuccessful'.i18n,
           'A transfer could not be linked to both wallets. Your existing data was kept.'.i18n,
+        ),
+        BackupRestoreResult.restorePointFailed => (
+          'Restore unsuccessful'.i18n,
+          'The restore point could not be saved. Your existing data was kept.'.i18n,
         ),
         BackupRestoreResult.failed => (
           'Restore unsuccessful'.i18n,
@@ -309,6 +316,7 @@ class BackupRestoreDialog {
                 Text(
                   'Restore will merge this backup into your current data.'.i18n,
                 ),
+                Text('A private restore point will be saved first.'.i18n),
               ],
             ),
             actions: [

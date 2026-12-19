@@ -38,6 +38,7 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "noBackupDirectory" -> result.success(noBackupFilesDir.absolutePath)
                     "pickBackupDirectory" -> pickBackupDirectory(result)
                     "probeWrite" -> runIo(result) {
                         probeWrite(call.argument<String>("uri"))
