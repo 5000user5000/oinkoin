@@ -1,5 +1,16 @@
 # Oinkoin - Money Tracker 
 
+## Astra Ledger 開發文件
+
+Astra Ledger 是基於 Oinkoin 的離線優先個人記帳專案，目前處於 Phase 0。以下保留原本的 Oinkoin 專案說明與發布資訊。
+
+- [開發指引](AGENTS.md) · [路線圖](docs/ROADMAP.md) · [變更紀錄](CHANGELOG.md)
+- [架構](docs/ARCHITECTURE.md) · [資料庫](docs/DATABASE.md) · [功能與差距](docs/FEATURES.md) · [財務規則](docs/FINANCIAL_RULES.md) · [技術決策](docs/DECISIONS.md)
+- [匯入匯出](docs/IMPORT_EXPORT.md) · [備份](docs/BACKUP.md) · [復原](docs/RECOVERY.md) · [安全](docs/SECURITY.md) · [威脅模型](docs/THREAT_MODEL.md)
+- [Android 本機建置](docs/BUILD.md) · [測試基線](docs/TESTING.md)
+
+完整規格 `PROJECT_SPEC.md` 與個人帳務資料 `data/` 存放在本機。
+
 <div align="center">
   <img src="https://play-lh.googleusercontent.com/LHL_KxBCAr-Ee5grPRGyudqiME6g0fAfHTP5m1TyadDIyFoRfd2vr-vAzkfuAbCJjud5=w480-h960" alt="Image" style="border-radius: 50%; width: 150px; height: 150px;"></br>
 

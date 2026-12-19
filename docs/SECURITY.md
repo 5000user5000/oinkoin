@@ -1,0 +1,15 @@
+# 安全與私隱
+
+## Phase 0 現有行為
+
+- SQLite 與偏好留在 Android 應用程式資料目錄。靜態追查未看到 App 主路徑的帳務上傳、廣告 SDK、遙測整合或銀行登入。公告從包內素材載入，支援、評價、隱私連結與貢獻者頁可交給外部程式開啟。套件鎖定有間接 `http`；有套件及權限本身不等於執行時會上傳。先前以 OSV 的 Pub feed 比對兩份鎖檔，當時無已列版本命中。實際 release 的原生相依、合併後 manifest、行為與 APK 簽章仍需驗證。[公告載入](../lib/services/communication-service.dart) · [支援頁](../lib/settings/feedback-page.dart)
+- 主 manifest 宣告 `INTERNET` 及生物辨識權限。Pro、Alpha、F-Droid 原始設定移除網路權限；debug/profile 也有開發用網路宣告。[主 manifest](../android/app/src/main/AndroidManifest.xml) · [F-Droid manifest](../android/app/src/fdroid/AndroidManifest.xml)
+- Android 原始 manifest 未定義 `allowBackup`、`fullBackupContent` 或 `dataExtractionRules`。在支援的裝置和備份設定下，系統備份可處理資料庫、偏好和部分 App 檔案。Android 12 以上部分製造商仍會進行裝置間移轉，即使停用雲端備份。正式版本需設符合版本的排除規則，並在 vivo 檢查系統備份和換機路徑。[Android Auto Backup](https://developer.android.com/identity/data/autobackup) · [Android 備份安全指引](https://developer.android.com/privacy-and-security/risks/backup-best-practices)
+- CSV 解析與備份／還原診斷可能記錄金額、資料值、路徑或錢包名稱。Talker 保存歷史並可在設定開啟。App 鎖是 UI 驗證，資料庫、桌面小工具及可分享的檔案有各自的資料邊界。快速記帳捷徑另走根導覽，與 App 鎖的冷啟動時序需用合成資料在實機驗收。[記錄器](../lib/services/logger.dart) · [CSV 匯入](../lib/services/csv_import_service.dart) · [捷徑](../lib/main.dart) · [App 鎖](../lib/shell.dart)
+- 既有選用加密經 `BackupService` 的舊檔序列化和密碼流程。備份頁保存會供自動備份使用的密碼衍生值於 SharedPreferences，故須視作敏感物件；它也不應進入系統備份。手動儲存可套用加密設定，「匯出備份」分享路徑未傳入加密參數，原始資料庫副本同樣是明文。舊流程可保留為受控相容讀取，雲端加密、可攜復原與驗證應採附件規格所要求、經實測的流程。[備份頁](../lib/settings/backup-page.dart) · [備份服務](../lib/services/backup-service.dart)
+
+## 後續安全驗收
+
+- 按 Android 版本覆蓋雲端 Auto Backup、裝置轉移和應用程式共用檔案。從系統備份、日誌、崩潰資訊、普通匯出與 Git 排除財務原檔、憑證、OAuth 資料、密碼衍生值、金鑰和復原秘密。設備選定的共用資料夾與 App 私有目錄需分別驗證。
+- 本機驗證、選擇性資料隔離、雲端 OAuth 採最小權限。附件指定使用官方認證、經維護的加密函式庫與 Android Keystore、本機加密、獨立跨裝置復原和金鑰輪替。功能關閉或帳號中斷時，正常記帳仍可用。
+- 正常備份路徑不允許以明文作外部傳輸。檔案格式及可攜復原驗收見 [RECOVERY](RECOVERY.md)。Phase 0 只完成程式路徑和資料流審視，未執行加密與復原保證的功能驗證。

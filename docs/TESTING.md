@@ -1,0 +1,36 @@
+# 測試基線與驗收
+
+## Phase 0 已執行
+
+| 檢查 | 結果與範圍 |
+| --- | --- |
+| Git baseline 與資料邊界 | 核對提交、Git tree、上游與工作區。私人資料維持未追蹤，個人金額未寫入本次文件。 |
+| SQLite 合成 smoke check | 在 Python SQLite 3.50.4 執行由 Dart 原始碼讀取的七張表 DDL、四個觸發器、錢包餘額查詢。通過分類筆數（新增、一般編輯、分類轉移、刪除）、標籤清理、帳本篩選、跨幣別兩端餘額、截止日、`VACUUM INTO` 與 `quick_check`。以合成規格版號驗證快照保留，未呼叫 Dart 遷移。 |
+| 私人 CSV 唯讀核對 | 本機以十進位對照規格 §24 五項數字，以及 54 個有資料月份，均相符。近期批次已完全包含。未匯入任何 App 資料庫。 |
+| 既有 Flutter 檢查 | 已盤點測試原始碼。執行環境未找到 Flutter、Dart、ADB 或 Android SDK，`/usr/libexec/java_home` 未找到 Java Runtime。Flutter pub get、analyze、test 與 APK 建置尚未執行。 |
+
+## 既有自動測試涵蓋
+
+| 區域 | 可沿用的測試 | 缺口 |
+| --- | --- | --- |
+| schema／資料完整性 | [database](../test/database)、[profiles](../test/profiles)、[wallets](../test/wallets)、[批次交易](../test/batch_records_operations_test.dart) | 跨多步寫入的故障注入、舊資料升到最新版本的裝置驗證、孤兒資料治理與長期規模。 |
+| 匯入／出口 | [CSV service](../test/csv_import_service_test.dart)、[CSV 整合](../test/csv_import_integration_test.dart)、[CSV export](../test/csv_service_test.dart)、PDF 與 Sankey 測試 | 既有整合測試預期同檔重匯會增加重複交易。需改成明確的批次去重與覆寫策略，補零元分類、失敗回滾及來源覆蓋。 |
+| 備份／還原 | [backup](../test/backup) 有 JSON、密碼、舊資料、UUID、標籤、SAF mock、偏好和保留案例 | 實機來源提供者、選擇性範圍、完整性、重試、回滾、系統備份、雲端失敗與跨裝置復原。 |
+| 財務核心 | [截止日餘額](../test/wallets/wallet_balance_as_of_test.dart)、[單端轉帳](../test/single_side_transfer_totals_test.dart)、[預算多幣別](../test/budget_multicurrency_test.dart)、[儲蓄預算](../test/budget_savings_net_test.dart)、[最近匯率](../test/latest_transfer_exchange_rates_test.dart)、[零元](../test/zero_amount_records_test.dart) | 精確金額與缺匯率、確認零消費／缺資料、部分退款、拆分、不同週期分母、薪資週期、資產與還款。 |
+| UI 與日期 | 既有 widget 測試涵蓋顯示隱私、鍵盤輸入、導覽、圖表、語系、時區、週期與未來日期；[appium](../appium) 是獨立 Android 測試專案。 | 真實裝置的長按捷徑和 App 鎖、批次匯入長時間反應、換機、核心導覽與大字級驗收。 |
+
+## 本機建置後的驗收順序
+
+1. 用 [BUILD](BUILD.md) 的工具版本與 flavor 安裝 debug APK，記錄 Flutter／Dart、Android、SQLite、vivo 型號和 APK ID。執行 `flutter analyze` 和 `flutter test`；較快的基線指令列於下。
+2. 空白帳本先測新增／編輯收支、零元、支出與入帳金額不同的轉帳、帶標籤的週期交易。啟動與回到 App 的操作、時區、繁中和幣別顯示都要核對。
+3. 匯入合成的小檔，含中文 BOM、兩筆內容相同的不同來源紀錄、半途失敗、日期格式錯誤、零元支出及重試。核對來源、筆數、原幣收支、餘額和分類，測匯入及還原的回滾後再接觸真實帳本。
+4. 備份測本機／SAF、佔用空間、失效授權、務必保留上一個可用檔、實際還原到空白 App。檢查不應外流的資料在日誌、系統備份與所得檔案均被排除。系統 Auto Backup 和換機移轉需覆蓋 Android 11 或更早及 Android 12 以上適用分支、目標 vivo 需要至少一台。
+5. 量測合成 1 萬與 10 萬筆的冷啟動、查詢、展開月份、CSV 預覽和匯入、備份時間與記憶體。之後再記錄 Oinkoin 現有行為與改版間的可比較差異。
+
+```sh
+flutter test test/database test/profiles test/wallets test/backup
+flutter test test/csv_import_service_test.dart test/csv_import_integration_test.dart
+flutter test test/single_side_transfer_totals_test.dart test/budget_multicurrency_test.dart test/budget_savings_net_test.dart
+```
+
+備份或雲端各里程碑增加對應的失敗注入與回復測試。[BACKUP](BACKUP.md) · [RECOVERY](RECOVERY.md) · [THREAT_MODEL](THREAT_MODEL.md)

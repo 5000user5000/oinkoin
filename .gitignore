@@ -88,3 +88,7 @@ dist/
 # Local secrets and social media tooling
 .env
 social/
+
+# Private Astra Ledger data and local specification
+/data/
+/PROJECT_SPEC.md
