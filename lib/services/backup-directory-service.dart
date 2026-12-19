@@ -162,13 +162,15 @@ class BackupDirectoryService {
   static Future<bool> writeBackupFile(
     String uri,
     String fileName,
-    String stagedFilePath,
-  ) async {
+    String stagedFilePath, {
+    bool verifyNewDocument = false,
+  }) async {
     try {
       return await _channel.invokeMethod<bool>('writeFile', {
             'uri': uri,
             'fileName': fileName,
             'sourcePath': stagedFilePath,
+            if (verifyNewDocument) 'verifyNewDocument': true,
           }) ??
           false;
     } catch (e, st) {

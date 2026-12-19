@@ -7,7 +7,7 @@ import 'dart:typed_data';
 import 'package:i18n_extension/default.i18n.dart';
 import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:path/path.dart' show join;
+import 'package:path/path.dart' show basename, join;
 import 'package:path_provider/path_provider.dart';
 import 'package:piggybank/models/backup.dart';
 import 'package:piggybank/models/budget.dart';
@@ -22,6 +22,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:piggybank/settings/backup-retention-period.dart';
 import 'package:piggybank/settings/currencies-page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 
 import '../settings/constants/preferences-keys.dart';
 import '../settings/preferences-utils.dart';
@@ -30,6 +31,7 @@ import 'database/database-interface.dart';
 import 'package:crypto/crypto.dart';
 
 import 'database/sqlite-database.dart';
+import 'local-backup-format.dart';
 import 'logger.dart';
 
 /// BackupService contains the methods to create/restore backup file
@@ -142,14 +144,14 @@ class BackupService {
     ); // Replace colon to avoid issues in file naming
 
     // Construct the file name
-    return "${appName}_${version}_${formattedDate}_${MANDATORY_BACKUP_SUFFIX}";
+    return "${appName}_${version}_${formattedDate}_${Uuid().v4()}_${MANDATORY_BACKUP_SUFFIX}";
   }
 
-  /// Generates a backup file name containing the app package name, version, and current time.
+  /// Creates a unique name without including the application version or date.
   static Future<String> getDefaultFileName() async {
     final packageInfo = await PackageInfo.fromPlatform();
     final appName = packageInfo.packageName.split(".").last; // The package name
-    return "${appName}_${MANDATORY_BACKUP_SUFFIX}";
+    return "${appName}_${Uuid().v4()}_${MANDATORY_BACKUP_SUFFIX}";
   }
 
   /// Creates a JSON backup file.
@@ -161,19 +163,32 @@ class BackupService {
     String? directoryPath,
     String? encryptionPassword,
   }) async {
+    final result = await _createLocalBackup(
+      backupFileName: backupFileName,
+      directoryPath: directoryPath,
+      encryptionPassword: encryptionPassword,
+    );
+    return result.file;
+  }
+
+  static Future<({File file, int recordCount})> _createLocalBackup({
+    String? backupFileName,
+    String? directoryPath,
+    String? encryptionPassword,
+  }) async {
     try {
       _logger.info('Starting backup creation...');
 
       // Generate backup file name if not provided
       backupFileName ??= await generateBackupFileName();
-      _logger.debug('Backup filename: $backupFileName');
+      if (backupFileName != basename(backupFileName)) {
+        throw ArgumentError('Backup filename must be a basename');
+      }
 
       // Use the provided directory path or default to the application's documents directory
       final path = directoryPath != null
           ? Directory(directoryPath)
           : await getApplicationDocumentsDirectory();
-
-      _logger.debug('Backup directory: ${path.path}');
 
       // Android custom folders are only writable through the Storage Access
       // Framework: scoped storage blocks direct file writes outside the
@@ -185,96 +200,92 @@ class BackupService {
         await path.create(recursive: true);
       }
 
-      final packageInfo = await PackageInfo.fromPlatform();
-      final appName = packageInfo.packageName; // The package name
-      final version = packageInfo.version; // The app version
-      final databaseVersion = SqliteDatabase.version.toString();
-
-      _logger.debug('Fetching data for backup...');
-      // Create the backup (no profileId filter — backup all profiles)
-      var records = await database.getAllRecords();
-      var categories = await database.getAllCategories();
-      var recurrentRecordPatterns = await database.getRecurrentRecordPatterns();
-      var recordTagAssociations = await database.getAllRecordTagAssociations();
-      var wallets = await database.getAllWallets();
-      var profiles = await database.getAllProfiles();
-      // Older test doubles and database implementations may not expose the
-      // optional budget collection yet; keep those backups readable while
-      // production databases include budgets normally.
-      var budgets = <Budget>[];
-      try {
-        budgets = await database.getBudgets();
-      } catch (e) {
-        // Keep backups compatible with older implementations and test doubles
-        // that do not yet provide budget storage.
-        _logger.warning('Skipping budgets during backup: $e');
+      final backup = await _collectLocalBackup();
+      var backupJson = LocalBackupFormat.encode(backup);
+      if (encryptionPassword != null && encryptionPassword.isNotEmpty) {
+        backupJson = encryptData(backupJson, encryptionPassword);
       }
-      var prefs = await SharedPreferences.getInstance();
-      var userCurrencies = prefs.getString(PreferencesKeys.userCurrencies);
-      var preferences = PreferencesBackupService.exportPreferences(prefs);
 
-      _logger.info(
-        'Backup data: ${records.length} records, ${categories.length} categories, ${recurrentRecordPatterns.length} recurrent patterns, ${recordTagAssociations.length} tags, ${wallets.length} wallets, ${profiles.length} profiles, ${budgets.length} budgets',
-      );
+      // The staging directory is unique even for an explicitly named backup.
+      // A filesystem destination stages on the same volume for atomic rename.
+      final parent = safFolderUri == null
+          ? path
+          : await getTemporaryDirectory();
+      final staging = await parent.createTemp('.astra_backup_');
+      try {
+        final stagedFile = File(join(staging.path, 'backup.tmp'));
+        await stagedFile.writeAsString(backupJson, flush: true);
+        final verified = await prepareLocalBackup(
+          stagedFile,
+          encryptionPassword: encryptionPassword,
+        );
+        if (!verified.hasChecksum) {
+          throw const FormatException('Generated backup has no checksum');
+        }
+        final destination = File(join(path.path, backupFileName));
+        if (safFolderUri == null) {
+          await stagedFile.rename(destination.path);
+        } else {
+          final written = await BackupDirectoryService.writeBackupFile(
+            safFolderUri,
+            backupFileName,
+            stagedFile.path,
+            verifyNewDocument: true,
+          );
+          if (!written) throw StateError('Could not publish verified backup');
+        }
+        _logger.info('Backup created and verified');
+        return (file: destination, recordCount: verified.data.records.length);
+      } finally {
+        try {
+          await staging.delete(recursive: true);
+        } on FileSystemException {
+          _logger.warning('Could not clear the backup staging directory');
+        }
+      }
+    } catch (e) {
+      _logger.error('Failed to create backup (${e.runtimeType})');
+      rethrow;
+    }
+  }
 
-      var backup = Backup(
-        appName,
-        version,
-        databaseVersion,
-        categories,
-        records,
-        recurrentRecordPatterns,
-        recordTagAssociations,
-        wallets: wallets,
-        profiles: profiles,
-        budgets: budgets,
+  static Future<Backup> _collectLocalBackup() async {
+    final db = database;
+    final info = await PackageInfo.fromPlatform();
+    final prefs = await SharedPreferences.getInstance();
+    final userCurrencies = prefs.getString(PreferencesKeys.userCurrencies);
+    final preferences = PreferencesBackupService.exportPreferences(prefs);
+
+    if (db is SqliteDatabase) {
+      return db.readLocalBackup(
+        packageName: info.packageName,
+        appVersion: info.version,
         userCurrencies: userCurrencies,
         preferences: preferences,
       );
-      var backupJsonStr = jsonEncode(backup.toMap());
-
-      // Encrypt the backup JSON string if an encryption password is provided
-      if (encryptionPassword != null && encryptionPassword.isNotEmpty) {
-        _logger.info('Encrypting backup...');
-        backupJsonStr = encryptData(backupJsonStr, encryptionPassword);
-      }
-
-      // Write on disk. SAF destinations receive the backup through the
-      // platform channel, which copies a staged file into the picked folder.
-      if (safFolderUri != null) {
-        final tempDir = await getTemporaryDirectory();
-        final stagedFile = File("${tempDir.path}/$backupFileName");
-        await stagedFile.writeAsString(backupJsonStr, flush: true);
-        try {
-          final written = await BackupDirectoryService.writeBackupFile(
-              safFolderUri, backupFileName, stagedFile.path);
-          if (!written) {
-            throw StateError(
-                'Could not write $backupFileName into the custom backup folder');
-          }
-        } finally {
-          if (await stagedFile.exists()) {
-            await stagedFile.delete();
-          }
-        }
-        var safBackupFile = File("${path.path}/$backupFileName");
-        _logger.info(
-          'Backup created successfully: ${safBackupFile.path} (${backupJsonStr.length} bytes)',
-        );
-        return safBackupFile;
-      }
-
-      var backupJsonOnDisk = File("${path.path}/$backupFileName");
-      var result = await backupJsonOnDisk.writeAsString(backupJsonStr);
-
-      _logger.info(
-        'Backup created successfully: ${backupJsonOnDisk.path} (${backupJsonStr.length} bytes)',
-      );
-      return result;
-    } catch (e, st) {
-      _logger.handle(e, st, 'Failed to create backup');
-      rethrow;
     }
+
+    // Support older database implementations that do not expose budgets.
+    List<Budget> budgets = [];
+    try {
+      budgets = await db.getBudgets();
+    } catch (_) {
+      _logger.warning('Budget collection is unavailable for backup');
+    }
+    return Backup(
+      info.packageName,
+      info.version,
+      SqliteDatabase.version.toString(),
+      await db.getAllCategories(),
+      await db.getAllRecords(),
+      await db.getRecurrentRecordPatterns(),
+      await db.getAllRecordTagAssociations(),
+      wallets: await db.getAllWallets(),
+      profiles: await db.getAllProfiles(),
+      budgets: budgets,
+      userCurrencies: userCurrencies,
+      preferences: preferences,
+    );
   }
 
   /// Determines if an automatic backup should be created.
@@ -430,7 +441,14 @@ class BackupService {
     }
   }
 
-  static Future<bool> createAutomaticBackup() async {
+  static Future<bool>? _pendingAutomaticBackup;
+
+  static Future<bool> createAutomaticBackup() =>
+      _pendingAutomaticBackup ??= _createAutomaticBackup().whenComplete(() {
+        _pendingAutomaticBackup = null;
+      });
+
+  static Future<bool> _createAutomaticBackup() async {
     var prefs = await SharedPreferences.getInstance();
 
     // Retrieve preferences using PreferencesUtils
@@ -465,32 +483,41 @@ class BackupService {
         : null;
 
     try {
+      var saved = false;
       if (enableAutomaticBackup) {
-        _logger.info('Creating automatic backup...');
-        final backupDir = await getBackupDirectory();
-        File backupFile = await BackupService.createJsonBackupFile(
+        if (enableEncryptedBackup && (backupPassword?.isEmpty ?? true)) {
+          throw StateError('Backup encryption is enabled without a password');
+        }
+        final result = await _createLocalBackup(
           backupFileName: filename,
-          directoryPath: backupDir,
+          directoryPath: await getBackupDirectory(),
           encryptionPassword: enableEncryptedBackup ? backupPassword : null,
         );
-        _logger.info("Automatic backup created: ${backupFile.path}");
-      }
-      if (includeDatabaseCopy) {
-        // Best effort: a failed database copy must not fail the backup.
-        final snapshot = await SqliteDatabase.createDatabaseSnapshot();
-        if (snapshot != null) {
-          await storeDatabaseSnapshot(snapshot);
+        saved = true;
+        if (result.recordCount > 0) {
+          try {
+            await removeOldAutomaticBackups(
+              protectedFileName: basename(result.file.path),
+            );
+          } catch (_) {
+            _logger.warning('Backup saved but retention cleanup failed');
+          }
         }
       }
-      return true;
-    } catch (e, st) {
-      _logger.handle(e, st, 'Failed to create automatic backup');
+      if (includeDatabaseCopy) {
+        final snapshot = await SqliteDatabase.createDatabaseSnapshot();
+        if (snapshot != null) {
+          final copied = await storeDatabaseSnapshot(snapshot);
+          saved = saved || copied;
+        }
+      }
+      return saved;
+    } catch (e) {
+      _logger.error('Automatic backup failed (${e.runtimeType})');
       return false;
     }
   }
 
-  /// Date of the existing database copy, or null when there is none or
-  /// its timestamp is unknown (e.g. a provider not reporting one).
   static Future<DateTime?> getDateLatestDatabaseCopy() async {
     try {
       final location = await getDatabaseCopyLocation();
@@ -540,31 +567,34 @@ class BackupService {
   }
 
   /// Removes old automatic backups based on the retention policy.
-  static Future<bool> removeOldAutomaticBackups() async {
-    var prefs = await SharedPreferences.getInstance();
-
-    // Retrieve preferences using PreferencesUtils
-    bool enableEncryptedBackup = PreferencesUtils.getOrDefault<bool>(
-      prefs,
-      PreferencesKeys.enableEncryptedBackup,
-    )!;
-    int? backupRetentionIntervalIndex = PreferencesUtils.getOrDefault<int?>(
+  static Future<bool> removeOldAutomaticBackups({
+    String? protectedFileName,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final index = PreferencesUtils.getOrDefault<int?>(
       prefs,
       PreferencesKeys.backupRetentionIntervalIndex,
     );
-
-    if (enableEncryptedBackup && backupRetentionIntervalIndex != null) {
-      var period = BackupRetentionPeriod.values[backupRetentionIntervalIndex];
-      if (period != BackupRetentionPeriod.ALWAYS) {
-        final safFolderUri = await _getActiveSafFolderUri();
-        if (safFolderUri != null) {
-          return await _removeOldSafBackups(safFolderUri, period);
-        }
-        final backupDir = await getBackupDirectory();
-        return await removeOldBackups(period, Directory(backupDir));
-      }
+    if (index == null ||
+        index < 0 ||
+        index >= BackupRetentionPeriod.values.length) {
+      return false;
     }
-    return false;
+    final period = BackupRetentionPeriod.values[index];
+    if (period == BackupRetentionPeriod.ALWAYS) return false;
+    final safFolderUri = await _getActiveSafFolderUri();
+    if (safFolderUri != null) {
+      return _removeOldSafBackups(
+        safFolderUri,
+        period,
+        protectedFileName: protectedFileName,
+      );
+    }
+    return removeOldBackups(
+      period,
+      Directory(await getBackupDirectory()),
+      protectedFileName: protectedFileName,
+    );
   }
 
   /// Imports data from a backup file. If an encryption password is provided,
@@ -572,41 +602,45 @@ class BackupService {
   ///
   /// [inputFile] - the backup file to import.
   /// [encryptionPassword] - optional, if provided, attempts to decrypt the backup file content.
+  static Future<PreparedLocalBackup> prepareLocalBackup(
+    File file, {
+    String? encryptionPassword,
+  }) async {
+    var content = await file.readAsString();
+    if (encryptionPassword != null && encryptionPassword.isNotEmpty) {
+      content = decryptData(content, encryptionPassword);
+    }
+    final prepared = LocalBackupFormat.decode(content);
+    final schema = int.tryParse(prepared.data.databaseVersion ?? '');
+    if (schema != null && schema > SqliteDatabase.version) {
+      throw const FormatException(
+        'Backup database version is newer than the app',
+      );
+    }
+    return prepared;
+  }
+
   static Future<bool> importDataFromBackupFile(
     File inputFile, {
     String? encryptionPassword,
   }) async {
     try {
-      _logger.info('Starting backup import from: ${inputFile.path}');
-      // A truncated or unreadable copy of the picked file is a common reason
-      // for a restore that seems to do nothing, so its size is recorded.
-      try {
-        _logger.debug('Backup file size: ${await inputFile.length()} bytes');
-      } catch (error) {
-        _logger.warning('Could not read the backup file size: $error');
-      }
-      String fileContent = await inputFile.readAsString();
-
-      // Decrypt the file content if an encryption password is provided
-      if (encryptionPassword != null && encryptionPassword.isNotEmpty) {
-        _logger.info('Decrypting backup...');
-        fileContent = decryptData(fileContent, encryptionPassword);
-      }
-
-      var jsonMap = jsonDecode(fileContent);
-      Backup backup = Backup.fromMap(jsonMap);
-      // The backup header is recorded so a restore coming from a different app
-      // or database version is visible in the log.
-      _logger.info(
-        'Backup header: package=${backup.packageName}, '
-        'version=${backup.version}, databaseVersion=${backup.databaseVersion}, '
-        'currentDatabaseVersion=${SqliteDatabase.version}, '
-        'preferences=${backup.preferences.length}',
+      final prepared = await prepareLocalBackup(
+        inputFile,
+        encryptionPassword: encryptionPassword,
       );
-      _logger.info(
-        'Importing: ${backup.records.length} records, ${backup.categories.length} categories, ${backup.wallets.length} wallets, ${backup.budgets.length} budgets',
-      );
+      return await restorePreparedBackup(prepared);
+    } catch (error) {
+      _logger.error('Could not prepare backup (${error.runtimeType})');
+      return false;
+    }
+  }
 
+  static Future<bool> restorePreparedBackup(
+    PreparedLocalBackup prepared,
+  ) async {
+    try {
+      final backup = prepared.data;
       _logger.debug(
         'Import context: walletsEnabled=${ServiceConfig.walletsEnabled}, '
         'budgetsEnabled=${ServiceConfig.budgetsEnabled}',
@@ -968,8 +1002,8 @@ class BackupService {
 
       _logger.info('Backup imported successfully');
       return true;
-    } catch (e, st) {
-      _logger.handle(e, st, 'Failed to import backup');
+    } catch (e) {
+      _logger.error('Failed to import backup (${e.runtimeType})');
       return false;
     }
   }
@@ -1071,8 +1105,9 @@ class BackupService {
   /// missing timestamp would risk removing fresh backups.
   static Future<bool> _removeOldSafBackups(
     String safFolderUri,
-    BackupRetentionPeriod retentionPeriod,
-  ) async {
+    BackupRetentionPeriod retentionPeriod, {
+    String? protectedFileName,
+  }) async {
     if (retentionPeriod == BackupRetentionPeriod.ALWAYS) {
       return true;
     }
@@ -1082,11 +1117,15 @@ class BackupService {
         ? Duration(days: 7)
         : Duration(days: 30);
 
-    final files = await BackupDirectoryService.listBackupFiles(safFolderUri);
-    for (final file in files) {
-      if (!file.name.endsWith(MANDATORY_BACKUP_SUFFIX)) {
-        continue;
-      }
+    final files =
+        (await BackupDirectoryService.listBackupFiles(safFolderUri))
+            .where((file) => file.name.endsWith(MANDATORY_BACKUP_SUFFIX))
+            .toList()
+          ..sort(
+            (a, b) => (b.lastModifiedMs ?? 0).compareTo(a.lastModifiedMs ?? 0),
+          );
+    for (final file in files.skip(1)) {
+      if (file.name == protectedFileName) continue;
       final modifiedMs = file.lastModifiedMs;
       if (modifiedMs == null || modifiedMs <= 0) {
         continue;
@@ -1129,33 +1168,31 @@ class BackupService {
   /// [directory] - the directory where the backup files are stored.
   static Future<bool> removeOldBackups(
     BackupRetentionPeriod retentionPeriod,
-    Directory directory,
-  ) async {
-    if (retentionPeriod == BackupRetentionPeriod.ALWAYS) {
-      return true;
-    }
+    Directory directory, {
+    String? protectedFileName,
+  }) async {
+    if (retentionPeriod == BackupRetentionPeriod.ALWAYS) return true;
+    if (!await directory.exists()) return false;
 
-    final now = DateTime.now();
-    final duration = retentionPeriod == BackupRetentionPeriod.WEEK
-        ? Duration(days: 7)
-        : Duration(days: 30);
-
-    final files = directory.listSync().whereType<File>().where((file) {
-      if (!file.path.endsWith(MANDATORY_BACKUP_SUFFIX)) {
-        return false;
+    final cutoff = DateTime.now().subtract(
+      Duration(days: retentionPeriod == BackupRetentionPeriod.WEEK ? 7 : 30),
+    );
+    final backups = <({File file, DateTime modified})>[];
+    await for (final entry in directory.list(followLinks: false)) {
+      if (entry is File && entry.path.endsWith(MANDATORY_BACKUP_SUFFIX)) {
+        backups.add((file: entry, modified: await entry.lastModified()));
       }
-      ;
-      final fileStat = file.statSync();
-      final modifiedDate = fileStat.modified;
-      return now.difference(modifiedDate) > duration;
-    });
-
-    for (final file in files) {
+    }
+    backups.sort((a, b) => b.modified.compareTo(a.modified));
+    for (final backup in backups.skip(1)) {
+      if (basename(backup.file.path) == protectedFileName ||
+          !backup.modified.isBefore(cutoff)) {
+        continue;
+      }
       try {
-        _logger.debug("Deleting old backup: ${file.path}");
-        await file.delete();
-      } catch (e, st) {
-        _logger.handle(e, st, 'Failed to delete old backup: ${file.path}');
+        await backup.file.delete();
+      } on FileSystemException {
+        _logger.warning('Could not remove an expired backup');
       }
     }
     return true;

@@ -2,19 +2,19 @@
 
 ## 現有實作
 
-[BackupService](../lib/services/backup-service.dart) 依次讀取全部交易、分類、週期規則、標籤關聯、錢包、帳本和預算，附上經 allowlist 篩選的可攜偏好與自訂幣別，序列化到 [Backup model](../lib/models/backup.dart)。目前是跨所有 Profile 的快照，順次讀多個集合，缺少整包讀取的獨立交易邊界。套件、App 版本與資料庫版本是檔案資訊，另需獨立格式及加密格式版本。
+[BackupService](../lib/services/backup-service.dart) 使用 [SQLite](../lib/services/database/sqlite-database.dart) 的同一讀取交易擷取全部交易、分類、週期、標籤、錢包、帳本和預算。另加可攜偏好與自訂幣別。[本機格式](../lib/services/local-backup-format.dart) 保留 Oinkoin 原有 JSON 欄位，加入格式版本、備份 ID、交易筆數和 SHA-256 校驗碼，App 及資料庫版本與建立時間均納入校驗。校驗碼用於檢出檔案損毀。可攜 JSON 尚未包含 CSV 匯入批次紀錄。
 
-- 手動儲存可走自訂目錄或 Android SAF。[BackupDirectoryService](../lib/services/backup-directory-service.dart) 和 [MainActivity](../android/app/src/main/kotlin/com/example/piggybank/MainActivity.kt) 使用系統授權和 staging 檔。分享入口交給外部分享目標，行為與加密狀態見 [SECURITY](SECURITY.md)。
-- 自動 JSON 備份預設關閉。記帳頁初始化或回復時檢查，超過上次備份一小時或無備份才建立，沒有 OS 排程或上傳紀錄。保留選項是永久、7 日、30 日，現有清理依檔案修改時間且只在備份加密開啟時進入。控制器從無 UI context 的路徑呼叫時，備份回傳失敗也可能繼續清理。固定檔名可能覆蓋舊快照，需在新版本驗證成功後才更新最新版本與清理。
-- 原始 SQLite snapshot 用 `VACUUM INTO`，可隨資料庫寫入更新固定 `oinkoin_database.db`。它是另一條進階診斷／本機保存路徑，檔案涵蓋整庫。遷移前保護檔又是獨立流程。
-- 可重用 SAF、既有模型與舊格式讀取、偏好 validator 和 UUID 映射。現有全量查表、原始 DB、副本覆蓋和合併式還原不能直接作為選擇性雲端入口。
+- 檔案先寫到獨立暫存區，讀回比對校驗碼並驗證可解析後才發布。本機目錄用同一檔案系統的重新命名；Android SAF 使用唯一的新檔名，從文件提供者讀回核對每個位元組，失敗時嘗試清除這次建立的檔案。正式檔名都有唯一 ID，有選擇時再加版本和日期。分享交給外部目標前先驗證暫存檔，選用加密也一併套用。Android 廠牌及第三方文件提供者行為待實機確認。
+- 自動 JSON 備份預設關閉。記帳頁初始化或回復時檢查，超過上次備份一小時或無備份才建立，尚無背景排程。保留選項為永久、7 日、30 日。新的非空備份通過驗證後才清理，清理時保留本次發布的檔案與最近檔案。發生寫入錯誤或新備份沒有交易時，不會觸發清理。
+- 原始 SQLite 副本仍是獨立的進階功能，使用 `VACUUM INTO` 和固定的 `oinkoin_database.db`，可隨資料庫寫入更新。它包含全庫，備份歷史由 JSON 版本保存。升級前 SQLite 安全副本亦屬獨立流程。
+- 還原先讀檔、驗證格式和校驗碼、顯示摘要，使用者確認後才合併已預檢的資料。舊備份仍可讀取，畫面會說明舊格式缺少校驗碼。分步合併仍有部分失敗風險。詳見 [RECOVERY](RECOVERY.md)。
 
 ## 附件 §32 的實作基線
 
 | 階段 | 交付與驗收 |
 | --- | --- |
 | A 現況稽核 | Phase 0 已盤點備份入口、格式、加密責任、恢復與系統機制。實機與故障情境仍待測。 |
-| B 本機版本化 | provider 獨立格式、穩定備份 ID、App／schema／格式／加密版本、建立時間、選擇範圍、交易數與驗證資訊。先 staging，驗證後才發布可用快照。備份和還原都驗證內容、原幣合計及結構。 |
+| B 本機版本化 | 已有穩定備份 ID、App／schema／格式版本、建立時間、筆數、損毀校驗、寫後讀回、還原摘要和清理保護。下一步是整體還原回滾、還原前可恢復副本、衝突預覽和還原後原幣對帳。 |
 | C 明確選擇 | Profile 為預設選擇邊界，新 Profile 預設排除。依明確允許的帳本、類型與資料關聯匯出。缺依賴時預覽並把該轉帳／關聯列為排除或阻擋，讓使用者確認範圍，不自動擴大。錢包子集合之跨邊界轉帳、共用分類、退款、拆分、週期與預算需用合成資料驗證。獨立目標、資產與附件等模型建立後再納入。 |
 | D 可攜加密 | 依附件選用維護中具認證的函式庫和可攜復原設計。敏感 metadata 留在加密內容，金鑰與回復資訊分開保存。上線前以新裝置實際復原，詳見 [RECOVERY](RECOVERY.md)。 |
 | E Cloud provider | 先提供本機與 Google Drive，介面包含上傳、列舉、讀取、刪除、取消與錯誤狀態。Drive 使用官方 OAuth，優先 `drive.appdata`，應用程式須提供自行瀏覽與復原，因為 Drive 網頁一般資料夾不顯示這個空間。新增整合時補 Google Cloud/OAuth 設定文件。WebDAV、OneDrive 後續評估。[Google Drive 應用程式資料](https://developers.google.com/workspace/drive/api/guides/appdata) |

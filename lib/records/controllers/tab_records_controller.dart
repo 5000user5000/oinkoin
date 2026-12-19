@@ -973,12 +973,10 @@ class TabRecordsController {
       if (results.any((shouldRun) => shouldRun)) {
         log("Automatic backup fired!");
         BackupService.createAutomaticBackup().then((operationSuccess) {
-          if (!operationSuccess && context != null) {
+          if (!operationSuccess && context != null && context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(BackupService.ERROR_MSG)),
             );
-          } else {
-            BackupService.removeOldAutomaticBackups();
           }
         });
       } else {

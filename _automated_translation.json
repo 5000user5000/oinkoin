@@ -8,7 +8,7 @@
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
     "last_updated": "2026-12-17",
-    "total_keys": 674
+    "total_keys": 677
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -6784,6 +6784,36 @@
       "meaning": "Announcement that users can now create and export a Sankey diagram",
       "notes": "English-only announcement by decision.",
       "status": "skip"
+    },
+    "Backup checksum verified.": {
+      "key": "Backup checksum verified.",
+      "context": "Local backup restore preview",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore confirmation dialog",
+      "meaning": "The local file matched its recorded checksum. This is a check for corruption.",
+      "notes": null,
+      "status": "verified"
+    },
+    "This older backup has no integrity checksum.": {
+      "key": "This older backup has no integrity checksum.",
+      "context": "Local backup restore preview",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore confirmation dialog",
+      "meaning": "A legacy backup passed format parsing and does not include a checksum.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Restore will merge this backup into your current data.": {
+      "key": "Restore will merge this backup into your current data.",
+      "context": "Local backup restore preview",
+      "file": "lib/settings/backup-restore-dialogs.dart",
+      "page": "Settings > Restore Backup",
+      "component": "Restore confirmation dialog",
+      "meaning": "Before starting the existing merge restore, explain the effect on the local data.",
+      "notes": null,
+      "status": "verified"
     }
   }
 }

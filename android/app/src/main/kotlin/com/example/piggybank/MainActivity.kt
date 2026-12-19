@@ -48,6 +48,7 @@ class MainActivity : FlutterFragmentActivity() {
                             call.argument<String>("uri"),
                             call.argument<String>("fileName"),
                             call.argument<String>("sourcePath"),
+                            call.argument<Boolean>("verifyNewDocument") == true,
                         )
                     }
 
@@ -242,15 +243,23 @@ class MainActivity : FlutterFragmentActivity() {
 
     /**
      * Copies the staged backup file [sourcePath] into the picked folder as
-     * [fileName]. An existing document with the same name is overwritten in
-     * place, so fixed-name backups do not accumulate " (1)" copies.
+     * [fileName]. Verified exports use a new document and read it back.
+     * The advanced fixed-name database copy retains its existing behavior.
      */
-    private fun writeFile(uriString: String?, fileName: String?, sourcePath: String?): Boolean {
+    private fun writeFile(
+        uriString: String?,
+        fileName: String?,
+        sourcePath: String?,
+        verifyNewDocument: Boolean,
+    ): Boolean {
         val treeUri = parseTreeUri(uriString)
         if (fileName.isNullOrEmpty() || sourcePath.isNullOrEmpty()) {
             throw IllegalArgumentException("Missing file name or source path")
         }
         val existing = findChild(treeUri, fileName)
+        if (verifyNewDocument && existing != null) {
+            throw IllegalStateException("Backup document already exists")
+        }
         val targetUri = if (existing != null) {
             DocumentsContract.buildDocumentUriUsingTree(treeUri, existing.documentId)
         } else {
@@ -264,13 +273,37 @@ class MainActivity : FlutterFragmentActivity() {
             )
                 ?: throw IllegalStateException("Could not create $fileName in the backup folder")
         }
-        FileInputStream(File(sourcePath)).use { input ->
-            contentResolver.openOutputStream(targetUri, "wt").use { output ->
-                if (output == null) {
-                    throw IllegalStateException("The backup folder is not writable")
+        val source = File(sourcePath)
+        try {
+            FileInputStream(source).use { input ->
+                contentResolver.openOutputStream(targetUri, "wt").use { output ->
+                    if (output == null) {
+                        throw IllegalStateException("The backup folder is not writable")
+                    }
+                    input.copyTo(output)
                 }
-                input.copyTo(output)
             }
+            if (verifyNewDocument) {
+                val matches = contentResolver.openInputStream(targetUri)?.buffered()?.use { actual ->
+                    source.inputStream().buffered().use { expected ->
+                        var byte = expected.read()
+                        while (byte != -1 && byte == actual.read()) {
+                            byte = expected.read()
+                        }
+                        byte == -1 && actual.read() == -1
+                    }
+                } ?: false
+                if (!matches || findChild(treeUri, fileName)?.documentId !=
+                    DocumentsContract.getDocumentId(targetUri)
+                ) {
+                    throw IllegalStateException("Backup read-back verification failed")
+                }
+            }
+        } catch (error: Exception) {
+            if (verifyNewDocument) {
+                runCatching { DocumentsContract.deleteDocument(contentResolver, targetUri) }
+            }
+            throw error
         }
         return true
     }

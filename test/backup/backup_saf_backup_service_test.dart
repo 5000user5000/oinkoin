@@ -157,6 +157,7 @@ void main() {
     expect(safCalls.single.method, 'writeFile');
     expect(safCalls.single.arguments['uri'], safUri);
     expect(safCalls.single.arguments['fileName'], 'oinkoin_obackup.json');
+    expect(safCalls.single.arguments['verifyNewDocument'], isTrue);
     expect(stagedContent, isNotNull);
     expect(stagedContent, isNotEmpty);
     // The staged temp copy must not leak into the temp directory.
@@ -268,6 +269,43 @@ void main() {
 
     expect(await file.exists(), isTrue);
     expect(await file.readAsString(), isNotEmpty);
+  });
+
+  test(
+    'automatic backup does not run retention when publication fails',
+    () async {
+      await useCustomSafFolder();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(PreferencesKeys.enableAutomaticBackup, true);
+      await prefs.setInt(
+        PreferencesKeys.backupRetentionIntervalIndex,
+        BackupRetentionPeriod.WEEK.index,
+      );
+      safHandler = (_) async => false;
+
+      expect(await BackupService.createAutomaticBackup(), isFalse);
+      expect(safCalls.map((call) => call.method), ['writeFile']);
+      expect(safCalls.single.arguments['verifyNewDocument'], isTrue);
+    },
+  );
+
+  test('concurrent local backups publish distinct verified files', () async {
+    final concurrent = await Future.wait([
+      BackupService.createJsonBackupFile(directoryPath: testDir.path),
+      BackupService.createJsonBackupFile(directoryPath: testDir.path),
+    ]);
+
+    expect(concurrent.map((file) => file.path).toSet(), hasLength(2));
+    for (final file in concurrent) {
+      expect(
+        (await BackupService.prepareLocalBackup(file)).hasChecksum,
+        isTrue,
+      );
+    }
+    expect(
+      await testDir.list().where((entry) => entry is Directory).toList(),
+      isEmpty,
+    );
   });
 
   group('storeDatabaseCopy', () {    Future<File> makeSnapshot() async {

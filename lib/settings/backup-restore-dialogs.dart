@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:future_progress_dialog/future_progress_dialog.dart';
+import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:piggybank/i18n.dart';
 
 import '../helpers/alert-dialog-builder.dart';
 import '../services/backup-service.dart';
+import '../services/local-backup-format.dart';
 import '../services/logger.dart';
 
 /// Logs the app lifecycle transitions observed during a restore attempt.
@@ -207,31 +209,44 @@ class BackupRestoreDialog {
       _logger.info('Backup file selected: ${_describeLocalFile(file)}');
       String? password;
       final isEncrypted = await BackupService.isEncrypted(file);
-      _logger.info('Backup file ${file.path} appears encrypted: $isEncrypted');
+      if (!context.mounted) return;
       if (isEncrypted) {
-        password = await showRestoreBackupDialog(context);
-        if (password != null && password.isNotEmpty) {
-          password = BackupService.hashPassword(password);
-          _logger.debug('Decryption password provided');
-        } else {
-          _logger.warning('Restore aborted: no decryption password provided');
+        final answer = await showRestoreBackupDialog(context);
+        if (answer == null || answer.isEmpty || !context.mounted) return;
+        password = BackupService.hashPassword(answer);
+      }
+
+      PreparedLocalBackup prepared;
+      try {
+        prepared = await BackupService.prepareLocalBackup(
+          file,
+          encryptionPassword: password,
+        );
+      } catch (error) {
+        _logger.error('Backup validation failed (${error.runtimeType})');
+        if (context.mounted) {
           await showBackupRestoreDialog(
             context,
-            "Restore unsuccessful".i18n,
-            "Can't decrypt without a password".i18n,
+            'Restore unsuccessful'.i18n,
+            'Make sure you have the latest version of the app. If so, the backup file may be corrupted.'
+                .i18n,
           );
-          return;
         }
+        return;
       }
-      bool successful = await showDialog(
-        context: context,
-        builder: (context) => FutureProgressDialog(
-          BackupService.importDataFromBackupFile(
-            file,
-            encryptionPassword: password,
-          ),
-        ),
-      );
+      if (!context.mounted || !await _confirmRestore(context, prepared)) return;
+      if (!context.mounted) return;
+
+      final restore = BackupService.restorePreparedBackup(prepared);
+      final successful =
+          await showDialog<bool>(
+            context: context,
+            barrierDismissible: false,
+            builder: (context) =>
+                PopScope(canPop: false, child: FutureProgressDialog(restore)),
+          ) ??
+          false;
+      if (!context.mounted) return;
       _logger.info(
         'Restore finished: the import reported $successful '
         '(type: ${successful.runtimeType}) after '
@@ -259,6 +274,54 @@ class BackupRestoreDialog {
         'the restore was not attempted',
       );
     }
+  }
+
+  static Future<bool> _confirmRestore(
+    BuildContext context,
+    PreparedLocalBackup prepared,
+  ) async {
+    final backup = prepared.data;
+    final createdAt = prepared.createdAt;
+    return await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text('Restore Backup'.i18n),
+            scrollable: true,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (createdAt != null)
+                  Text(DateFormat.yMMMd().add_jm().format(createdAt.toLocal())),
+                Text('${'Records'.i18n}  ${backup.records.length}'),
+                Text('${'Profiles'.i18n}  ${backup.profiles.length}'),
+                Text('${'Wallets'.i18n}  ${backup.wallets.length}'),
+                Text('${'Budgets'.i18n}  ${backup.budgets.length}'),
+                const SizedBox(height: 12),
+                Text(
+                  prepared.hasChecksum
+                      ? 'Backup checksum verified.'.i18n
+                      : 'This older backup has no integrity checksum.'.i18n,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Restore will merge this backup into your current data.'.i18n,
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text('Cancel'.i18n),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text('Continue'.i18n),
+              ),
+            ],
+          ),
+        ) ??
+        false;
   }
 
   static Future<void> showBackupRestoreDialog(

@@ -65,22 +65,35 @@ class BackupPageState extends State<BackupPage> {
     }
   }
 
-  createAndShareBackupFile() async {
-    String? filename = enableVersionAndDateInBackupName
-        ? null
-        : await BackupService.getDefaultFileName();
-    File backupFile =
-        await BackupService.createJsonBackupFile(backupFileName: filename);
-
-    // Use platform-aware service (share on mobile, save-as on desktop)
-    final success = await PlatformFileService.shareOrSaveFile(
-      filePath: backupFile.path,
-      suggestedName: filename ?? backupFile.path.split('/').last,
-    );
-
-    if (!success) {
-      log('Failed to share/save backup file');
+  Future<void> createAndShareBackupFile() async {
+    try {
+      final file = await BackupService.createJsonBackupFile(
+        backupFileName: enableVersionAndDateInBackupName
+            ? null
+            : await BackupService.getDefaultFileName(),
+        encryptionPassword: _backupEncryptionPassword(),
+      );
+      await PlatformFileService.shareOrSaveFile(
+        filePath: file.path,
+        suggestedName: file.path.split('/').last,
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(BackupService.ERROR_MSG)));
+      }
     }
+  }
+
+  String? _backupEncryptionPassword() {
+    final enabled =
+        prefs.getBool(PreferencesKeys.enableEncryptedBackup) ?? false;
+    if (!enabled) return null;
+    final password = prefs.getString(PreferencesKeys.backupPassword);
+    if (password == null || password.isEmpty) {
+      throw StateError('Backup encryption is enabled without a password');
+    }
+    return password;
   }
 
   shareDatabase() async {
@@ -167,20 +180,22 @@ class BackupPageState extends State<BackupPage> {
         : await BackupService.getDefaultFileName();
     try {
       File backupFile = await BackupService.createJsonBackupFile(
-          backupFileName: filename,
-          directoryPath: backupFolderPath,
-          encryptionPassword: enableEncryptedBackup ? backupPassword : null);
-      log("${backupFile.path} successfully created");
+        backupFileName: filename,
+        directoryPath: backupFolderPath,
+        encryptionPassword: _backupEncryptionPassword(),
+      );
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('File stored in ${backupFile.path}'),
       ));
       String? l = await BackupService.getStringDateLatestBackup();
-      if (l != null) {
+      if (l != null && mounted) {
         setState(() {
           lastBackupDataStr = l;
         });
       }
-    } catch (e) {
+    } catch (_) {
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(BackupService.ERROR_MSG),
       ));
@@ -205,7 +220,6 @@ class BackupPageState extends State<BackupPage> {
   bool hasCustomBackupFolder = false;
   late String databaseCopyFolderPath;
   bool hasCustomDatabaseCopyFolder = false;
-  late String backupPassword;
   String lastBackupDataStr = "-";
   String lastDatabaseCopyDataStr = "-";
 
@@ -222,8 +236,6 @@ class BackupPageState extends State<BackupPage> {
         prefs, PreferencesKeys.backupRetentionIntervalIndex)!;
     backupRetentionPeriodValue = getKeyFromObject<int>(
         backupRetentionPeriodsValues, backupRetentionIntervalIndex);
-    backupPassword = PreferencesUtils.getOrDefault<String>(
-        prefs, PreferencesKeys.backupPassword)!;
     String customBackupFolderPath = PreferencesUtils.getOrDefault<String>(
         prefs, PreferencesKeys.backupFolderPath)!;
     hasCustomBackupFolder = customBackupFolderPath.isNotEmpty;
@@ -242,7 +254,6 @@ class BackupPageState extends State<BackupPage> {
     prefs.remove(PreferencesKeys.backupPassword);
     setState(() {
       enableEncryptedBackup = false;
-      backupPassword = "";
     });
   }
 

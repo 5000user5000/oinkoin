@@ -92,6 +92,7 @@ void main() {
     );
     final backupMap = jsonDecode(await backupFile.readAsString())
         as Map<String, dynamic>;
+    backupMap.remove('astra_backup');
     backupMap['preferences'] = {
       PreferencesKeys.themeColor: 1,
       PreferencesKeys.walletBalanceMode: 'removed-value-type',
@@ -118,6 +119,7 @@ void main() {
     );
     final backupMap = jsonDecode(await backupFile.readAsString())
         as Map<String, dynamic>;
+    backupMap.remove('astra_backup');
     backupMap['user_currencies'] = '{not valid json';
     backupMap.remove('preferences');
     await backupFile.writeAsString(jsonEncode(backupMap));

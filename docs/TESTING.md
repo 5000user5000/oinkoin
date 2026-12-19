@@ -23,6 +23,12 @@
 
 在 macOS 的隔離副本使用 Flutter 3.50.3，跑過 CSV、批次交易、SQLite 遷移、備份、帳本和錢包的 387 項測試。SDK 需要在該副本重新解析測試依賴，儲存庫的依賴清單和鎖檔保留原版本。修改檔案的靜態分析只有上游 Material 套件的兩則棄用資訊。Android 與 vivo 實機測試仍待執行。
 
+## Phase 1 本機備份驗證
+
+同一 macOS 測試環境通過 394 項備份、還原、匯入、帳本、錢包及 SQLite 回歸測試。記帳控制器以 `TZ=Europe/Vienna` 另通過 57 項，主機預設時區與該測試指定時區不一致時，週期交易的日期斷言會失敗，已在前一提交重現。
+
+受測路徑包含舊 JSON 的相容性、新檔被改動／截斷及不支援版本時拒絕寫入、並行備份使用不同檔名、SAF mock 的驗證參數和寫入失敗後跳過清理。Android SAF 原生讀回、OEM 文件提供者及 vivo 換機尚需實測。
+
 ## 本機建置後的驗收順序
 
 1. 用 [BUILD](BUILD.md) 的工具版本與 flavor 安裝 debug APK，記錄 Flutter／Dart、Android、SQLite、vivo 型號和 APK ID。執行 `flutter analyze` 和 `flutter test`；較快的基線指令列於下。

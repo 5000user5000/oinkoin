@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:piggybank/helpers/datetime-utility-functions.dart';
+import 'package:piggybank/models/backup.dart';
 import 'package:piggybank/models/budget.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/category.dart';
@@ -450,10 +451,41 @@ class SqliteDatabase implements DatabaseInterface {
     }
   }
 
+  /// Collects the portable tables from one SQLite read transaction.
+  Future<Backup> readLocalBackup({
+    required String packageName,
+    required String appVersion,
+    required String? userCurrencies,
+    required Map<String, dynamic> preferences,
+  }) async {
+    final db = (await database)!;
+    return db.transaction((txn) async {
+      return Backup(
+        packageName,
+        appVersion,
+        version.toString(),
+        await _readAllCategories(txn),
+        await _readAllRecords(txn),
+        await _readRecurrentRecordPatterns(txn),
+        await _readAllRecordTagAssociations(txn),
+        wallets: await _readAllWallets(txn),
+        profiles: await _readAllProfiles(txn),
+        budgets: await _readBudgets(txn),
+        userCurrencies: userCurrencies,
+        preferences: preferences,
+      );
+    }, exclusive: false);
+  }
+
   // Budget implementation
   @override
-  Future<List<Budget>> getBudgets({int? profileId}) async {
-    final db = (await database)!;
+  Future<List<Budget>> getBudgets({int? profileId}) async =>
+      _readBudgets((await database)!, profileId: profileId);
+
+  Future<List<Budget>> _readBudgets(
+    DatabaseExecutor db, {
+    int? profileId,
+  }) async {
     final rows = await db.query(
       'budgets',
       where: profileId == null ? null : 'profile_id = ?',
@@ -507,8 +539,10 @@ class SqliteDatabase implements DatabaseInterface {
 
   // Category implementation
   @override
-  Future<List<Category>> getAllCategories() async {
-    final db = (await database)!;
+  Future<List<Category>> getAllCategories() async =>
+      _readAllCategories((await database)!);
+
+  Future<List<Category>> _readAllCategories(DatabaseExecutor db) async {
     List<Map> results = await db.query("categories");
     return List.generate(results.length, (i) {
       return Category.fromMap(results[i] as Map<String, dynamic>);
@@ -1000,8 +1034,13 @@ class SqliteDatabase implements DatabaseInterface {
   }
 
   @override
-  Future<List<Record>> getAllRecords({int? profileId}) async {
-    final db = (await database)!;
+  Future<List<Record>> getAllRecords({int? profileId}) async =>
+      _readAllRecords((await database)!, profileId: profileId);
+
+  Future<List<Record>> _readAllRecords(
+    DatabaseExecutor db, {
+    int? profileId,
+  }) async {
     final profileFilter = profileId != null
         ? "WHERE m.profile_id = $profileId"
         : "";
@@ -1145,18 +1184,25 @@ class SqliteDatabase implements DatabaseInterface {
   }
 
   @override
-  Future<List<RecordTagAssociation>> getAllRecordTagAssociations() async {
-    final db = (await database)!;
+  Future<List<RecordTagAssociation>> getAllRecordTagAssociations() async =>
+      _readAllRecordTagAssociations((await database)!);
+
+  Future<List<RecordTagAssociation>> _readAllRecordTagAssociations(
+    DatabaseExecutor db,
+  ) async {
     final List<RecordTagAssociation> associations = [];
 
     final cursor = await db.rawQueryCursor('SELECT * FROM records_tags', null);
-    while (await cursor.moveNext()) {
-      final row = cursor.current;
-      if (row['record_id'] != null && row['tag_name'] != null) {
-        associations.add(RecordTagAssociation.fromMap(row));
+    try {
+      while (await cursor.moveNext()) {
+        final row = cursor.current;
+        if (row['record_id'] != null && row['tag_name'] != null) {
+          associations.add(RecordTagAssociation.fromMap(row));
+        }
       }
+    } finally {
+      await cursor.close();
     }
-    cursor.close();
 
     return associations;
   }
@@ -1329,8 +1375,10 @@ class SqliteDatabase implements DatabaseInterface {
 
   // Profile CRUD
   @override
-  Future<List<Profile>> getAllProfiles() async {
-    final db = (await database)!;
+  Future<List<Profile>> getAllProfiles() async =>
+      _readAllProfiles((await database)!);
+
+  Future<List<Profile>> _readAllProfiles(DatabaseExecutor db) async {
     final maps = await db.query('profiles', orderBy: 'sort_order');
     return maps
         .map((m) => Profile.fromMap(Map<String, dynamic>.from(m)))
@@ -1440,8 +1488,13 @@ class SqliteDatabase implements DatabaseInterface {
   }
 
   @override
-  Future<List<Wallet>> getAllWallets({int? profileId}) async {
-    final db = (await database)!;
+  Future<List<Wallet>> getAllWallets({int? profileId}) async =>
+      _readAllWallets((await database)!, profileId: profileId);
+
+  Future<List<Wallet>> _readAllWallets(
+    DatabaseExecutor db, {
+    int? profileId,
+  }) async {
     final maps = await db.rawQuery(_walletBalanceQuery(profileId: profileId));
     return maps
         .map((m) => Wallet.fromMap(Map<String, dynamic>.from(m)))
@@ -1930,8 +1983,13 @@ class SqliteDatabase implements DatabaseInterface {
   @override
   Future<List<RecurrentRecordPattern>> getRecurrentRecordPatterns({
     int? profileId,
+  }) async =>
+      _readRecurrentRecordPatterns((await database)!, profileId: profileId);
+
+  Future<List<RecurrentRecordPattern>> _readRecurrentRecordPatterns(
+    DatabaseExecutor db, {
+    int? profileId,
   }) async {
-    final db = (await database)!;
     final profileFilter = profileId != null
         ? "WHERE m.profile_id = $profileId"
         : "";
