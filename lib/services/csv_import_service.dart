@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:csv/csv.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:piggybank/models/category-type.dart';
+import 'package:piggybank/models/category.dart';
 import 'package:piggybank/models/csv_import_mapping.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/services/csv-category-style.dart';
@@ -37,6 +38,7 @@ class CsvImportPreview {
   final int totalParsableRows;
   final int unparseableRows;
   final List<String> uniqueCategories;
+  final List<Category> categoryPreviews;
   final List<String> uniqueTags;
   final List<String> uniqueWallets;
   final DateTime? earliestDate;
@@ -54,6 +56,7 @@ class CsvImportPreview {
     required this.totalParsableRows,
     required this.unparseableRows,
     required this.uniqueCategories,
+    this.categoryPreviews = const [],
     required this.uniqueTags,
     this.uniqueWallets = const [],
     this.earliestDate,
@@ -488,7 +491,7 @@ class CsvImportService {
     CsvImportMapping mapping,
   ) {
     final checked = _checkRows(rows, mapping);
-    final categories = <String>{};
+    final categories = <String, Category>{};
     final tags = <String>{};
     final wallets = <String>{};
     final totals = _CsvTotals();
@@ -501,7 +504,8 @@ class CsvImportService {
       final date = record.utcDateTime;
       if (earliest == null || date.isBefore(earliest)) earliest = date;
       if (latest == null || date.isAfter(latest)) latest = date;
-      categories.add(record.category!.name!);
+      final category = record.category!;
+      categories.putIfAbsent(category.name!, () => category);
       tags.addAll(record.tags);
       if (entry.walletName.isNotEmpty) wallets.add(entry.walletName);
       if (record.value == 0) zeroCount++;
@@ -509,12 +513,14 @@ class CsvImportService {
     }
 
     final sample = checked.valid.firstOrNull;
+    final categoryNames = categories.keys.toList()..sort();
     return CsvImportPreview(
       sampleRecord: sample?.record,
       sampleCsvRow: sample == null ? null : Map.of(rows[sample.sourceRow - 1]),
       totalParsableRows: checked.valid.length,
       unparseableRows: checked.invalid.length,
-      uniqueCategories: categories.toList()..sort(),
+      uniqueCategories: categoryNames,
+      categoryPreviews: [for (final name in categoryNames) categories[name]!],
       uniqueTags: tags.toList()..sort(),
       uniqueWallets: wallets.toList()..sort(),
       earliestDate: earliest,

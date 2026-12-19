@@ -1,6 +1,7 @@
 import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:piggybank/components/category_icon_circle.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/models/csv_import_mapping.dart';
 import 'package:piggybank/services/csv_import_service.dart';
@@ -223,6 +224,31 @@ class _CsvImportSummaryScreenState extends State<CsvImportSummaryScreen> {
               value: '${p.uniqueCategories.length}',
               theme: theme,
             ),
+            if (p.categoryPreviews.isNotEmpty)
+              ExpansionTile(
+                title: Text('Default category icons'.i18n),
+                tilePadding: const EdgeInsets.symmetric(horizontal: 8),
+                childrenPadding: const EdgeInsets.only(bottom: 12),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final category in p.categoryPreviews)
+                        Chip(
+                          avatar: CategoryIconCircle(
+                            iconDataFromDefaultIconSet: category.icon,
+                            backgroundColor: category.color,
+                            circleSize: 24,
+                            mainIconSize: 12,
+                          ),
+                          label: Text(category.name!),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             _summaryRow(
               icon: Icons.tag,
               label: 'Unique tags'.i18n,

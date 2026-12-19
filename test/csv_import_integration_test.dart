@@ -164,6 +164,68 @@ void main() {
     expect(await database.applyCsvCategoryStyles(), 0);
   });
 
+  test(
+    'the 25 approved category names display distinct default icons',
+    () async {
+      const names = [
+        '外食與點心',
+        '飲品',
+        '食材與雜貨',
+        '交通',
+        '旅遊',
+        '房租',
+        '水電與通訊',
+        '日常購物',
+        '服飾美容',
+        '數位與電子',
+        '醫療保健',
+        '運動',
+        '休閒社交',
+        '禮品',
+        '捐贈',
+        '教育',
+        '辦公',
+        '投資',
+        '買賣',
+        '退款',
+        '薪水',
+        '獎金',
+        '股息',
+        '其他收入',
+        '其他',
+      ];
+      final source = [
+        '日期,金額,分類',
+        for (final name in names) '2025-01-01,-10,$name',
+      ].join('\n');
+      final parsed = CsvImportService.parseCsv(source);
+      final mapping = CsvImportService.autoMap(parsed.headers);
+      final preview = CsvImportService.buildPreview(parsed.rows, mapping);
+      expect(
+        preview.categoryPreviews.map((category) => category.name),
+        unorderedEquals(names),
+      );
+      final icons = preview.categoryPreviews.map((category) => category.icon);
+      expect(icons, everyElement(isNotNull));
+      expect(icons, isNot(contains(FontAwesomeIcons.question.data)));
+      expect(icons.toSet(), hasLength(names.length));
+      expect(
+        preview.categoryPreviews.map((category) => category.color),
+        everyElement(isNotNull),
+      );
+
+      expect((await importCsvString(source, mapping)).imported, names.length);
+      for (final category in preview.categoryPreviews) {
+        final saved = await ServiceConfig.database.getCategory(
+          category.name!,
+          CategoryType.expense,
+        );
+        expect(saved?.icon, category.icon);
+        expect(saved?.color, category.color);
+      }
+    },
+  );
+
   test('import inserts records with correct values', () async {
     const csv = 'title,amount,date,category\n'
         'Groceries,-45.50,2024-01-15,Food\n'

@@ -8,7 +8,7 @@
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
     "last_updated": "2026-12-17",
-    "total_keys": 702
+    "total_keys": 703
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -7062,6 +7062,16 @@
       "page": "Settings > Import from CSV",
       "component": "Error feedback",
       "meaning": "Works on categories for existing CSV transactions that still use the default placeholder appearance.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Default category icons": {
+      "key": "Default category icons",
+      "context": "Expandable preview of default appearance before committing a CSV import",
+      "file": "lib/settings/csv_import/csv_import_summary_screen.dart",
+      "page": "Settings > Import from CSV > Import Summary",
+      "component": "Expandable category preview",
+      "meaning": "Shows the default colors and icons for the categories represented in the current CSV preview.",
       "notes": null,
       "status": "verified"
     }
