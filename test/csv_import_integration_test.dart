@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:piggybank/models/profile.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/category.dart';
@@ -99,6 +101,67 @@ void main() {
     final categories = await ServiceConfig.database.getAllCategories();
     final matchingCats = categories.where((c) => c?.name == 'UniqueTestCat');
     expect(matchingCats.length, 1);
+  });
+
+  test(
+    'new CSV categories get a matching icon or a colored fallback',
+    () async {
+      final parsed = CsvImportService.parseCsv(
+        '日期,金額,分類\n2025-01-01,-15,交通\n2025-01-02,-10,測試分類'
+        '\n2025-01-03,50,薪資',
+      );
+      final database = ServiceConfig.database;
+      await CsvImportService.importRecords(
+        parsed.rows,
+        CsvImportService.autoMap(parsed.headers),
+        database: database,
+      );
+      final transport = await database.getCategory('交通', CategoryType.expense);
+      final fallback = await database.getCategory('測試分類', CategoryType.expense);
+      final salary = await database.getCategory('薪資', CategoryType.income);
+      expect(transport?.icon, FontAwesomeIcons.car.data);
+      expect(salary?.icon, FontAwesomeIcons.wallet.data);
+      expect(fallback?.icon, FontAwesomeIcons.receipt.data);
+      expect(transport?.color, Colors.blue.shade200);
+      expect(salary?.color, Colors.green.shade200);
+      expect(fallback?.color, Colors.blueGrey.shade200);
+    },
+  );
+
+  test('CSV category repair only styles imported placeholders, once', () async {
+    final database = ServiceConfig.database;
+    for (final category in [
+      Category('交通', categoryType: CategoryType.expense),
+      Category('餐飲', categoryType: CategoryType.expense, color: Colors.red),
+      Category('禮物', categoryType: CategoryType.expense, iconEmoji: '🎁'),
+      Category(
+        '教育',
+        categoryType: CategoryType.expense,
+        iconCodePoint: FontAwesomeIcons.film.data.codePoint,
+      ),
+      Category('手動分類', categoryType: CategoryType.expense),
+    ]) {
+      await database.addCategory(category);
+    }
+    const csv =
+        '日期,金額,分類\n2025-01-01,-15,交通\n2025-01-02,-10,餐飲'
+        '\n2025-01-03,-20,禮物\n2025-01-04,-25,教育\n2025-01-05,-30,交通';
+    final parsed = CsvImportService.parseCsv(csv);
+    await importCsvString(csv, CsvImportService.autoMap(parsed.headers));
+    Future<Category> expense(String name) async =>
+        (await database.getCategory(name, CategoryType.expense))!;
+    final protected = [
+      for (final name in ['餐飲', '禮物', '教育', '手動分類']) await expense(name),
+    ];
+    final recordsBefore = await sql.query('records', orderBy: 'id');
+    expect((await expense('交通')).icon, FontAwesomeIcons.question.data);
+    expect(await database.applyCsvCategoryStyles(), 1);
+    expect((await expense('交通')).icon, FontAwesomeIcons.car.data);
+    for (final category in protected) {
+      expect((await expense(category.name!)).toMap(), category.toMap());
+    }
+    expect(await sql.query('records', orderBy: 'id'), recordsBefore);
+    expect(await database.applyCsvCategoryStyles(), 0);
   });
 
   test('import inserts records with correct values', () async {

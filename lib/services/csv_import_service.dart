@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:csv/csv.dart';
 import 'package:timezone/timezone.dart' as tz;
-import 'package:piggybank/models/category.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/csv_import_mapping.dart';
 import 'package:piggybank/models/record.dart';
+import 'package:piggybank/services/csv-category-style.dart';
 import 'package:piggybank/services/database/database-interface.dart';
 import 'package:piggybank/services/logger.dart';
 import 'package:piggybank/services/profile-service.dart';
@@ -644,11 +644,11 @@ class CsvImportService {
     final sourceType = row[mapping.typeColumn]?.trim().toLowerCase();
     final zeroExpense =
         sourceType == 'expense' || sourceType == '支出' || sourceType == '0';
-    final category = Category(
+    final category = CsvCategoryStyle.create(
       categoryName == null || categoryName.isEmpty
           ? 'Uncategorized'
           : categoryName,
-      categoryType: value < 0 || (value == 0 && zeroExpense)
+      value < 0 || (value == 0 && zeroExpense)
           ? CategoryType.expense
           : CategoryType.income,
     );

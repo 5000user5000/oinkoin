@@ -1,0 +1,106 @@
+import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:piggybank/models/category-type.dart';
+import 'package:piggybank/models/category.dart';
+
+/// Local styling for common CSV category names. Names and types stay intact.
+class CsvCategoryStyle {
+  static final _styles = {
+    for (final (icon, color, aliases) in <(IconData, MaterialColor, String)>[
+      (
+        FontAwesomeIcons.car.data,
+        Colors.blue,
+        '交通|通勤|transport|transportation',
+      ),
+      (FontAwesomeIcons.pills.data, Colors.teal, '健康|保健|health|wellness'),
+      (
+        FontAwesomeIcons.stethoscope.data,
+        Colors.red,
+        '醫療|看診|medical|healthcare',
+      ),
+      (FontAwesomeIcons.breadSlice.data, Colors.amber, '早餐|breakfast'),
+      (FontAwesomeIcons.burger.data, Colors.orange, '午餐|餐飲|餐費|外食|lunch|food'),
+      (FontAwesomeIcons.drumstickBite.data, Colors.deepOrange, '晚餐|dinner'),
+      (FontAwesomeIcons.cookie.data, Colors.brown, '點心|零食|甜點|snacks|dessert'),
+      (FontAwesomeIcons.mugSaucer.data, Colors.cyan, '飲品|飲料|咖啡|drinks|coffee'),
+      (
+        FontAwesomeIcons.basketShopping.data,
+        Colors.lightGreen,
+        '食品購物|食品|食材|groceries',
+      ),
+      (FontAwesomeIcons.masksTheater.data, Colors.purple, '娛樂|entertainment'),
+      (FontAwesomeIcons.house.data, Colors.indigo, '房租|租金|住房|rent|housing'),
+      (FontAwesomeIcons.plug.data, Colors.lightBlue, '水電費|水電|utilities'),
+      (
+        FontAwesomeIcons.piggyBank.data,
+        Colors.indigo,
+        '投資|理財|investment|investments',
+      ),
+      (FontAwesomeIcons.coins.data, Colors.green, '股息|配息|dividend|dividends'),
+      (FontAwesomeIcons.wallet.data, Colors.green, '薪水|薪資|工資|salary|wages'),
+      (FontAwesomeIcons.moneyBillWave.data, Colors.lime, '獎金|紅利|bonus'),
+      (
+        FontAwesomeIcons.handHoldingHand.data,
+        Colors.pink,
+        '捐贈|捐款|donation|charity',
+      ),
+      (
+        FontAwesomeIcons.graduationCap.data,
+        Colors.indigo,
+        '教育|學費|education|tuition',
+      ),
+      (
+        FontAwesomeIcons.desktop.data,
+        Colors.indigo,
+        '數位|3c|電子產品|electronics|digital',
+      ),
+      (FontAwesomeIcons.suitcase.data, Colors.cyan, '旅行|旅遊|travel'),
+      (FontAwesomeIcons.soap.data, Colors.teal, '日用品|生活用品|household supplies'),
+      (FontAwesomeIcons.shirt.data, Colors.purple, '服裝|衣服|clothing'),
+      (FontAwesomeIcons.solidHandshake.data, Colors.pink, '社交|聚餐|social'),
+      (FontAwesomeIcons.gift.data, Colors.pink, '禮品|禮物|gift|gifts'),
+      (FontAwesomeIcons.sprayCanSparkles.data, Colors.purple, '美容|美妝|beauty'),
+      (FontAwesomeIcons.tag.data, Colors.orange, '買賣|resale'),
+      (FontAwesomeIcons.bagShopping.data, Colors.deepOrange, '購物|shopping'),
+      (
+        FontAwesomeIcons.buildingColumns.data,
+        Colors.blueGrey,
+        '辦公|辦公用品|office',
+      ),
+      (Icons.swap_horiz, Colors.teal, '退款|退費|refund|refunds'),
+      (
+        FontAwesomeIcons.dumbbell.data,
+        Colors.deepPurple,
+        '運動|健身|sports|fitness',
+      ),
+      (FontAwesomeIcons.phone.data, Colors.blue, '電話費|通訊費|phone bill'),
+      (
+        FontAwesomeIcons.handHoldingDollar.data,
+        Colors.green,
+        '其他收入|收入|other income|income',
+      ),
+    ])
+      for (final alias in aliases.split('|')) alias: (icon, color),
+  };
+
+  static Category create(String name, CategoryType type) {
+    final (icon, color) =
+        _styles[name.trim().toLowerCase()] ??
+        switch (type) {
+          CategoryType.income => (
+            FontAwesomeIcons.moneyBill.data,
+            Colors.green,
+          ),
+          CategoryType.expense => (
+            FontAwesomeIcons.receipt.data,
+            Colors.blueGrey,
+          ),
+        };
+    return Category(
+      name,
+      categoryType: type,
+      iconCodePoint: icon.codePoint,
+      color: color.shade200,
+    );
+  }
+}

@@ -8,7 +8,7 @@
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
     "last_updated": "2026-12-17",
-    "total_keys": 698
+    "total_keys": 702
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -7022,6 +7022,46 @@
       "page": "Settings > Restore Backup",
       "component": "Restore review and confirmation",
       "meaning": "Labels the notes field when it differs between the local and backed-up transaction.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Style existing CSV categories": {
+      "key": "Style existing CSV categories",
+      "context": "Assign colors and icons to unstyled CSV categories",
+      "file": "lib/settings/csv_import/csv_import_page.dart",
+      "page": "Settings > Import from CSV",
+      "component": "Action",
+      "meaning": "Works on categories for existing CSV transactions that still use the default placeholder appearance.",
+      "notes": null,
+      "status": "verified"
+    },
+    "No imported categories need styling.": {
+      "key": "No imported categories need styling.",
+      "context": "Assign colors and icons to unstyled CSV categories",
+      "file": "lib/settings/csv_import/csv_import_page.dart",
+      "page": "Settings > Import from CSV",
+      "component": "Empty feedback",
+      "meaning": "Works on categories for existing CSV transactions that still use the default placeholder appearance.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Styled %s imported categories.": {
+      "key": "Styled %s imported categories.",
+      "context": "Assign colors and icons to unstyled CSV categories",
+      "file": "lib/settings/csv_import/csv_import_page.dart",
+      "page": "Settings > Import from CSV",
+      "component": "Success feedback with count",
+      "meaning": "Works on categories for existing CSV transactions that still use the default placeholder appearance.",
+      "notes": "Leave %s as a count placeholder.",
+      "status": "verified"
+    },
+    "Could not style imported categories.": {
+      "key": "Could not style imported categories.",
+      "context": "Assign colors and icons to unstyled CSV categories",
+      "file": "lib/settings/csv_import/csv_import_page.dart",
+      "page": "Settings > Import from CSV",
+      "component": "Error feedback",
+      "meaning": "Works on categories for existing CSV transactions that still use the default placeholder appearance.",
       "notes": null,
       "status": "verified"
     }

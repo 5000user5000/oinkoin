@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:piggybank/i18n.dart';
 
 import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:piggybank/helpers/datetime-utility-functions.dart';
@@ -27,6 +28,7 @@ import 'package:uuid/uuid.dart';
 import '../../models/profile.dart';
 import '../../models/record-tag-association.dart';
 import '../../models/wallet.dart';
+import '../csv-category-style.dart';
 import '../logger.dart';
 import '../profile-service.dart';
 import 'exceptions.dart';
@@ -1032,6 +1034,57 @@ class SqliteDatabase implements DatabaseInterface {
     });
     if (committed) _notifyDatabaseChanged();
     return committed;
+  }
+
+  @override
+  Future<int> applyCsvCategoryStyles() async {
+    final changed = await _inTransaction((txn) async {
+      final batches = await txn.query(
+        'csv_import_batches',
+        columns: ['source_records'],
+      );
+      final importedIds = <String>{
+        for (final batch in batches)
+          ...(jsonDecode(
+            batch['source_records'] as String,
+          ) as Map<String, dynamic>).keys,
+      };
+      if (importedIds.isEmpty) return 0;
+
+      // Categories are shared across profiles. Only touch placeholders used by
+      // at least one surviving CSV transaction, even when a category is shared.
+      final records = await txn.rawQuery(
+        '''
+        SELECT r.id, c.name, c.category_type
+        FROM records r
+        JOIN categories c ON c.name = r.category_name
+                         AND c.category_type = r.category_type
+        WHERE c.color IS NULL AND c.icon_emoji IS NULL
+          AND (c.icon IS NULL OR c.icon = ?)
+        ''',
+        [FontAwesomeIcons.question.data.codePoint],
+      );
+      final categories = {
+        for (final record in records)
+          if (importedIds.contains(record['id']))
+            (record['name'] as String, record['category_type'] as int),
+      };
+      for (final (name, type) in categories) {
+        final style = CsvCategoryStyle.create(
+          name,
+          CategoryType.values[type],
+        ).toMap();
+        await txn.update(
+          'categories',
+          {'icon': style['icon'], 'color': style['color']},
+          where: 'name = ? AND category_type = ?',
+          whereArgs: [name, type],
+        );
+      }
+      return categories.length;
+    });
+    if (changed > 0) _notifyDatabaseChanged();
+    return changed;
   }
 
   @override

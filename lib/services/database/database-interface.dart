@@ -56,6 +56,7 @@ abstract class DatabaseInterface {
     required int? profileId,
     required bool allowRepeat,
   });
+  Future<int> applyCsvCategoryStyles();
   Future<int?> updateRecordById(String? recordId, Record? newRecord);
   Future<void> updateRecordWalletInBatch(List<String> ids, int? walletId);
   Future<void> duplicateRecordsInBatch(List<String> ids);

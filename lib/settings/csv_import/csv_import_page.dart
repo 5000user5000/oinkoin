@@ -1,4 +1,5 @@
 import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
+
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/services/csv_import_service.dart';
+import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/settings/csv_import/csv_preview_screen.dart';
 
 /// First screen of the CSV import flow.
@@ -22,6 +24,23 @@ class CsvImportPage extends StatefulWidget {
 
 class _CsvImportPageState extends State<CsvImportPage> {
   bool _isLoading = false;
+  bool _isStylingCategories = false;
+
+  Future<void> _applyCategoryStyles() async {
+    setState(() => _isStylingCategories = true);
+    try {
+      final count = await ServiceConfig.database.applyCsvCategoryStyles();
+      if (!mounted) return;
+      final message = count == 0
+          ? 'No imported categories need styling.'.i18n
+          : 'Styled %s imported categories.'.i18n.fill([count]);
+      _showMessage(message);
+    } catch (_) {
+      if (mounted) _showMessage('Could not style imported categories.'.i18n);
+    } finally {
+      if (mounted) setState(() => _isStylingCategories = false);
+    }
+  }
 
   Future<void> _pickFile() async {
     setState(() => _isLoading = true);
@@ -50,7 +69,7 @@ class _CsvImportPageState extends State<CsvImportPage> {
       }
     } catch (e) {
       setState(() => _isLoading = false);
-      _showError('Could not read file: $e');
+      _showMessage('Could not read file: $e');
     }
   }
 
@@ -61,13 +80,13 @@ class _CsvImportPageState extends State<CsvImportPage> {
       final data = await Clipboard.getData(Clipboard.kTextPlain);
       if (data == null || data.text == null || data.text!.trim().isEmpty) {
         setState(() => _isLoading = false);
-        _showError('Clipboard is empty or does not contain valid CSV'.i18n);
+        _showMessage('Clipboard is empty or does not contain valid CSV'.i18n);
         return;
       }
       _processContent(data.text!);
     } catch (e) {
       setState(() => _isLoading = false);
-      _showError('Could not read clipboard: $e');
+      _showMessage('Could not read clipboard: $e');
     }
   }
 
@@ -79,13 +98,13 @@ class _CsvImportPageState extends State<CsvImportPage> {
 
       if (headers.isEmpty) {
         setState(() => _isLoading = false);
-        _showError('Could not parse CSV'.i18n);
+        _showMessage('Could not parse CSV'.i18n);
         return;
       }
 
       if (rows.isEmpty) {
         setState(() => _isLoading = false);
-        _showError('CSV file has headers but no data rows.');
+        _showMessage('CSV file has headers but no data rows.');
         return;
       }
 
@@ -98,11 +117,11 @@ class _CsvImportPageState extends State<CsvImportPage> {
       );
     } catch (e) {
       setState(() => _isLoading = false);
-      _showError('Could not parse CSV: $e');
+      _showMessage('Could not parse CSV: $e');
     }
   }
 
-  void _showError(String message) {
+  void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
@@ -156,6 +175,14 @@ class _CsvImportPageState extends State<CsvImportPage> {
                     subtitle: 'Use CSV content currently in your clipboard',
                     onTap: _pasteFromClipboard,
                     color: Colors.teal.shade600,
+                  ),
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: _isStylingCategories
+                        ? null
+                        : _applyCategoryStyles,
+                    icon: const Icon(Icons.palette_outlined),
+                    label: Text('Style existing CSV categories'.i18n),
                   ),
                 ],
               ),
