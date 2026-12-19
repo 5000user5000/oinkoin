@@ -12,6 +12,7 @@ import 'package:piggybank/models/recurrent-period.dart';
 import 'package:piggybank/models/recurrent-record-pattern.dart';
 import 'package:piggybank/models/wallet.dart';
 import 'package:piggybank/services/backup-service.dart';
+import 'package:piggybank/services/csv_import_service.dart';
 import 'package:piggybank/services/database/sqlite-database.dart';
 import 'package:piggybank/services/local-backup-format.dart';
 import 'package:piggybank/services/service-config.dart';
@@ -253,6 +254,105 @@ void main() {
       final record = (await sql.query('records')).single;
       expect(record['value'], 88.5);
       expect(record['title'], 'Created after review');
+    },
+  );
+
+  test(
+    'vivo acceptance fixture imports, backs up, and merges with local edits',
+    () async {
+      final previousTimezone = ServiceConfig.localTimezone;
+      ServiceConfig.localTimezone = 'Asia/Taipei';
+      addTearDown(() => ServiceConfig.localTimezone = previousTimezone);
+      final directory = await Directory.systemTemp.createTemp('astra_vivo_');
+      addTearDown(() => directory.delete(recursive: true));
+      final pointDirectory = Directory('${directory.path}/points');
+      final source = File('test/fixtures/vivo-acceptance.csv');
+      final parsed = CsvImportService.parseCsv(await source.readAsString());
+      final mapping = CsvImportService.autoMap(parsed.headers);
+      final preview = CsvImportService.buildPreview(parsed.rows, mapping);
+      expect(preview.totalParsableRows, 5);
+      expect(preview.invalidRows, [
+        (row: 6, invalidAmount: false, invalidDate: true),
+      ]);
+      expect(preview.income, '1000');
+      expect(preview.expenses, '300');
+      expect(preview.net, '700');
+      expect(preview.zeroAmountRows, 1);
+
+      final profile = (await sql.query('profiles')).single['id'] as int;
+      final database = SqliteDatabase.instance;
+      Future<double?> balance() async => (await database.getWalletsBalanceAsOf(
+        DateTime.utc(2025, 1, 31),
+        profileId: profile,
+      )).single.balance;
+      Future<CsvImportResult> importFixture() => CsvImportService.importRecords(
+        parsed.rows,
+        mapping,
+        database: database,
+        targetProfileId: profile,
+      );
+      final imported = await importFixture();
+      expect(imported.imported, 5);
+      expect(imported.skippedErrors, 1);
+      expect((await importFixture()).wasAlreadyImported, isTrue);
+      expect(await balance(), 700);
+
+      final initial = (await database.getAllRecords()).whereType<Record>();
+      final meals = initial.where((record) => record.title == '測試餐費');
+      expect(meals.map((record) => record.id).toSet(), hasLength(2));
+      expect(
+        initial
+            .singleWhere((record) => record.title == '測試零元')
+            .category
+            ?.categoryType
+            ?.name,
+        'expense',
+      );
+      final fare = initial.singleWhere((record) => record.title == '測試車資');
+      expect(fare.utcDateTime, DateTime.utc(2025, 1, 12, 16));
+      final file = await BackupService.createJsonBackupFile(
+        directoryPath: directory.path,
+      );
+      final backup = await BackupService.prepareLocalBackup(file);
+      expect(backup.hasChecksum, isTrue);
+      expect(backup.data.records, hasLength(5));
+
+      await database.updateRecordById(fare.id, fare..value = -80);
+      await database.deleteRecordById(meals.first.id);
+      final review = await BackupService.reviewPreparedBackup(backup);
+      expect(review.newRecords, 1);
+      expect(review.identicalRecords, 3);
+      expect(review.conflicts.single.local.value, -80);
+      expect(review.conflicts.single.incoming.value, -50);
+      expect(
+        await BackupService.restorePreparedBackupWithResult(
+          backup,
+          confirmedReview: review,
+          restorePointDirectory: () async => pointDirectory,
+        ),
+        BackupRestoreResult.restored,
+      );
+      final restored = (await database.getAllRecords()).whereType<Record>();
+      expect(restored, hasLength(5));
+      expect(restored.fold<num>(0, (sum, record) => sum + record.value!), 670);
+      expect(await balance(), 670);
+      expect((await database.getRecordById(fare.id!))?.value, -80);
+
+      final points = await BackupService.listRestorePoints(
+        directory: pointDirectory,
+      );
+      final recovery = await BackupService.prepareLocalBackup(
+        points.single.file,
+      );
+      expect(recovery.hasChecksum, isTrue);
+      expect(recovery.data.records, hasLength(4));
+      expect(
+        recovery.data.records.whereType<Record>().fold<num>(
+          0,
+          (sum, record) => sum + record.value!,
+        ),
+        795,
+      );
     },
   );
 
