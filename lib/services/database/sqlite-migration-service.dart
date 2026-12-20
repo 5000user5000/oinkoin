@@ -1,9 +1,10 @@
+import 'dart:convert';
+
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../models/category-type.dart';
-import '../../models/category.dart';
 import '../logger.dart';
 import 'record-id-conversion-service.dart';
 
@@ -261,28 +262,6 @@ class SqliteMigrationService {
     final batch = executor.batch();
     _createAllTriggers(batch);
     await batch.commit(noResult: true);
-  }
-
-  // Default Data
-  static List<Category> getDefaultCategories() {
-    List<Category> defaultCategories = <Category>[];
-    defaultCategories.add(new Category("House".i18n,
-        color: Category.colors[0],
-        iconCodePoint: FontAwesomeIcons.house.codePoint,
-        categoryType: CategoryType.expense));
-    defaultCategories.add(new Category("Transport".i18n,
-        color: Category.colors[1],
-        iconCodePoint: FontAwesomeIcons.bus.codePoint,
-        categoryType: CategoryType.expense));
-    defaultCategories.add(new Category("Food".i18n,
-        color: Category.colors[2],
-        iconCodePoint: FontAwesomeIcons.burger.codePoint,
-        categoryType: CategoryType.expense));
-    defaultCategories.add(new Category("Salary".i18n,
-        color: Category.colors[3],
-        iconCodePoint: FontAwesomeIcons.wallet.codePoint,
-        categoryType: CategoryType.income));
-    return defaultCategories;
   }
 
   static Future<void> safeAlterTable(
@@ -707,6 +686,49 @@ class SqliteMigrationService {
     await batch.commit(noResult: true);
   }
 
+  /// The original installer inserted these four rows first, in this order.
+  /// Row IDs are only an extra guard: if a restore renumbered them, leave them.
+  /// sqflite runs the whole upgrade in a transaction. Never use deleteCategory
+  /// here: that operation also deletes matching entries and schedules.
+  static Future<void> _migrateTo39(Database db) async {
+    final budgetNames = <String>{};
+    for (final row in await db.query('budgets', columns: ['category_names'])) {
+      final raw = row['category_names'];
+      if (raw is! String) return;
+      try {
+        final names = jsonDecode(raw);
+        if (names is! List || names.any((name) => name is! String)) return;
+        budgetNames.addAll(names.cast<String>());
+      } on FormatException {
+        // Unknown references: keep every category.
+        return;
+      }
+    }
+
+    // Keep the v38 serialized colors independent of future palette changes.
+    final originals = [
+      ('House', '房屋支出', FontAwesomeIcons.house, '255:129:199:132', CategoryType.expense),
+      ('Transport', '交通工具支出', FontAwesomeIcons.bus, '255:229:115:115', CategoryType.expense),
+      ('Food', '食品支出', FontAwesomeIcons.burger, '255:100:181:246', CategoryType.expense),
+      ('Salary', '薪資', FontAwesomeIcons.wallet, '255:255:183:77', CategoryType.income),
+    ];
+    for (final (index, original) in originals.indexed) {
+      final (key, taiwanName, icon, color, type) = original;
+      final names = {key, taiwanName, key.i18n}.difference(budgetNames);
+      if (names.isEmpty) continue;
+      await db.delete('categories', where: '''
+        rowid = ? AND category_type = ? AND icon = ? AND color = ?
+        AND name IN (${List.filled(names.length, '?').join(',')})
+        AND icon_emoji IS NULL AND is_archived = 0 AND sort_order = 0
+        AND last_used IS NULL AND COALESCE(record_count, 0) = 0
+        AND NOT EXISTS (SELECT 1 FROM records
+          WHERE category_name = categories.name)
+        AND NOT EXISTS (SELECT 1 FROM recurrent_record_patterns
+          WHERE category_name = categories.name)
+      ''', whereArgs: [index + 1, type.index, icon.codePoint, color, ...names]);
+    }
+  }
+
   static Map<int, Function(Database)?> migrationFunctions = {
     6: SqliteMigrationService._migrateTo6,
     7: SqliteMigrationService._migrateTo7,
@@ -739,13 +761,18 @@ class SqliteMigrationService {
     35: SqliteMigrationService._migrateTo35,
     36: SqliteMigrationService._migrateTo36,
     38: SqliteMigrationService._migrateTo38,
+    39: SqliteMigrationService._migrateTo39,
   };
 
   // Public Methods
   static Future<void> onUpgrade(
-      Database db, int oldVersion, int newVersion) async {
+      Database db, int oldVersion, int newVersion, {bool hasVerifiedSnapshot = false}) async {
     _logger.info('Upgrading database from version $oldVersion to $newVersion');
     for (int i = oldVersion + 1; i <= newVersion; i++) {
+      if (i == 39 && !hasVerifiedSnapshot) {
+        _logger.warning('Skipping optional category cleanup without a verified snapshot');
+        continue;
+      }
       if (migrationFunctions.containsKey(i)) {
         var migrationFunction = migrationFunctions[i];
         if (migrationFunction != null) {
@@ -773,13 +800,6 @@ class SqliteMigrationService {
 
     // Create Triggers
     _createAllTriggers(batch);
-
-    // Insert Default Categories
-    List<Category> defaultCategories = getDefaultCategories();
-    _logger.debug('Inserting ${defaultCategories.length} default categories');
-    for (var defaultCategory in defaultCategories) {
-      batch.insert("categories", defaultCategory.toMap());
-    }
 
     await batch.commit();
 

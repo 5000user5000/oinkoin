@@ -57,7 +57,7 @@ class SqliteDatabase implements DatabaseInterface {
   final Transaction? _restoreTransaction;
   bool _restoreChanged = false;
   static final SqliteDatabase instance = SqliteDatabase._privateConstructor();
-  static int get version => 38;
+  static int get version => 39;
   static Database? _db;
 
   static const String databaseFileName = 'movements.db';
@@ -255,7 +255,9 @@ class SqliteDatabase implements DatabaseInterface {
         options: OpenDatabaseOptions(
           version: version,
           onCreate: SqliteMigrationService.onCreate,
-          onUpgrade: SqliteMigrationService.onUpgrade,
+          onUpgrade: (db, oldVersion, newVersion) =>
+              SqliteMigrationService.onUpgrade(db, oldVersion, newVersion,
+                  hasVerifiedSnapshot: preMigrationSnapshot != null),
         ),
       );
       _logger.info('Database initialized successfully (version: $version)');
