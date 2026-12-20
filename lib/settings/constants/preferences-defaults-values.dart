@@ -80,7 +80,7 @@ class PreferencesDefaultValues {
     PreferencesKeys.showCurrencySymbol:
         true, // Default to show currency symbols
     PreferencesKeys.colorizeAmounts: false, // Default to disabled
-    PreferencesKeys.showHomepageImage: true, // Default to enabled
+    PreferencesKeys.showHomepageImage: false,
     PreferencesKeys.enableNavigationBarHaptics: true,
     PreferencesKeys.enableFloatingBottomBar: true,
     // 0 = automatic (labels follow the scroll direction)

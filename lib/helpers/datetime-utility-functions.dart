@@ -73,6 +73,7 @@ String getMonthStr(DateTime dateTime) {
 }
 
 String getYearStr(DateTime dateTime) {
+  if (I18n.locale.languageCode == 'zh') return DateFormat.y('zh').format(dateTime);
   return "${"Year".i18n} ${dateTime.year}";
 }
 
@@ -290,7 +291,7 @@ List<DateTime> calculateMonthCycle(DateTime referenceDate, int startDay) {
   int month = referenceDate.month;
 
   // Determine if the cycle started in the previous calendar month
-  if (referenceDate.day < startDay) {
+  if (referenceDate.day < startDay.clamp(1, lastDayOf(year, month))) {
     month -= 1;
   }
 

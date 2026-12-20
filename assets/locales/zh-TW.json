@@ -705,5 +705,10 @@
   "selected": "已選擇",
   "space": "空格",
   "transfer_tab": "轉帳",
-  "underscore": "下劃線"
+  "underscore": "下劃線",
+  "This month": "本月",
+  "Last month": "上月",
+  "This year": "今年",
+  "Select year": "選擇年度",
+  "Net balance": "結餘"
 }

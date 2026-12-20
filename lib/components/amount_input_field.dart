@@ -123,7 +123,7 @@ class _AmountInputFieldState extends State<AmountInputField> {
       inputFormatters: buildAmountInputFormatters(
         decimalSep: getDecimalSeparator(),
         groupSep: getGroupingSeparator(),
-        autoDec: getAmountInputAutoDecimalShift(),
+        autoDec: _resolvedDecimalDigits > 0 && getAmountInputAutoDecimalShift(),
         decDigits: decDigits,
         unlimitedDecimals: widget.unlimitedDecimals,
       ),
@@ -337,7 +337,7 @@ class _InAppKeyboardFieldState extends State<_InAppKeyboardField> {
         inputFormatters: buildAmountInputFormatters(
           decimalSep: getDecimalSeparator(),
           groupSep: getGroupingSeparator(),
-          autoDec: getAmountInputAutoDecimalShift(),
+          autoDec: _resolvedDecimalDigits > 0 && getAmountInputAutoDecimalShift(),
           decDigits: decDigits,
           unlimitedDecimals: widget.unlimitedDecimals,
         ),

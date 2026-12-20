@@ -79,6 +79,9 @@ class TabRecordsController {
   String header = "";
   String _activeProfileName = '';
   int backgroundImageIndex = DateTime.now().month;
+  HomepageTimeInterval? _selectedPeriod;
+  HomepageTimeInterval get activePeriod => _selectedPeriod ?? getHomepageTimeIntervalEnumSetting();
+  String? overviewLabel;
   DateTime? customIntervalFrom;
   DateTime? customIntervalTo;
   bool isSearchingEnabled = false;
@@ -111,6 +114,8 @@ class TabRecordsController {
     final to = DateTime.fromMillisecondsSinceEpoch(toMs);
     customIntervalFrom = from;
     customIntervalTo = to;
+    final kind = prefs.getString(PreferencesKeys.lastTimePeriodKind);
+    _selectedPeriod = HomepageTimeInterval.values.where((e) => e.name == kind).firstOrNull;
     final savedHeader = prefs.getString(PreferencesKeys.lastTimePeriodHeader);
     header = (savedHeader != null && savedHeader.isNotEmpty)
         ? savedHeader
@@ -126,10 +131,12 @@ class TabRecordsController {
       await prefs.setInt(
           PreferencesKeys.lastTimePeriodTo, customIntervalTo!.millisecondsSinceEpoch);
       await prefs.setString(PreferencesKeys.lastTimePeriodHeader, header);
+      await prefs.setString(PreferencesKeys.lastTimePeriodKind, activePeriod.name);
     } else {
       await prefs.remove(PreferencesKeys.lastTimePeriodFrom);
       await prefs.remove(PreferencesKeys.lastTimePeriodTo);
       await prefs.remove(PreferencesKeys.lastTimePeriodHeader);
+      await prefs.remove(PreferencesKeys.lastTimePeriodKind);
     }
   }
 
@@ -447,6 +454,7 @@ class TabRecordsController {
     OverviewTimeInterval overviewTimeIntervalEnum =
         getHomepageOverviewWidgetTimeIntervalEnumSetting();
     if (overviewTimeIntervalEnum == OverviewTimeInterval.DisplayedRecords) {
+      overviewLabel = null;
       // When set to DisplayedRecords, use the filtered records
       _overviewBaseRecords = null;
       overviewRecords = null;
@@ -458,6 +466,7 @@ class TabRecordsController {
           _database, recordTimeIntervalEnum);
       var overviewFrom = overviewInterval[0];
       var overviewTo = overviewInterval[1];
+      overviewLabel = getDateRangeStr(overviewFrom, overviewTo);
       var overviewDbRecords = await getRecordsByInterval(
           _database, overviewFrom, overviewTo,
           profileId: activeProfileId);
@@ -987,7 +996,8 @@ class TabRecordsController {
 
   // Date manipulation methods
   Future<void> updateCustomInterval(
-      DateTime from, DateTime to, String newHeader) async {
+      DateTime from, DateTime to, String newHeader, {HomepageTimeInterval? period}) async {
+    _selectedPeriod = period;
     customIntervalFrom = from;
     customIntervalTo = to;
     header = newHeader;
@@ -997,6 +1007,7 @@ class TabRecordsController {
   /// TODO Resets the homepage navigation to the default "Current" view.
   /// Call this whenever preferences (like Start Day or Interval) are changed.
   Future<void> resetHomepageInterval() async {
+    _selectedPeriod = null;
     customIntervalFrom = null;
     customIntervalTo = null;
     await _saveTimePeriod();
@@ -1013,15 +1024,17 @@ class TabRecordsController {
   /// 3. Updates the global [customIntervalFrom], [customIntervalTo], and [header].
   /// 4. Triggers a database fetch for the new date range.
   Future<void> shiftInterval(int shift) async {
+    if (!isNavigable) return;
     final int startDay = getHomepageRecordsMonthStartDay();
-    final HomepageTimeInterval hti = getHomepageTimeIntervalEnumSetting();
+    final hti = activePeriod;
 
     DateTime baseDate = customIntervalFrom ?? DateTime.now();
 
     DateTime targetRef;
     if (hti == HomepageTimeInterval.CurrentMonth) {
       // We add the shift to the month.
-      targetRef = DateTime(baseDate.year, baseDate.month + shift, startDay);
+      final anchor = customIntervalFrom ?? calculateMonthCycle(baseDate, startDay).first;
+      targetRef = DateTime(anchor.year, anchor.month + shift + 1, 0);
     } else if (hti == HomepageTimeInterval.CurrentYear) {
       targetRef = DateTime(baseDate.year + shift, 1, 1);
     } else {
@@ -1070,7 +1083,7 @@ class TabRecordsController {
 
   /// Shifting is disabled only for the [HomepageTimeInterval.All] view.
   bool get isNavigable =>
-      getHomepageTimeIntervalEnumSetting() != HomepageTimeInterval.All;
+      activePeriod != HomepageTimeInterval.All;
 
   TextEditingController get searchController => _searchController;
 

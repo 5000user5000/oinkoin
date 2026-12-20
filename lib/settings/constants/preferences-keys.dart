@@ -69,6 +69,7 @@ class PreferencesKeys {
   static const rememberLastTimePeriod = 'rememberLastTimePeriod';
   static const lastTimePeriodFrom = 'lastTimePeriodFrom';
   static const lastTimePeriodTo = 'lastTimePeriodTo';
+  static const lastTimePeriodKind = 'lastTimePeriodKind';
   static const lastTimePeriodHeader = 'lastTimePeriodHeader';
 
   // Lock

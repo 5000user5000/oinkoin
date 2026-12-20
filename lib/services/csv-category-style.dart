@@ -96,6 +96,52 @@ class CsvCategoryStyle {
       for (final alias in aliases.split('|')) alias: (icon, color),
   };
 
+  static final _stickers = <IconData, String>{
+    FontAwesomeIcons.burger.data: 'bento',
+    FontAwesomeIcons.mugSaucer.data: 'tea',
+    FontAwesomeIcons.basketShopping.data: 'groceries',
+    FontAwesomeIcons.car.data: 'car',
+    FontAwesomeIcons.suitcase.data: 'travel',
+    FontAwesomeIcons.house.data: 'rent',
+    FontAwesomeIcons.plug.data: 'utilities',
+    FontAwesomeIcons.bagShopping.data: 'shopping',
+    FontAwesomeIcons.shirt.data: 'beauty',
+    FontAwesomeIcons.desktop.data: 'digital',
+    FontAwesomeIcons.stethoscope.data: 'medical',
+    FontAwesomeIcons.dumbbell.data: 'sports',
+    FontAwesomeIcons.masksTheater.data: 'leisure',
+    FontAwesomeIcons.gift.data: 'gift',
+    FontAwesomeIcons.handHoldingHand.data: 'donation',
+    FontAwesomeIcons.graduationCap.data: 'education',
+    FontAwesomeIcons.buildingColumns.data: 'office',
+    FontAwesomeIcons.piggyBank.data: 'invest',
+    FontAwesomeIcons.tag.data: 'resale',
+    Icons.swap_horiz: 'refund',
+    FontAwesomeIcons.wallet.data: 'salary',
+    FontAwesomeIcons.moneyBillWave.data: 'bonus',
+    FontAwesomeIcons.coins.data: 'dividend',
+    FontAwesomeIcons.handHoldingDollar.data: 'income',
+    FontAwesomeIcons.receipt.data: 'misc',
+  };
+
+  /// Match the saved CSV default, including its original color. Never rewrite
+  /// category data or override a manually selected icon, emoji or tint.
+  static String? stickerFor(
+    String? name,
+    IconData? icon,
+    Color? color,
+    String? emoji,
+  ) {
+    if (name == null || emoji != null) return null;
+    final style = _styles[name.trim().toLowerCase()];
+    if (style == null ||
+        icon?.codePoint != style.$1.codePoint ||
+        color?.toARGB32() != style.$2.shade200.toARGB32())
+      return null;
+    final asset = _stickers[style.$1];
+    return asset == null ? null : 'assets/images/journal_$asset.png';
+  }
+
   static Category create(String name, CategoryType type) {
     final (icon, color) =
         _styles[name.trim().toLowerCase()] ??

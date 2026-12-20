@@ -166,7 +166,7 @@ class _InAppKeyboardState extends State<InAppKeyboard> {
     _formatters = buildAmountInputFormatters(
       decimalSep: getDecimalSeparator(),
       groupSep: getGroupingSeparator(),
-      autoDec: getAmountInputAutoDecimalShift(),
+      autoDec: _resolvedDecimalDigits > 0 && getAmountInputAutoDecimalShift(),
       decDigits: _resolvedDecimalDigits,
       unlimitedDecimals: widget.unlimitedDecimals,
     );
@@ -201,7 +201,7 @@ class _InAppKeyboardState extends State<InAppKeyboard> {
     if (event.logicalKey == LogicalKeyboardKey.period ||
         event.logicalKey == LogicalKeyboardKey.numpadDecimal ||
         event.logicalKey == LogicalKeyboardKey.comma) {
-      _pressKey(getDecimalSeparator());
+      if (widget.unlimitedDecimals || _resolvedDecimalDigits > 0) _pressKey(getDecimalSeparator());
       return KeyEventResult.handled;
     }
     if (event.logicalKey == LogicalKeyboardKey.backspace) {
@@ -449,7 +449,9 @@ class _InAppKeyboardState extends State<InAppKeyboard> {
                               btn(onClick: () => _pressKey('3'), text: '3'),
                               btn(onClick: () => _pressKey('6'), text: '6'),
                               btn(onClick: () => _pressKey('9'), text: '9'),
-                              btn(
+                              if (!widget.unlimitedDecimals && _resolvedDecimalDigits == 0)
+                                SizedBox(height: 65 * scale)
+                              else btn(
                                 onClick: () => _pressKey(getDecimalSeparator()),
                                 text: getDecimalSeparator(),
                                 disabled: _currentNumberHasDecimal(),

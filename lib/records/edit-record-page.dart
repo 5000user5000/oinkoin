@@ -286,6 +286,9 @@ class EditRecordPageState extends State<EditRecordPage> {
     _amountExpressionResolver = AmountExpressionResolver(
       _textEditingController,
       onSolved: changeRecordValue,
+      decimalDigits: () => resolveDecimalDigits(
+          _savedPrecision(_originalValue ?? passedRecurrentRecordPattern?.value, _selectedWallet),
+          currencyCode: _walletCurrency(_selectedWallet)),
     );
 
     categorySign =
@@ -460,6 +463,7 @@ class EditRecordPageState extends State<EditRecordPage> {
             children: [
               category != null
                   ? CategoryIconCircle(
+                      categoryName: category.name,
                       iconEmoji: category.iconEmoji,
                       iconDataFromDefaultIconSet: category.icon,
                       backgroundColor: category.color)
@@ -1115,6 +1119,7 @@ class EditRecordPageState extends State<EditRecordPage> {
                     allowNegative: false,
                     autofocus: shouldAutofocus,
                     onChanged: changeRecordValue,
+                    decimalDigits: _savedPrecision(_originalValue ?? passedRecurrentRecordPattern?.value, _selectedWallet),
                     currencyCode: _walletCurrency(_selectedWallet),
                     // Transfers must move a non-zero amount; expense/income
                     // records may legitimately be 0 (e.g. a reminder entry),
@@ -1145,6 +1150,13 @@ class EditRecordPageState extends State<EditRecordPage> {
     if (mounted) {
       setState(() => _suggestReceivedAmount());
     }
+  }
+
+  // A pre-existing fractional amount must remain editable at its saved precision.
+  int? _savedPrecision(double? value, Wallet? wallet) {
+    if (value == null || value % 1 == 0 ||
+        resolveDecimalDigits(null, currencyCode: _walletCurrency(wallet)) != 0) return null;
+    return value.toString().split('.').last.length;
   }
 
   String? _walletCurrency(Wallet? wallet) {
@@ -1247,6 +1259,7 @@ class EditRecordPageState extends State<EditRecordPage> {
               controller: _receivedAmountController,
               labelText: "Amount received".i18n,
               suffixText: _walletCurrency(_selectedDestinationWallet),
+              decimalDigits: _savedPrecision(_originalTransferValue, _selectedDestinationWallet),
               currencyCode: _walletCurrency(_selectedDestinationWallet),
               enabled: !readOnly,
               validator: _validatePositiveTransferAmount,

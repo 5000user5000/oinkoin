@@ -54,6 +54,7 @@ String? tryParseMathExpr(String text) {
 void solveMathExpressionAndUpdateController(
   TextEditingController controller, {
   void Function(String)? onSolved,
+  int? decimalDigits,
 }) {
   final text = controller.text.toLowerCase();
   final mathExpr = tryParseMathExpr(text);
@@ -61,7 +62,7 @@ void solveMathExpressionAndUpdateController(
   try {
     final result = mathExpr.interpret();
     final formatted =
-        getCurrencyValueString(result.toDouble(), turnOffGrouping: false);
+        getCurrencyValueString(result.toDouble(), decimalDigits: decimalDigits);
     controller.value = controller.value.copyWith(
       text: formatted,
       selection:
@@ -83,6 +84,7 @@ class AmountExpressionResolver {
   AmountExpressionResolver(
     this.controller, {
     this.onSolved,
+    this.decimalDigits,
     this.delay = const Duration(seconds: 2),
   }) {
     controller.addListener(_schedule);
@@ -90,6 +92,7 @@ class AmountExpressionResolver {
 
   final TextEditingController controller;
   final void Function(String)? onSolved;
+  final int Function()? decimalDigits;
   final Duration delay;
 
   Timer? _timer;
@@ -109,7 +112,7 @@ class AmountExpressionResolver {
     _timer?.cancel();
     _resolving = true;
     try {
-      solveMathExpressionAndUpdateController(controller, onSolved: onSolved);
+      solveMathExpressionAndUpdateController(controller, onSolved: onSolved, decimalDigits: decimalDigits?.call());
     } finally {
       _resolving = false;
     }

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:local_auth/local_auth.dart';
-import 'package:piggybank/comms/announcement-dialog.dart';
 import 'package:piggybank/components/animated-navigation-icon.dart';
 import 'package:piggybank/components/classic-navigation-bar.dart';
 import 'package:piggybank/components/floating-bar/floating-bottom-navigation-bar.dart';
@@ -112,9 +111,6 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   final LocalAuthentication auth = LocalAuthentication();
   Future<bool>? authFuture = null;
 
-  /// Ensures the startup announcement dialog is checked only once per app run,
-  /// after authentication has succeeded and the main UI is on screen.
-  bool _announcementDialogChecked = false;
 
   final GlobalKey<TabRecordsState> _tabRecordsKey = GlobalKey();
   final GlobalKey<TabCategoriesState> _tabCategoriesKey = GlobalKey();
@@ -264,20 +260,9 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  /// Shows the pending startup announcement dialog (if any) once the main UI
-  /// has been laid out. Runs a single time per app launch and only after the
-  /// user has passed authentication.
-  void _scheduleAnnouncementDialog() {
-    if (_announcementDialogChecked) return;
-    _announcementDialogChecked = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) maybeShowAnnouncementDialog(context);
-    });
-  }
-
   /// Handles home screen widget quick-add taps (add expense/income). The
   /// action arrives either pushed while running or stashed for cold starts;
-  /// both run only after authentication, like the announcement dialog.
+  /// both run only after authentication.
   void _handleWidgetQuickAction() {
     _widgetActionChannel.setMethodCallHandler((call) async {
       if (call.method == 'openAddFlow') {
@@ -447,7 +432,6 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
           );
         } else {
           // Authentication successful, build the main UI
-          _scheduleAnnouncementDialog();
           _handleWidgetQuickAction();
           return _buildMainUI(context);
         }

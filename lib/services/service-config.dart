@@ -104,11 +104,11 @@ class ServiceConfig {
   /// "Show homepage image" preference changes, so the monthly banner entry
   /// can be enabled/disabled without rebuilding the whole page.
   static final ValueNotifier<bool> showHomepageImageNotifier = ValueNotifier(
-    true,
+    false,
   );
 
   static bool get showHomepageImage =>
-      sharedPreferences?.getBool(PreferencesKeys.showHomepageImage) ?? true;
+      sharedPreferences?.getBool(PreferencesKeys.showHomepageImage) ?? false;
 
   static final ValueNotifier<bool> navigationBarHapticsEnabledNotifier =
       ValueNotifier(true);

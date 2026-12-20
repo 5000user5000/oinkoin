@@ -1,7 +1,6 @@
 import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'dart:core';
 
-import 'package:app_review_dialog/app_review_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/services/home-widget-service.dart';
@@ -10,11 +9,7 @@ import 'package:piggybank/services/logger.dart';
 import '../models/wallet.dart';
 import '../profiles/profiles-page.dart';
 import '../services/profile-service.dart';
-import '../helpers/review-prompt-service.dart';
 import '../services/service-config.dart';
-import '../settings/constants/preferences-keys.dart';
-import '../settings/preferences-utils.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'components/days-summary-box-card.dart';
 import 'components/records-day-list.dart';
 import 'components/tab_records_app_bar.dart';
@@ -249,6 +244,7 @@ class TabRecordsState extends State<TabRecords> {
         }
       },
       child: Scaffold(
+        backgroundColor: Theme.of(context).brightness == Brightness.light ? const Color(0xFFFFFCF7) : null,
         body: _buildBody(),
         appBar: _buildAppBar(),
         floatingActionButton: _buildFloatingActionButton(),
@@ -306,35 +302,7 @@ class TabRecordsState extends State<TabRecords> {
 
   Future<void> _onRecordListBack() async {
     await _controller.updateRecurrentRecordsAndFetchRecords();
-    await _maybeShowReviewDialog();
     HomeWidgetService.refreshAll();
-  }
-
-  Future<void> _maybeShowReviewDialog() async {
-    if (!mounted) return;
-
-    final prefs = await SharedPreferences.getInstance();
-    final prompt = ReviewPromptService(prefs);
-
-    final recordCount = await ServiceConfig.database.getCountRecords();
-    if (!prompt.shouldShow(recordCount)) return;
-
-    final pkg = ServiceConfig.packageName ?? '';
-    final result = await AppReviewDialog.show(
-      context,
-      supportEmail: 'support@oinkoin.com',
-      storePackageName:
-          pkg.contains('alpha') ? 'com.github.emavgl.piggybank' : pkg,
-      supportWebsitePage: 'https://oinkoin.com/support',
-    );
-
-    if (result.action == AppReviewDialogAction.dismissed) {
-      // Backed out via back button/gesture or tapped outside: ask again later.
-      await prompt.markDismissed(recordCount);
-    } else {
-      // Explicit "Cancel", or engaged (rated and proceeded): never ask again.
-      await prompt.markPermanentlyShown();
-    }
   }
 
   List<Widget> _buildSlivers() {
@@ -362,9 +330,7 @@ class TabRecordsState extends State<TabRecords> {
     return TabRecordsAppBar(
       controller: _controller,
       isAppBarExpanded: _isAppBarExpanded,
-      simplifyAppBar: !(PreferencesUtils.getOrDefault<bool>(
-          ServiceConfig.sharedPreferences!, PreferencesKeys.showHomepageImage) ??
-          true),
+      simplifyAppBar: !ServiceConfig.showHomepageImage,
       profileName: _controller.activeProfileName,
       onProfileTapped: () => _navigateToProfilesPage(),
       onDatePickerPressed: () => _showDatePicker(),
@@ -431,12 +397,13 @@ class TabRecordsState extends State<TabRecords> {
     // Balance stats are always shown.
     final showWalletBar =
         ServiceConfig.walletsEnabled && ServiceConfig.showWalletBarOnHomepage;
-    return SliverToBoxAdapter(
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 5),
-        height: showWalletBar ? 130 : 75,
+    return SliverPersistentHeader(
+      pinned: !_controller.isSearchingEnabled && MediaQuery.sizeOf(context).height >= 540,
+      delegate: SummaryHeader(
+        showWallet: showWalletBar,
         child: DaysSummaryBox(
           _controller.overviewRecords ?? _controller.filteredRecords,
+          periodLabel: _controller.overviewLabel,
           walletLabel: _controller.walletRowLabel,
           walletBalanceString: _controller.selectedWalletsBalanceString,
           walletBalance: _controller.selectedWalletsBalance,
@@ -469,6 +436,9 @@ class TabRecordsState extends State<TabRecords> {
     // tags would collide on any root-navigator push (duplicate-hero crash).
     return FloatingActionButton(
       heroTag: null,
+      shape: const CircleBorder(),
+      backgroundColor: const Color(0xFF56B9E9),
+      foregroundColor: const Color(0xFF18384D),
       onPressed: () => _controller.navigateToAddNewRecord(context),
       tooltip: 'Add a new record'.i18n,
       child: Semantics(
@@ -479,11 +449,15 @@ class TabRecordsState extends State<TabRecords> {
   }
 
   Future<void> _showDatePicker() async {
-    await showDialog(
+    await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
       builder: (context) => TabRecordsDatePicker(
         controller: _controller,
-        onDateSelected: () => setState(() {}),
+        onDateSelected: () { if (mounted) setState(() {}); },
       ),
     );
   }

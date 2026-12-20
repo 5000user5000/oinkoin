@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:piggybank/helpers/alert-dialog-builder.dart';
-import 'package:piggybank/comms/announcements-page.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/premium/splash-screen.dart';
 import 'package:piggybank/premium/util-widgets.dart';
@@ -24,7 +23,6 @@ import 'package:url_launcher/url_launcher.dart';
 // import 'contributors-page.dart';
 import 'csv_import/csv_import_page.dart';
 import 'currencies-page.dart';
-import 'feedback-page.dart';
 
 // look here for how to store settings
 //https://flutter.dev/docs/cookbook/persistence/key-value
@@ -121,20 +119,6 @@ class TabSettings extends StatelessWidget {
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => BackupPage()),
-    );
-  }
-
-  goToFeedbackPage(BuildContext context) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => FeedbackPage()),
-    );
-  }
-
-  goToAnnouncementsPage(BuildContext context) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => AnnouncementsPage()),
     );
   }
 
@@ -391,31 +375,6 @@ class TabSettings extends StatelessWidget {
           //     );
           //   },
           // ),
-          SettingsItem(
-            icon: Icon(
-              Icons.campaign,
-              color: Colors.white,
-            ),
-            iconBackgroundColor: Colors.orange.shade700,
-            title: 'Announcements'.i18n,
-            subtitle: "Recent news and communications".i18n,
-            onPressed: () async => await goToAnnouncementsPage(context),
-          ),
-          SettingsItem(
-            icon: Icon(
-              Icons.support_agent,
-              color: Colors.white,
-            ),
-            iconBackgroundColor: Colors.blue.shade700,
-            title: 'Support'.i18n,
-            subtitle: "Get help, give feedback, or contribute".i18n,
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => FeedbackPage()),
-              );
-            },
-          ),
           SettingsItem(
             icon: Icon(
               Icons.receipt_long,

@@ -87,6 +87,8 @@ class CategoriesGridState extends State<CategoriesGrid> {
             child: Column(
               children: [
                 CategoryIconCircle(
+                  categoryName: category.name,
+                  circleSize: 48,
                   iconEmoji: category.iconEmoji,
                   iconDataFromDefaultIconSet: category.icon,
                   backgroundColor: category.color,

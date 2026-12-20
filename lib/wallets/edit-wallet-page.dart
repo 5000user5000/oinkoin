@@ -46,6 +46,12 @@ class _EditWalletPageState extends State<EditWalletPage> {
 
   String? walletName;
   String? _selectedCurrency;
+  int get _balancePrecision {
+    final digits = resolveDecimalDigits(null, currencyCode: _selectedCurrency);
+    final saved = passedWallet?.balance ?? passedWallet?.initialAmount;
+    if (digits != 0 || saved == null || saved % 1 == 0) return digits;
+    return saved.toString().split('.').last.length;
+  }
   final _formKey = GlobalKey<FormState>();
   final _balanceController = TextEditingController();
   late final AmountExpressionResolver _balanceExpressionResolver;
@@ -88,10 +94,10 @@ class _EditWalletPageState extends State<EditWalletPage> {
       // Existing wallet: load current balance with grouping separators
       final displayBalance = wallet.balance ?? wallet.initialAmount;
       _balanceController.text =
-          getCurrencyValueString(displayBalance, turnOffGrouping: false);
+          getCurrencyValueString(displayBalance, decimalDigits: _balancePrecision);
     }
 
-    _balanceExpressionResolver = AmountExpressionResolver(_balanceController);
+    _balanceExpressionResolver = AmountExpressionResolver(_balanceController, decimalDigits: () => _balancePrecision);
   }
 
   @override
@@ -161,6 +167,7 @@ class _EditWalletPageState extends State<EditWalletPage> {
     return Container(
       margin: const EdgeInsets.fromLTRB(15, 5, 15, 5),
       child: AmountInputField(
+        decimalDigits: _balancePrecision,
         controller: _balanceController,
         labelText: "Balance".i18n,
         allowNegative: true,

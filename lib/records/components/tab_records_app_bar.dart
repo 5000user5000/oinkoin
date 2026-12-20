@@ -47,6 +47,8 @@ class TabRecordsAppBar extends StatelessWidget {
     this.onMoveToWallet,
   }) : super(key: key);
 
+  Color? get _ink => simplifyAppBar && !isSelectMode ? null : Colors.white;
+
   @override
   Widget build(BuildContext context) {
     final headerFontSize = controller.getHeaderFontSize();
@@ -58,7 +60,15 @@ class TabRecordsAppBar extends StatelessWidget {
       return SliverAppBar(
         elevation: 0,
         forceElevated: isSelectMode,
-        backgroundColor: Theme.of(context).primaryColor,
+        backgroundColor: isSelectMode
+            ? Theme.of(context).primaryColor
+            : Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).colorScheme.surface
+            : const Color(0xFFFFFCF7),
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: isSelectMode
+            ? Colors.white
+            : Theme.of(context).colorScheme.onSurface,
         automaticallyImplyLeading: false,
         pinned: true,
         leading: isSelectMode
@@ -66,14 +76,16 @@ class TabRecordsAppBar extends StatelessWidget {
                 icon: const Icon(Icons.arrow_back, color: Colors.white),
                 onPressed: onClose,
               )
-            : (profileName.isNotEmpty ? _buildLeading() : null),
+            : (profileName.isNotEmpty ? _buildLeading(context) : null),
         title: isSelectMode
             ? Text(
                 "$selectedCount ${"selected".i18n}",
                 style: const TextStyle(color: Colors.white),
               )
             : null,
-        actions: isSelectMode ? _buildSelectionActions() : _buildActions(),
+        actions: isSelectMode
+            ? _buildSelectionActions()
+            : _buildActions(context),
         bottom: isSelectMode
             ? null
             : _buildBottomBar(headerFontSize, canShiftBack, canShiftForward),
@@ -95,15 +107,15 @@ class TabRecordsAppBar extends StatelessWidget {
               onPressed: onClose,
             )
           : (profileName.isNotEmpty && isAppBarExpanded)
-              ? _buildLeading()
-              : null,
+          ? _buildLeading(context)
+          : null,
       title: isSelectMode
           ? Text(
               "$selectedCount ${"selected".i18n}",
               style: const TextStyle(color: Colors.white),
             )
           : null,
-      actions: isSelectMode ? _buildSelectionActions() : _buildActions(),
+      actions: isSelectMode ? _buildSelectionActions() : _buildActions(context),
       flexibleSpace: FlexibleSpaceBar(
         stretchModes: const <StretchMode>[
           StretchMode.zoomBackground,
@@ -112,7 +124,10 @@ class TabRecordsAppBar extends StatelessWidget {
         ],
         centerTitle: false,
         titlePadding: _getTitlePadding(
-            headerPaddingBottom, canShiftBack, canShiftForward),
+          headerPaddingBottom,
+          canShiftBack,
+          canShiftForward,
+        ),
         title: isSelectMode && !isAppBarExpanded
             ? null
             : _buildTitle(headerFontSize, canShiftBack, canShiftForward),
@@ -124,21 +139,25 @@ class TabRecordsAppBar extends StatelessWidget {
   /// Bottom row of the simplified app bar: the period text with its shift
   /// arrows, mirroring the search app bar's two-row (toolbar + bottom) shape.
   PreferredSizeWidget _buildBottomBar(
-      double headerFontSize, bool canShiftBack, bool canShiftForward) {
+    double headerFontSize,
+    bool canShiftBack,
+    bool canShiftForward,
+  ) {
     return PreferredSize(
       preferredSize: const Size.fromHeight(48),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 0, 5, 10),
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
         child: _buildTitle(headerFontSize, canShiftBack, canShiftForward),
       ),
     );
   }
 
   /// Profile button with icon and initials in the AppBar leading slot.
-  Widget _buildLeading() {
+  Widget _buildLeading(BuildContext context) {
     return Row(
       children: [
         StyledActionButton(
+          foreground: _ink ?? Theme.of(context).colorScheme.onSurface,
           icon: Icons.person,
           onPressed: onProfileTapped,
           semanticsId: 'profile',
@@ -147,7 +166,7 @@ class TabRecordsAppBar extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildActions() {
+  List<Widget> _buildActions(BuildContext context) {
     const double actionButtonScale = 1.0;
     // Eye toggle mirrors the profile button: visible while the bar is
     // expanded (or simplified), hidden once it collapses on scroll.
@@ -163,9 +182,9 @@ class TabRecordsAppBar extends StatelessWidget {
             return ValueListenableBuilder<bool>(
               valueListenable: ServiceConfig.privacyModeHiddenNotifier,
               builder: (context, hidden, _) => StyledActionButton(
+                foreground: _ink ?? Theme.of(context).colorScheme.onSurface,
                 icon: hidden ? Icons.visibility_off : Icons.visibility,
-                onPressed: () =>
-                    ServiceConfig.setPrivacyModeHidden(!hidden),
+                onPressed: () => ServiceConfig.setPrivacyModeHidden(!hidden),
                 tooltip: hidden ? "Show amounts".i18n : "Hide amounts".i18n,
                 semanticsId: 'privacy-toggle',
                 scaleFactor: actionButtonScale,
@@ -174,24 +193,28 @@ class TabRecordsAppBar extends StatelessWidget {
           },
         ),
       StyledActionButton(
+        foreground: _ink ?? Theme.of(context).colorScheme.onSurface,
         icon: Icons.calendar_today,
         onPressed: onDatePickerPressed,
         semanticsId: 'select-date',
         scaleFactor: actionButtonScale,
       ),
       StyledActionButton(
+        foreground: _ink ?? Theme.of(context).colorScheme.onSurface,
         icon: Icons.donut_small,
         onPressed: onStatisticsPressed,
         semanticsId: 'statistics',
         scaleFactor: actionButtonScale,
       ),
       StyledActionButton(
+        foreground: _ink ?? Theme.of(context).colorScheme.onSurface,
         icon: Icons.search,
         onPressed: onSearchPressed,
         semanticsId: 'search-button',
         scaleFactor: actionButtonScale,
       ),
       StyledPopupMenuButton(
+        foreground: _ink ?? Theme.of(context).colorScheme.onSurface,
         onSelected: onMenuItemSelected,
         scaleFactor: actionButtonScale,
       ),
@@ -217,14 +240,8 @@ class TabRecordsAppBar extends StatelessWidget {
           }
         },
         itemBuilder: (_) => [
-          PopupMenuItem(
-            value: 'select_all',
-            child: Text('Select all'.i18n),
-          ),
-          PopupMenuItem(
-            value: 'duplicate',
-            child: Text('Duplicate'.i18n),
-          ),
+          PopupMenuItem(value: 'select_all', child: Text('Select all'.i18n)),
+          PopupMenuItem(value: 'duplicate', child: Text('Duplicate'.i18n)),
           if (ServiceConfig.isPremium && ServiceConfig.walletsEnabled)
             PopupMenuItem(
               value: 'move_wallet',
@@ -236,36 +253,60 @@ class TabRecordsAppBar extends StatelessWidget {
   }
 
   Widget _buildTitle(
-      double headerFontSize, bool canShiftBack, bool canShiftForward) {
+    double headerFontSize,
+    bool canShiftBack,
+    bool canShiftForward,
+  ) {
     final bool showShiftButtons = simplifyAppBar || isAppBarExpanded;
     return Row(
       mainAxisAlignment: MainAxisAlignment.start,
       children: [
         if (showShiftButtons && canShiftBack)
-          _buildShiftButton(Icons.arrow_left, -1),
+          _buildShiftButton(Icons.chevron_left_rounded, -1),
         Expanded(
           child: Semantics(
             identifier: 'date-text',
-            child: Text(
-              controller.header,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.left,
-              style: TextStyle(color: Colors.white, fontSize: headerFontSize),
+            button: true,
+            child: InkWell(
+              onTap: isSelectMode ? null : onDatePickerPressed,
+              borderRadius: BorderRadius.circular(20),
+              child: SizedBox(
+                height: 48,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          controller.header,
+                          style: TextStyle(
+                            color: _ink,
+                            fontSize: headerFontSize,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.expand_more_rounded, color: _ink, size: 20),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
         if (showShiftButtons && canShiftForward)
-          _buildShiftButton(Icons.arrow_right, 1),
+          _buildShiftButton(Icons.chevron_right_rounded, 1),
       ],
     );
   }
 
   Widget _buildShiftButton(IconData icon, int direction) {
     return SizedBox(
-      height: 30,
-      width: 30,
+      height: 48,
+      width: 48,
       child: IconButton(
-        icon: Icon(icon, color: Colors.white, size: 24),
+        icon: Icon(icon, color: _ink, size: 24),
         onPressed: () => controller.shiftInterval(direction),
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(),
@@ -291,7 +332,10 @@ class TabRecordsAppBar extends StatelessWidget {
   }
 
   EdgeInsets _getTitlePadding(
-      double headerPaddingBottom, bool canShiftBack, bool canShiftForward) {
+    double headerPaddingBottom,
+    bool canShiftBack,
+    bool canShiftForward,
+  ) {
     if (!isAppBarExpanded) {
       // When collapsed the title sits in the toolbar alongside the leading
       // widget (56 dp) — use the standard Material offset (56 + 16 = 72) so

@@ -210,6 +210,7 @@ class CategorySummaryRow extends SummaryRow {
   @override
   Widget buildLeading(BuildContext context) {
     return CategoryIconCircle(
+      categoryName: category.name,
       iconEmoji: category.iconEmoji,
       iconDataFromDefaultIconSet: category.icon,
       backgroundColor: category.color,

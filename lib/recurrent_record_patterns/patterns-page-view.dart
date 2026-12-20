@@ -201,6 +201,7 @@ class PatternsPageViewState extends State<PatternsPageView> {
             : null,
         trailing: _buildPatternAmountWidget(pattern),
         leading: CategoryIconCircle(
+          categoryName: pattern.category?.name,
           iconEmoji: isUncategorizedTransfer
               ? transferEmoji
               : pattern.category?.iconEmoji,

@@ -50,9 +50,9 @@ class RecordsPerDayCard extends StatefulWidget {
 
 class _RecordsPerDayCardState extends State<RecordsPerDayCard>
     with AutomaticKeepAliveClientMixin {
-  final _titleFontStyle = const TextStyle(fontSize: 18.0);
+  final _titleFontStyle = const TextStyle(fontSize: 16.0, fontWeight: FontWeight.w600);
   final _currencyFontStyle =
-      const TextStyle(fontSize: 18.0, fontWeight: FontWeight.normal);
+      const TextStyle(fontSize: 17.0, fontWeight: FontWeight.w600);
 
   List<RecordSubtitleField> _subtitleFields = const [];
   String _subtitleSeparator = recordSubtitleSeparators[defaultRecordSubtitleSeparator]!;
@@ -225,7 +225,8 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
           return Divider(
             thickness: 0.5,
             endIndent: 10,
-            indent: 10,
+            indent: 74,
+            height: 1,
           );
         },
         padding: const EdgeInsets.all(6.0),
@@ -239,6 +240,8 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
     final transferEmoji = TransferIconService.iconEmoji;
     final isUncategorizedTransfer = movement.isTransfer && movement.category == null;
     final base = CategoryIconCircle(
+      categoryName: movement.category?.name,
+      circleSize: 44,
       iconEmoji: isUncategorizedTransfer
           ? transferEmoji
           : movement.category?.iconEmoji,
@@ -290,7 +293,10 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
         movement.id != null &&
         widget.selectedRecordIds.contains(movement.id);
     final canSelect = !movement.isFutureRecord && movement.id != null;
-    final Widget? subtitle = _buildSubtitle(movement);
+    final subtitle = _buildSubtitle(movement);
+    final title = movement.title?.trim();
+    final categoryFirst = !_subtitleFields.contains(RecordSubtitleField.category) && movement.category?.name?.isNotEmpty == true;
+    final hasTitle = categoryFirst && title != null && title.isNotEmpty && title != movement.category!.name;
 
     final listTile = ListTile(
       onTap: widget.isSelectMode && canSelect
@@ -323,11 +329,14 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _titleFor(movement),
+            categoryFirst ? movement.category!.name! : _titleFor(movement),
             style: _titleFontStyle,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
+          if (hasTitle)
+            Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           if (subtitle != null)
             Padding(
               padding: const EdgeInsets.only(top: 4.0),
@@ -335,17 +344,18 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
             ),
         ],
       ),
-      trailing: _buildRecordAmountWidget(movement),
+      trailing: ConstrainedBox(constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .38),
+          child: FittedBox(fit: BoxFit.scaleDown, child: _buildRecordAmountWidget(movement))),
       leading: _buildLeading(movement, isSelected),
     );
 
-    Widget result = Container(
+    Widget result = Material(
       color: isSelected
           ? Theme.of(context)
               .colorScheme
               .primaryContainer
               .withValues(alpha: 0.4)
-          : null,
+          : Colors.transparent,
       child: listTile,
     );
 
@@ -440,6 +450,7 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
   /// entry pre-dated to that day when [RecordsPerDayCard.onDateTapped] is set.
   Widget _buildDateHeader() {
     final content = Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           widget._movementDay.dateTime!.day.toString(),
@@ -477,8 +488,10 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
     super.build(context);
     _loadPreferences();
     return Container(
-      margin: const EdgeInsets.fromLTRB(0, 5, 0, 5),
-      child: Container(
+      margin: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+      child: Material(clipBehavior: Clip.antiAlias, color: Theme.of(context).brightness == Brightness.light
+          ? Colors.white : Theme.of(context).colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(18),
           child: Column(
         children: <Widget>[
           Padding(
@@ -486,8 +499,8 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
               child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildDateHeader(),
-                    Padding(
+                    Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: _buildDateHeader())),
+                    Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Padding(
                       padding: const EdgeInsets.fromLTRB(0, 0, 22, 0),
                       child: ValueListenableBuilder<bool>(
                         valueListenable: ServiceConfig.privacyModeHiddenNotifier,
@@ -509,7 +522,7 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
                           );
                         },
                       ),
-                    )
+                    )))
                   ])),
           new Divider(
             thickness: 0.5,

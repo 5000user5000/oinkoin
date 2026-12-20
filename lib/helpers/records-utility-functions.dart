@@ -343,14 +343,21 @@ int getNumberDecimalDigits() {
 ///
 /// Priority: [fieldOverride] (an explicit per-field value) wins first, then
 /// the per-currency override configured for [currencyCode] (see
-/// [getCurrencyDecimalDigitsOverride]), then the global
+/// [getCurrencyDecimalDigitsOverride]), then whole TWD, then the global
 /// [getNumberDecimalDigits] preference. Centralizes the fallback so every
 /// amount-input call site (formatters, hint text, rounding, display
 /// formatting) agrees on the same value.
 int resolveDecimalDigits(int? fieldOverride, {String? currencyCode}) {
   if (fieldOverride != null) return fieldOverride;
-  final currencyOverride = getCurrencyDecimalDigitsOverride(currencyCode);
+  final code = (currencyCode == null || currencyCode.isEmpty)
+      ? getDefaultCurrency()
+      : currencyCode;
+  final currencyOverride = getCurrencyDecimalDigitsOverride(code);
   if (currencyOverride != null) return currencyOverride;
+  if (code == 'TWD' ||
+      (code == null && ServiceConfig.currencyLocale?.countryCode == 'TW')) {
+    return 0;
+  }
   return getNumberDecimalDigits();
 }
 
@@ -475,8 +482,15 @@ void setNumberFormatCache() {
       getNumberFormatWithCustomizations(locale: toSet, turnOffGrouping: true);
 }
 
-String getCurrencyValueString(double? value, {turnOffGrouping = false}) {
+String getCurrencyValueString(double? value, {turnOffGrouping = false, int? decimalDigits}) {
   if (value == null) return "";
+  final digits = resolveDecimalDigits(decimalDigits);
+  if (digits != getNumberDecimalDigits()) {
+    final formatter = turnOffGrouping
+        ? getNumberFormatWithCustomizations(turnOffGrouping: true, decimalDigits: digits)
+        : _numberFormatForDecimalDigits(digits);
+    return formatter.format(value).trim();
+  }
   NumberFormat? numberFormat;
   if (turnOffGrouping) {
     numberFormat = ServiceConfig.currencyNumberFormatWithoutGrouping;

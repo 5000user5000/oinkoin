@@ -1,8 +1,10 @@
 import 'dart:core';
 
 import 'package:flutter/material.dart';
+import 'package:piggybank/services/csv-category-style.dart';
 
 class CategoryIconCircle extends StatelessWidget {
+  final String? categoryName;
   final String? iconEmoji;
   final IconData? iconDataFromDefaultIconSet;
   final Color? backgroundColor;
@@ -15,6 +17,7 @@ class CategoryIconCircle extends StatelessWidget {
   final double circleSize;
 
   CategoryIconCircle({
+    this.categoryName,
     this.iconEmoji,
     this.iconDataFromDefaultIconSet,
     this.backgroundColor,
@@ -30,6 +33,11 @@ class CategoryIconCircle extends StatelessWidget {
   // Helper function to build the main icon container
   Widget _buildMainIcon(
       BuildContext context, Color? iconColor, Color backgroundColor) {
+    final sticker = CsvCategoryStyle.stickerFor(categoryName, iconDataFromDefaultIconSet, this.backgroundColor, iconEmoji);
+    if (sticker != null) {
+      return Image.asset(sticker, width: circleSize, height: circleSize,
+          filterQuality: FilterQuality.medium, excludeFromSemantics: true);
+    }
     return Container(
       width: circleSize,
       height: circleSize,

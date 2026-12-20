@@ -238,6 +238,7 @@ class _CsvImportSummaryScreenState extends State<CsvImportSummaryScreen> {
                       for (final category in p.categoryPreviews)
                         Chip(
                           avatar: CategoryIconCircle(
+                            categoryName: category.name,
                             iconDataFromDefaultIconSet: category.icon,
                             backgroundColor: category.color,
                             circleSize: 24,

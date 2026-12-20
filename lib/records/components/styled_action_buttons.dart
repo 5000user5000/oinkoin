@@ -5,6 +5,7 @@ class StyledActionButton extends StatelessWidget {
   final VoidCallback onPressed;
   final String? tooltip;
   final String? semanticsId;
+  final Color? foreground;
   final double scaleFactor;
 
   const StyledActionButton({
@@ -13,6 +14,7 @@ class StyledActionButton extends StatelessWidget {
     required this.onPressed,
     this.tooltip,
     this.semanticsId,
+    this.foreground,
     this.scaleFactor = 1.0,
   }) : super(key: key);
 
@@ -29,7 +31,7 @@ class StyledActionButton extends StatelessWidget {
           identifier: semanticsId,
           child: Icon(
             icon,
-            color: Colors.white,
+            color: foreground ?? Colors.white,
             size: iconSize,
           ),
         ),

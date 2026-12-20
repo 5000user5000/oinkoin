@@ -34,11 +34,14 @@ class TabRecordsSearchAppBar extends StatelessWidget
     return AppBar(
       backgroundColor: Theme.of(context).primaryColor,
       leading: _buildBackButton(),
-      title: Text(
-        controller.header,
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: controller.getHeaderFontSize(),
+      title: InkWell(
+        onTap: onDatePickerPressed,
+        child: Text(
+          controller.header,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: controller.getHeaderFontSize(),
+          ),
         ),
       ),
       actions: _buildActions(),

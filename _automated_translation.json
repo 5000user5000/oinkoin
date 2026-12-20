@@ -8,7 +8,7 @@
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
     "last_updated": "2026-12-17",
-    "total_keys": 703
+    "total_keys": 708
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -7073,6 +7073,56 @@
       "component": "Expandable category preview",
       "meaning": "Shows the default colors and icons for the categories represented in the current CSV preview.",
       "notes": null,
+      "status": "verified"
+    },
+    "This month": {
+      "key": "This month",
+      "context": "Home summary and period selection",
+      "file": "lib/records/components/tab_records_date_picker.dart",
+      "page": "Records",
+      "component": "Date picker",
+      "meaning": "Show records for the selected period",
+      "notes": "Short label",
+      "status": "verified"
+    },
+    "Last month": {
+      "key": "Last month",
+      "context": "Home summary and period selection",
+      "file": "lib/records/components/tab_records_date_picker.dart",
+      "page": "Records",
+      "component": "Date picker",
+      "meaning": "Show records for the selected period",
+      "notes": "Short label",
+      "status": "verified"
+    },
+    "This year": {
+      "key": "This year",
+      "context": "Home summary and period selection",
+      "file": "lib/records/components/tab_records_date_picker.dart",
+      "page": "Records",
+      "component": "Date picker",
+      "meaning": "Show records for the selected period",
+      "notes": "Short label",
+      "status": "verified"
+    },
+    "Select year": {
+      "key": "Select year",
+      "context": "Home summary and period selection",
+      "file": "lib/records/components/tab_records_date_picker.dart",
+      "page": "Records",
+      "component": "Date picker",
+      "meaning": "Show records for the selected period",
+      "notes": "Short label",
+      "status": "verified"
+    },
+    "Net balance": {
+      "key": "Net balance",
+      "context": "Home summary and period selection",
+      "file": "lib/records/components/days-summary-box-card.dart",
+      "page": "Records",
+      "component": "Summary",
+      "meaning": "Income less expenses in displayed period",
+      "notes": "Short label",
       "status": "verified"
     }
   }

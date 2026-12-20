@@ -1,3 +1,4 @@
+import 'package:piggybank/components/category_icon_circle.dart';
 import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -76,36 +77,15 @@ class EditCategoryPageState extends State<EditCategoryPage> {
   }
 
   Widget _createCategoryCirclePreview() {
-    return Container(
-      margin: EdgeInsets.all(10),
-      child: ClipOval(
-        child: Material(
-          color: category!.color, // Button color
-          child: InkWell(
-            splashColor: category!.color, // InkWell color
-            child: SizedBox(
-              width: 70,
-              height: 70,
-              child: category!.iconEmoji != null
-                  ? Center(
-                      // Center the content
-                      child: Text(
-                      category!.iconEmoji!, // Display the emoji
-                      style: TextStyle(
-                        fontSize: 30, // Adjust the font size for the emoji
-                      ),
-                    ))
-                  : Icon(
-                      category!.icon, // Fallback to the icon
-                      color: category!.color != null
-                          ? Colors.white
-                          : Theme.of(context).colorScheme.onSurface,
-                      size: 30,
-                    ),
-            ),
-            onTap: () {},
-          ),
-        ),
+    return Padding(
+      padding: const EdgeInsets.all(10),
+      child: CategoryIconCircle(
+        categoryName: categoryName,
+        iconEmoji: category!.iconEmoji,
+        iconDataFromDefaultIconSet: category!.icon,
+        backgroundColor: category!.color,
+        circleSize: 70,
+        mainIconSize: 30,
       ),
     );
   }

@@ -57,6 +57,7 @@ class CategoriesListState extends State<CategoriesList> {
         opacity: category.isArchived ? 0.8 : 1.0, // Dim the tile
         child: ListTile(
           leading: CategoryIconCircle(
+            categoryName: category.name,
             iconEmoji: category.iconEmoji,
             iconDataFromDefaultIconSet: category.icon,
             backgroundColor: category.color,

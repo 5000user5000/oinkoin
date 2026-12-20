@@ -5,11 +5,13 @@ import 'package:piggybank/services/service-config.dart';
 
 class StyledPopupMenuButton extends StatelessWidget {
   final Function(int) onSelected;
+  final Color? foreground;
   final double scaleFactor;
 
   const StyledPopupMenuButton({
     Key? key,
     required this.onSelected,
+    this.foreground,
     this.scaleFactor = 1.0,
   }) : super(key: key);
 
@@ -30,7 +32,7 @@ class StyledPopupMenuButton extends StatelessWidget {
           identifier: 'three-dots',
           child: Icon(
             Icons.more_vert,
-            color: Colors.white,
+            color: foreground ?? Colors.white,
             size: iconSize,
           ),
         ),
