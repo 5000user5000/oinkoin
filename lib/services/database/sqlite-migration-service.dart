@@ -45,7 +45,8 @@ class SqliteMigrationService {
               wallet_id   INTEGER,
               transfer_wallet_id INTEGER,
               transfer_value REAL,
-              profile_id  INTEGER
+              profile_id  INTEGER,
+              allocation  TEXT
           );
       """;
     batch.execute(query);
@@ -147,7 +148,8 @@ class SqliteMigrationService {
                 transfer_value REAL,
                 profile_id INTEGER,
                 custom_interval_value INTEGER,
-                custom_interval_unit INTEGER
+                custom_interval_unit INTEGER,
+                allocation TEXT
             );
         """;
     batch.execute(query);
@@ -729,6 +731,41 @@ class SqliteMigrationService {
     }
   }
 
+  /// v40: where each entry is paid from, and the savings, funds, goals and
+  /// holdings of a profile. Existing entries keep a null source, which means
+  /// "the budget", exactly as they were counted before.
+  static void _createFinanceItems(Batch batch) {
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS finance_items (
+        profile_id INTEGER NOT NULL,
+        id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        position INTEGER NOT NULL DEFAULT 0,
+        data TEXT NOT NULL,
+        PRIMARY KEY (profile_id, id)
+      )
+    ''');
+    batch.execute('''
+      CREATE TRIGGER IF NOT EXISTS delete_profile_finance_items
+      AFTER DELETE ON profiles
+      FOR EACH ROW
+      BEGIN
+        DELETE FROM finance_items WHERE profile_id = OLD.id;
+      END
+    ''');
+  }
+
+  static Future<void> _migrateTo40(Database db) async {
+    await safeAlterTable(db, 'ALTER TABLE records ADD COLUMN allocation TEXT;');
+    await safeAlterTable(
+      db,
+      'ALTER TABLE recurrent_record_patterns ADD COLUMN allocation TEXT;',
+    );
+    final batch = db.batch();
+    _createFinanceItems(batch);
+    await batch.commit(noResult: true);
+  }
+
   static Map<int, Function(Database)?> migrationFunctions = {
     6: SqliteMigrationService._migrateTo6,
     7: SqliteMigrationService._migrateTo7,
@@ -762,6 +799,7 @@ class SqliteMigrationService {
     36: SqliteMigrationService._migrateTo36,
     38: SqliteMigrationService._migrateTo38,
     39: SqliteMigrationService._migrateTo39,
+    40: SqliteMigrationService._migrateTo40,
   };
 
   // Public Methods
@@ -797,6 +835,7 @@ class SqliteMigrationService {
     _createProfilesTable(batch);
     _createBudgetsTable(batch);
     _createCsvImportBatches(batch);
+    _createFinanceItems(batch);
 
     // Create Triggers
     _createAllTriggers(batch);

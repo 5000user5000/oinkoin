@@ -72,6 +72,7 @@ class LocalBackupFormat {
       'profiles',
       'wallets',
       'budgets',
+      'finance_items',
     ].any((key) => payload[key] is List)) {
       throw const FormatException('No recognized backup data');
     }

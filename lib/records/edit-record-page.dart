@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
 import 'package:piggybank/categories/categories-tab-page-view.dart';
 import 'package:piggybank/components/tag_chip.dart';
+import 'package:piggybank/finance/source-picker.dart';
 import 'package:piggybank/helpers/alert-dialog-builder.dart';
 import 'package:piggybank/helpers/amount-input-utils.dart';
 import 'package:piggybank/helpers/datetime-utility-functions.dart';
@@ -79,6 +80,7 @@ class EditRecordPageState extends State<EditRecordPage> {
   final _formKey = GlobalKey<FormState>();
   Record? record;
 
+  SourceContext? _sources;
   Record? passedRecord;
   Category? passedCategory;
   bool readOnly = false;
@@ -155,6 +157,7 @@ class EditRecordPageState extends State<EditRecordPage> {
   @override
   void initState() {
     super.initState();
+    _loadSources();
     isTransferFlow = widget.isTransferFlow ||
         passedRecord?.isTransfer == true ||
         passedRecurrentRecordPattern?.transferWalletId != null;
@@ -217,6 +220,7 @@ class EditRecordPageState extends State<EditRecordPage> {
         transferWalletId: passedRecurrentRecordPattern!.transferWalletId,
         transferValue: passedRecurrentRecordPattern!.transferValue,
         profileId: passedRecurrentRecordPattern!.profileId,
+        allocation: passedRecurrentRecordPattern!.allocation,
       );
       // Use the localDateTime for display
       localDisplayDate = passedRecurrentRecordPattern!.localDateTime;
@@ -452,6 +456,11 @@ class EditRecordPageState extends State<EditRecordPage> {
         );
         if (selectedCategory != null) {
           setState(() {
+            if (record!.category?.categoryType !=
+                selectedCategory.categoryType) {
+              // An expense is paid from somewhere, an income goes somewhere.
+              record!.allocation = null;
+            }
             record!.category = selectedCategory;
             changeRecordValue(_textEditingController.text.toLowerCase());
           });
@@ -526,6 +535,55 @@ class EditRecordPageState extends State<EditRecordPage> {
       context,
       MaterialPageRoute(builder: (context) => PremiumSplashScreen()),
     );
+  }
+
+  /// Where the money comes from or goes, when budgets or savings are in use.
+  Widget _createSourceCard() {
+    final sources = _sources;
+    final category = record!.category;
+    if (sources == null || isTransferFlow || category == null) {
+      return const SizedBox.shrink();
+    }
+    final expense = category.categoryType == CategoryType.expense;
+    final day = record!.localDateTime;
+    final source = record!.allocation ?? sources.automatic(category, day);
+    Future<void> pick() async {
+      if (readOnly) return;
+      dismissInAppKeyboard();
+      final picked = await sources.pick(
+        context,
+        expense: expense,
+        category: category,
+        selected: record!.allocation,
+        day: day,
+      );
+      if (picked != null && mounted) {
+        setState(() => record!.allocation = picked.source);
+      }
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: SourceButton(
+            label: sources.nameOf(source, expense: expense),
+            onTap: pick,
+          ),
+        ),
+        const Divider(height: 1),
+      ],
+    );
+  }
+
+  Future<void> _loadSources() async {
+    try {
+      final sources = await SourceContext.load();
+      if (mounted) setState(() => _sources = sources);
+    } catch (e, st) {
+      // The entry can be edited without it.
+      _logger.handle(e, st, 'Could not load the sources');
+    }
   }
 
   Widget _createWalletCard() {
@@ -1703,6 +1761,7 @@ class EditRecordPageState extends State<EditRecordPage> {
             _createReceivedAmountCard(),
             Divider(height: 1),
           ],
+          _createSourceCard(),
           _createDateAndRepeatCard(),
           Divider(height: 1),
           _createTagsSection(),

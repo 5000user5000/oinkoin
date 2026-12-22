@@ -9,6 +9,8 @@ import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:piggybank/finance/finance-items.dart';
+import 'package:piggybank/finance/money.dart';
 import 'package:piggybank/helpers/datetime-utility-functions.dart';
 import 'package:piggybank/models/backup.dart';
 import 'package:piggybank/models/budget-type.dart';
@@ -58,7 +60,7 @@ class SqliteDatabase implements DatabaseInterface {
   final Transaction? _restoreTransaction;
   bool _restoreChanged = false;
   static final SqliteDatabase instance = SqliteDatabase._privateConstructor();
-  static int get version => 39;
+  static int get version => 40;
   static Database? _db;
 
   static const String databaseFileName = 'movements.db';
@@ -515,6 +517,7 @@ class SqliteDatabase implements DatabaseInterface {
         wallets: await _readAllWallets(txn),
         profiles: await _readAllProfiles(txn),
         budgets: await _readBudgets(txn),
+        financeItems: await _readFinanceItems(txn),
         userCurrencies: userCurrencies,
         preferences: preferences,
       );
@@ -524,6 +527,168 @@ class SqliteDatabase implements DatabaseInterface {
     if (transaction != null) return collect(transaction);
     final db = (await database)!;
     return db.transaction(collect, exclusive: false);
+  }
+
+  // Savings, funds, goals and holdings
+  @override
+  Future<List<FinanceItem>> getFinanceItems({int? profileId}) async =>
+      _readFinanceItems(await _executor, profileId: profileId);
+
+  Future<List<FinanceItem>> _readFinanceItems(
+    DatabaseExecutor db, {
+    int? profileId,
+    String? kind,
+  }) async {
+    final rows = await db.query(
+      'finance_items',
+      where: [
+        '1 = 1',
+        if (profileId != null) 'profile_id = ?',
+        if (kind != null) 'kind = ?',
+      ].join(' AND '),
+      whereArgs: [?profileId, ?kind],
+      orderBy: 'position, rowid',
+    );
+    return [for (final row in rows) FinanceItem.fromMap(row)];
+  }
+
+  @override
+  Future<void> changeFinance(
+    FinanceChange change, {
+    required int profileId,
+  }) async {
+    await _inTransaction((txn) async {
+      if (change.settle.isNotEmpty) {
+        await _settleFundRecords(txn, change.settle, profileId);
+      }
+      for (final id in change.delete) {
+        await txn.delete(
+          'finance_items',
+          where: 'profile_id = ? AND id = ?',
+          whereArgs: [profileId, id],
+        );
+      }
+      for (final item in change.save) {
+        item.profileId = profileId;
+        final row = item.toMap();
+        // Update first: a replaced row would lose its place in the order.
+        final updated = change.keepExisting
+            ? 0
+            : await txn.update(
+                'finance_items',
+                row,
+                where: 'profile_id = ? AND id = ?',
+                whereArgs: [profileId, item.id],
+              );
+        if (updated == 0) {
+          await txn.insert(
+            'finance_items',
+            row,
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
+        }
+      }
+      final budget = change.budget;
+      if (budget != null) {
+        budget.profileId = profileId;
+        final row = budget.toMap()..remove('id');
+        final id = budget.id;
+        if (id == null) {
+          budget.id = await txn.insert('budgets', row);
+        } else {
+          await txn.update('budgets', row, where: 'id = ?', whereArgs: [id]);
+        }
+      }
+    });
+    _logger.info(
+      'Finance changed: ${change.save.length} saved, '
+      '${change.delete.length} deleted',
+    );
+    _notifyDatabaseChanged();
+  }
+
+  Future<void> _settleFundRecords(
+    Transaction txn,
+    List<FundSettlement> settlements,
+    int profileId,
+  ) async {
+    final records = await _readAllRecords(txn, profileId: profileId);
+    for (final (:fundId, :category, :allocation) in settlements) {
+      final source = Allocation.fund(fundId);
+      for (final record in records) {
+        final matches = category == null
+            ? record.paidFrom == source
+            : record.allocation == null &&
+                  record.autoAllocation == source &&
+                  record.category?.name == category;
+        if (!matches) continue;
+        await txn.update(
+          'records',
+          {'allocation': allocation},
+          where: 'id = ?',
+          whereArgs: [record.id],
+        );
+      }
+      if (category == null) {
+        // Future repetitions go back to the automatic source.
+        await txn.update(
+          'recurrent_record_patterns',
+          {'allocation': null},
+          where: 'profile_id = ? AND allocation = ?',
+          whereArgs: [profileId, source],
+        );
+      }
+    }
+  }
+
+  /// Notes on each expense which fund pays for its category.
+  Future<List<Record>> _withFunds(
+    DatabaseExecutor db,
+    List<Record> records,
+  ) async {
+    final funds = [
+      for (final item in await _readFinanceItems(db, kind: Fund.kindName))
+        if (item is Fund && item.categories.isNotEmpty) item,
+    ];
+    if (funds.isEmpty) return records;
+    for (final record in records) {
+      final category = record.category;
+      if (record.allocation != null ||
+          record.isTransfer ||
+          category?.categoryType != CategoryType.expense) {
+        continue;
+      }
+      final day = dayOf(record.localDateTime);
+      for (final fund in funds) {
+        if (fund.profileId == record.profileId &&
+            fund.paysFor(category!.name, day)) {
+          record.autoAllocation = Allocation.fund(fund.id);
+          break;
+        }
+      }
+    }
+    return records;
+  }
+
+  /// Funds name the categories they pay for; follow a rename ([newName]) or a
+  /// removal (null).
+  Future<void> _renameCategoryInFunds(
+    Transaction txn,
+    String oldName,
+    String? newName,
+  ) async {
+    for (final item in await _readFinanceItems(txn, kind: Fund.kindName)) {
+      if (item is! Fund) continue;
+      final from = item.categories.remove(oldName);
+      if (from == null) continue;
+      if (newName != null) item.categories[newName] = from;
+      await txn.update(
+        'finance_items',
+        {'data': item.toMap()['data']},
+        where: 'profile_id = ? AND id = ?',
+        whereArgs: [item.profileId, item.id],
+      );
+    }
   }
 
   // Budget implementation
@@ -663,6 +828,9 @@ class SqliteDatabase implements DatabaseInterface {
             whereArgs: [categoryName, categoryIndex],
           );
         }
+        if (categoryType == CategoryType.expense) {
+          await _renameCategoryInFunds(txn, categoryName!, null);
+        }
       });
       _logger.info('Category deleted');
       _notifyDatabaseChanged();
@@ -701,6 +869,13 @@ class SqliteDatabase implements DatabaseInterface {
           updatedCategory.name!,
           existingCategoryType,
         );
+        if (existingCategoryType == CategoryType.expense) {
+          await _renameCategoryInFunds(
+            txn,
+            existingCategoryName,
+            updatedCategory.name!,
+          );
+        }
       }
       return rows;
     });
@@ -1206,11 +1381,11 @@ class SqliteDatabase implements DatabaseInterface {
             $profileFilter
             GROUP BY m.id
         """);
-    return List.generate(maps.length, (i) {
+    return _withFunds(db, List.generate(maps.length, (i) {
       Map<String, dynamic> currentRowMap = Map<String, dynamic>.from(maps[i]);
       currentRowMap["category"] = Category.fromNullableMap(currentRowMap);
       return Record.fromMap(currentRowMap);
-    });
+    }));
   }
 
   @override
@@ -1420,11 +1595,11 @@ class SqliteDatabase implements DatabaseInterface {
       [fromUnix, toUnix],
     );
 
-    final records = List.generate(maps.length, (i) {
+    final records = await _withFunds(db, List.generate(maps.length, (i) {
       Map<String, dynamic> currentRowMap = Map<String, dynamic>.from(maps[i]);
       currentRowMap["category"] = Category.fromNullableMap(currentRowMap);
       return Record.fromMap(currentRowMap);
-    });
+    }));
 
     final filteredRecords = records.where((record) {
       // Get the record's local date based on its stored timeZoneName.
@@ -1486,6 +1661,7 @@ class SqliteDatabase implements DatabaseInterface {
     await db.execute("DELETE FROM records_tags");
     await db.execute("DELETE FROM recurrent_record_patterns");
     await db.execute("DELETE FROM budgets");
+    await db.execute("DELETE FROM finance_items");
     await db.execute("DELETE FROM categories");
     await db.execute("DELETE FROM wallets");
     await db.execute("DELETE FROM profiles");
@@ -2089,6 +2265,7 @@ class SqliteDatabase implements DatabaseInterface {
         transferValue: record.transferValue,
         recurrencePatternId: record.recurrencePatternId,
         profileId: record.profileId,
+        allocation: record.allocation,
         timeZoneName: record.timeZoneName,
       );
       await addRecord(duplicate);

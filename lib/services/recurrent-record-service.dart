@@ -75,6 +75,7 @@ class RecurrentRecordService {
           transferWalletId: recordPattern.transferWalletId,
           transferValue: recordPattern.transferValue,
           profileId: recordPattern.profileId,
+          allocation: recordPattern.allocation,
           tags: recordPattern.tags,
         );
         newRecurrentRecords.add(newRecord);
@@ -168,6 +169,7 @@ class RecurrentRecordService {
               transferWalletId: recordPattern.transferWalletId,
               transferValue: recordPattern.transferValue,
               profileId: recordPattern.profileId,
+              allocation: recordPattern.allocation,
               tags: recordPattern.tags,
             );
             newRecurrentRecords.add(newRecord);

@@ -1,3 +1,4 @@
+import 'package:piggybank/finance/finance-items.dart';
 import 'package:piggybank/models/budget.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/profile.dart';
@@ -17,6 +18,7 @@ class Backup extends Model {
   List<Wallet> wallets;
   List<Profile> profiles;
   List<Budget> budgets;
+  List<FinanceItem> financeItems;
   var created_at;
 
   String? packageName;
@@ -34,11 +36,13 @@ class Backup extends Model {
       {List<Wallet>? wallets,
       List<Profile>? profiles,
       List<Budget>? budgets,
+      List<FinanceItem>? financeItems,
       this.userCurrencies,
       Map<String, dynamic>? preferences})
       :        wallets = wallets ?? [],
         profiles = profiles ?? [],
         budgets = budgets ?? [],
+        financeItems = financeItems ?? [],
         preferences = preferences ?? {} {
     created_at = new DateTime.now().millisecondsSinceEpoch;
   }
@@ -56,6 +60,7 @@ class Backup extends Model {
       'wallets': wallets.map((w) => w.toMap()).toList(),
       'profiles': profiles.map((p) => p.toMap()).toList(),
       'budgets': budgets.map((budget) => budget.toMap()).toList(),
+      'finance_items': financeItems.map((item) => item.toMap()).toList(),
       'created_at': created_at,
       'package_name': packageName ?? '',
       'version': version ?? '',
@@ -152,6 +157,12 @@ class Backup extends Model {
         .map((raw) => Budget.fromMap(Map<String, dynamic>.from(raw)))
         .toList();
 
+    // Step 6: savings, funds, goals and holdings, absent before schema v40.
+    final financeItems = [
+      for (final raw in map['finance_items'] as List? ?? const [])
+        FinanceItem.fromMap(Map<String, dynamic>.from(raw)),
+    ];
+
     // Extract optional packageName and version
     String? packageName = nonEmptyStringValue(map, 'package_name');
     String? version = nonEmptyStringValue(map, 'version');
@@ -164,6 +175,7 @@ class Backup extends Model {
         wallets: wallets,
         profiles: profiles,
         budgets: budgets,
+        financeItems: financeItems,
         userCurrencies: userCurrencies,
         preferences: preferences);
   }

@@ -63,6 +63,12 @@ class MonthlyBudgetCard extends StatelessWidget {
                           money(status.perDay),
                         ]),
                       ),
+                    if (status.paidElsewhere > 0)
+                      Text(
+                        '%s more came from funds or savings, outside the budget'.i18n.fill([
+                          money(status.paidElsewhere),
+                        ]),
+                      ),
                     if (hasBudget) ...[
                       const SizedBox(height: 14),
                       ClipRRect(

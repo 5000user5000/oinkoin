@@ -7,8 +7,8 @@
       "verified": "Context researched and documented",
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
-    "last_updated": "2026-12-22",
-    "total_keys": 740
+    "last_updated": "2026-12-23",
+    "total_keys": 958
   },
   "keys": {
     "%s days": {
@@ -41,6 +41,66 @@
       "notes": "Keep the %s placeholder",
       "status": "verified"
     },
+    "%s less than last year": {
+      "key": "%s less than last year",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:288",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s less than recorded": {
+      "key": "%s less than recorded",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:83",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s less than the year before": {
+      "key": "%s less than the year before",
+      "context": "Text on: Insights",
+      "file": "lib/statistics/insights-page.dart:631",
+      "page": "Insights",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s less than usual": {
+      "key": "%s less than usual",
+      "context": "Text on: Finance > Monthly plan",
+      "file": "lib/finance/plan-page.dart:256",
+      "page": "Finance > Monthly plan",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s missing": {
+      "key": "%s missing",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:735",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s months": {
+      "key": "%s months",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:580, lib/finance/fund-sheets.dart:498, lib/finance/goal-sheets.dart:254",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "%s more": {
       "key": "%s more",
       "context": "Category row note on: Insights",
@@ -48,6 +108,66 @@
       "page": "Insights",
       "component": "category row note",
       "meaning": "Spent this much more in the category than in the compared period",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s more came from funds or savings, outside the budget": {
+      "key": "%s more came from funds or savings, outside the budget",
+      "context": "Text on: Home > Monthly budget card",
+      "file": "lib/budgets/monthly-budget-card.dart:68",
+      "page": "Home > Monthly budget card",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s more than last year": {
+      "key": "%s more than last year",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:287",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s more than recorded": {
+      "key": "%s more than recorded",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:82",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s more than the income": {
+      "key": "%s more than the income",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:154, lib/finance/plan-page.dart:157",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s more than the year before": {
+      "key": "%s more than the year before",
+      "context": "Text on: Insights",
+      "file": "lib/statistics/insights-page.dart:630",
+      "page": "Insights",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s more than usual": {
+      "key": "%s more than usual",
+      "context": "Text on: Finance > Monthly plan",
+      "file": "lib/finance/plan-page.dart:253",
+      "page": "Finance > Monthly plan",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
       "notes": "Keep the %s placeholder",
       "status": "verified"
     },
@@ -61,6 +181,16 @@
       "notes": null,
       "status": "pending"
     },
+    "%s a month goes to savings": {
+      "key": "%s a month goes to savings",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:151, lib/finance/plan-page.dart:160",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "%s selected": {
       "key": "%s selected",
       "context": null,
@@ -70,6 +200,66 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "%s shares": {
+      "key": "%s shares",
+      "context": "Row subtitle on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:232",
+      "page": "Finance > Stocks and ETFs",
+      "component": "row subtitle",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s times this year": {
+      "key": "%s times this year",
+      "context": "Row subtitle on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:329",
+      "page": "Finance > Stocks and ETFs",
+      "component": "row subtitle",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s without a price. Tap a holding to enter it.": {
+      "key": "%s without a price. Tap a holding to enter it.",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:92",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s years": {
+      "key": "%s years",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:579",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s: %s a month on average": {
+      "key": "%s: %s a month on average",
+      "context": "Text on: Insights",
+      "file": "lib/statistics/insights-page.dart:627",
+      "page": "Insights",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholders in the same order",
+      "status": "verified"
+    },
+    "+%s a month": {
+      "key": "+%s a month",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:21",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
     },
     "1 ${_selectedCurrency ?? '[currency]'} =": {
       "key": "1 ${_selectedCurrency ?? '[currency]'} =",
@@ -98,6 +288,16 @@
       "page": "Monthly budget sheet",
       "component": "helper text",
       "meaning": "Daily amount the chosen budget allows",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "About %s of the cost": {
+      "key": "About %s of the cost",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:292",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
       "notes": "Keep the %s placeholder",
       "status": "verified"
     },
@@ -170,6 +370,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Add a trade": {
+      "key": "Add a trade",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:150",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "Add currency": {
       "key": "Add currency",
@@ -261,6 +471,16 @@
       "meaning": "Tooltip of the pin buttons",
       "notes": "System pin dialog follows."
     },
+    "Add up your bank accounts and cash. Your entries keep it up to date from now on.": {
+      "key": "Add up your bank accounts and cash. Your entries keep it up to date from now on.",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:71",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Add wallet": {
       "key": "Add wallet",
       "context": null,
@@ -270,6 +490,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Add what you would like to buy and see when you can afford it.": {
+      "key": "Add what you would like to buy and see when you can afford it.",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:312",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "Add widgets from your launcher's widget picker.": {
       "key": "Add widgets from your launcher's widget picker.",
@@ -301,6 +531,26 @@
       "notes": "'Crowdin' is a proper noun/platform name, keep as-is",
       "status": "verified"
     },
+    "Adds up": {
+      "key": "Adds up",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:363",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "What is left in a fund carries over to the next month",
+      "notes": null,
+      "status": "verified"
+    },
+    "Adjust": {
+      "key": "Adjust",
+      "context": "Link on: Finance",
+      "file": "lib/finance/finance-page.dart:138",
+      "page": "Finance",
+      "component": "link",
+      "meaning": "Opens the monthly plan to change it",
+      "notes": null,
+      "status": "verified"
+    },
     "Adjust the overall keyboard scale": {
       "key": "Adjust the overall keyboard scale",
       "context": "Subtitle under 'Keyboard size' dropdown in keyboard settings",
@@ -309,6 +559,16 @@
       "component": "Dropdown subtitle text",
       "meaning": "Describes that the dropdown controls the overall size/scale of the in-app numeric keyboard",
       "notes": null,
+      "status": "verified"
+    },
+    "Affordable in %s": {
+      "key": "Affordable in %s",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:736, lib/finance/plan-page.dart:336",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
       "status": "verified"
     },
     "All": {
@@ -399,6 +659,16 @@
       "component": "view-all summary row label",
       "meaning": "Tapping shows all records across all wallets for the selected period",
       "notes": "Mirror of 'All tags'/'All categories' rows.",
+      "status": "verified"
+    },
+    "Already owned": {
+      "key": "Already owned",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:401",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Kind of trade: shares bought before using the app",
+      "notes": null,
       "status": "verified"
     },
     "Already predefined for app start": {
@@ -650,6 +920,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Assets": {
+      "key": "Assets",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:100",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Everything the user owns",
+      "notes": null,
+      "status": "verified"
+    },
     "Assign %s to all wallets that have no currency set?": {
       "key": "Assign %s to all wallets that have no currency set?",
       "context": null,
@@ -750,6 +1030,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Average %s": {
+      "key": "Average %s",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:233",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Average cost of one share",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "Average of %s": {
       "key": "Average of %s",
       "context": null,
@@ -789,6 +1079,36 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Average of the last %s months. What funds pay is not included.": {
+      "key": "Average of the last %s months. What funds pay is not included.",
+      "context": "Text on: Finance > Monthly plan",
+      "file": "lib/finance/plan-page.dart:274",
+      "page": "Finance > Monthly plan",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "Average price per share": {
+      "key": "Average price per share",
+      "context": "Label or button on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:646",
+      "page": "Finance > Stocks and ETFs",
+      "component": "label or button",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Back to the wish list": {
+      "key": "Back to the wish list",
+      "context": "Tooltip on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:236",
+      "page": "Finance > Goals",
+      "component": "tooltip",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "Back up now": {
       "key": "Back up now",
@@ -853,6 +1173,16 @@
       "notes": "Keep %s as a placeholder for the date; date itself is formatted separately via DateFormat.yMMMd and is not part of this translated string.",
       "status": "verified"
     },
+    "Based on the %s you usually spend a month. What funds pay is not included.": {
+      "key": "Based on the %s you usually spend a month. What funds pay is not included.",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:490",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "Between Categories and Tags": {
       "key": "Between Categories and Tags",
       "context": "Filter Logic label: whether categories and tags combine with AND or OR",
@@ -903,6 +1233,36 @@
       "notes": "Short label; keep it brief",
       "status": "verified"
     },
+    "Bought": {
+      "key": "Bought",
+      "context": "Row or page title on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:226",
+      "page": "Finance > Goals",
+      "component": "row or page title",
+      "meaning": "Wishes that were bought",
+      "notes": null,
+      "status": "verified"
+    },
+    "Bought it, add the entry": {
+      "key": "Bought it, add the entry",
+      "context": "Button on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:74",
+      "page": "Finance > Goals",
+      "component": "button",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Bought: %s": {
+      "key": "Bought: %s",
+      "context": "Row or page title on: Finance",
+      "file": "lib/finance/finance-page.dart:358",
+      "page": "Finance",
+      "component": "row or page title",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "Budget": {
       "key": "Budget",
       "context": "Pin row for the per-budget widget type",
@@ -940,6 +1300,16 @@
       "notes": null,
       "status": "verified"
     },
+    "Budget not spent yet": {
+      "key": "Budget not spent yet",
+      "context": "Text on: Insights",
+      "file": "lib/statistics/insights-page.dart:601",
+      "page": "Insights",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Budget widget": {
       "key": "Budget widget",
       "context": "Instance row title prefix, followed by the instance id",
@@ -964,6 +1334,16 @@
       ],
       "status": "verified"
     },
+    "Budgets by category": {
+      "key": "Budgets by category",
+      "context": "Row or page title on: Finance",
+      "file": "lib/finance/finance-page.dart:171",
+      "page": "Finance",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Button color": {
       "key": "Button color",
       "context": "Dropdown title for choosing the in-app keyboard's button color",
@@ -981,6 +1361,16 @@
       "page": "Settings > Keyboard Settings",
       "component": "DropdownCustomizationItem title",
       "meaning": "Label for the setting that controls the color of the digits/symbols printed on the keyboard buttons",
+      "notes": null,
+      "status": "verified"
+    },
+    "Buy": {
+      "key": "Buy",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:399",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Kind of trade: buying shares",
       "notes": null,
       "status": "verified"
     },
@@ -1002,6 +1392,26 @@
       "component": "text field label",
       "meaning": "Letter or emoji used in place of an icon",
       "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Check my savings": {
+      "key": "Check my savings",
+      "context": "Row or page title on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:68",
+      "page": "Finance > Funds",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Checked on %s": {
+      "key": "Checked on %s",
+      "context": "Card note on: Finance",
+      "file": "lib/finance/finance-page.dart:199",
+      "page": "Finance",
+      "component": "card note",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
       "status": "verified"
     },
     "Checked when you open the app, nothing runs in the background": {
@@ -1311,6 +1721,16 @@
       "meaning": "Body of the restart dialog",
       "notes": "Manual restart instruction."
     },
+    "Closing price of %s": {
+      "key": "Closing price of %s",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:196",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "Code & translation": {
       "key": "Code & translation",
       "context": "Contributor role shown when a code contributor also provided a translation",
@@ -1386,6 +1806,26 @@
       "same_as_english_locales": [
         "ca"
       ],
+      "status": "verified"
+    },
+    "Commission and tax": {
+      "key": "Commission and tax",
+      "context": "Label of a value on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:491",
+      "page": "Finance > Stocks and ETFs",
+      "component": "label of a value",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Compare with your bank now and then. A difference goes to general savings.": {
+      "key": "Compare with your bank now and then. A difference goes to general savings.",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:70",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Continue": {
@@ -1752,6 +2192,16 @@
       "notes": "Always plural, used together with a numeric field, e.g. '6' + 'Days'.",
       "status": "verified"
     },
+    "Decide how much of each salary goes to the budget, savings and funds.": {
+      "key": "Decide how much of each salary goes to the budget, savings and funds.",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:143",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Decide whether the tabs show their labels": {
       "key": "Decide whether the tabs show their labels",
       "context": "setting subtitle on: Settings > Navigation",
@@ -1892,6 +2342,16 @@
       "notes": "Keep the %s placeholder",
       "status": "verified"
     },
+    "Delete %s?": {
+      "key": "Delete %s?",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:317, lib/finance/goal-sheets.dart:37",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "Delete Profile": {
       "key": "Delete Profile",
       "context": null,
@@ -1972,6 +2432,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Delete this trade?": {
+      "key": "Delete this trade?",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:470",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Deleting the category you will remove all the associated records": {
       "key": "Deleting the category you will remove all the associated records",
       "context": null,
@@ -1981,6 +2451,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Deposits": {
+      "key": "Deposits",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:98, lib/finance/fund-sheets.dart:156",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "All money in banks and cash together; not the budget type \"Savings\"",
+      "notes": null,
+      "status": "verified"
     },
     "Deselect all": {
       "key": "Deselect all",
@@ -2041,6 +2521,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Dividend of %s": {
+      "key": "Dividend of %s",
+      "context": "Text on: Add record > Paid from",
+      "file": "lib/finance/source-picker.dart:64",
+      "page": "Add record > Paid from",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "Dividends": {
       "key": "Dividends",
       "context": "Category name on: Add record > Starter categories",
@@ -2049,6 +2539,26 @@
       "component": "category name",
       "meaning": "Income from shares",
       "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Dividends this year": {
+      "key": "Dividends this year",
+      "context": "Label of a value on: Finance",
+      "file": "lib/finance/finance-page.dart:563, lib/finance/stocks-page.dart:282",
+      "page": "Finance",
+      "component": "label of a value",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Dividends, commissions and tax included": {
+      "key": "Dividends, commissions and tax included",
+      "context": "Card note on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:354",
+      "page": "Finance > Stocks and ETFs",
+      "component": "card note",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Do you really want to archive the category?": {
@@ -2140,6 +2650,16 @@
       "notes": "Standard completion button label",
       "status": "verified"
     },
+    "Drag to change the order": {
+      "key": "Drag to change the order",
+      "context": "Tooltip on: Finance",
+      "file": "lib/finance/finance-page.dart:336",
+      "page": "Finance",
+      "component": "tooltip",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Drinks": {
       "key": "Drinks",
       "context": "Category name on: Add record > Starter categories",
@@ -2159,6 +2679,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "ETFs": {
+      "key": "ETFs",
+      "context": "Row or page title on: Finance",
+      "file": "lib/finance/finance-page.dart:505",
+      "page": "Finance",
+      "component": "row or page title",
+      "meaning": "Exchange-traded funds",
+      "notes": null,
+      "status": "verified"
     },
     "CSV already imported": {
       "key": "CSV already imported",
@@ -2198,6 +2728,46 @@
       "component": "row title",
       "meaning": "Last day of the budget",
       "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Enough for %s without any income": {
+      "key": "Enough for %s without any income",
+      "context": "Card note on: Finance",
+      "file": "lib/finance/finance-page.dart:477",
+      "page": "Finance",
+      "component": "card note",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "Enter a goal": {
+      "key": "Enter a goal",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:378",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Enter a monthly amount or a goal": {
+      "key": "Enter a monthly amount or a goal",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:646",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Enter a name": {
+      "key": "Enter a name",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:640, lib/finance/goal-sheets.dart:376",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Enter an amount": {
@@ -2260,6 +2830,66 @@
       "notes": "Short label; keep it brief",
       "status": "verified"
     },
+    "For example a deposit abroad or a policy. Update the value whenever you like.": {
+      "key": "For example a deposit abroad or a policy. Update the value whenever you like.",
+      "context": "Row or page title on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:634",
+      "page": "Finance > Goals",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "For example: Headphones": {
+      "key": "For example: Headphones",
+      "context": "Text field hint on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:178",
+      "page": "Finance > Goals",
+      "component": "text field hint",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "For example: Student loan paid off": {
+      "key": "For example: Student loan paid off",
+      "context": "Text field hint on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:434",
+      "page": "Finance > Goals",
+      "component": "text field hint",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "For example: Travel fund": {
+      "key": "For example: Travel fund",
+      "context": "Text field hint on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:684",
+      "page": "Finance > Funds",
+      "component": "text field hint",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "For shares bought earlier. Your savings do not change.": {
+      "key": "For shares bought earlier. Your savings do not change.",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:614",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "For things that do not happen every month, such as travel. What you save up does not strain the budget later.": {
+      "key": "For things that do not happen every month, such as travel. What you save up does not strain the budget later.",
+      "context": "Text on: Finance > Monthly plan",
+      "file": "lib/finance/plan-page.dart:291",
+      "page": "Finance > Monthly plan",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "General": {
       "key": "General",
       "context": "Icon group title on: Category editor > Icon groups",
@@ -2268,6 +2898,36 @@
       "component": "icon group title",
       "meaning": "Icons for anything",
       "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "General savings": {
+      "key": "General savings",
+      "context": "Row or page title on: Finance",
+      "file": "lib/finance/finance-page.dart:241, lib/finance/fund-sheets.dart:114, lib/finance/goal-sheets.dart:51",
+      "page": "Finance",
+      "component": "row or page title",
+      "meaning": "Deposits without a specific purpose",
+      "notes": null,
+      "status": "verified"
+    },
+    "General savings has only %s. Move money there first.": {
+      "key": "General savings has only %s. Move money there first.",
+      "context": "Error message on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:578",
+      "page": "Finance > Stocks and ETFs",
+      "component": "error message",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "General savings has to cover the difference.": {
+      "key": "General savings has to cover the difference.",
+      "context": "Text on: Finance > Monthly plan",
+      "file": "lib/finance/plan-page.dart:173",
+      "page": "Finance > Monthly plan",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Groceries": {
@@ -2380,6 +3040,16 @@
       "notes": "Lower case in English because it sits inside a sentence",
       "status": "verified"
     },
+    "more than 100 years": {
+      "key": "more than 100 years",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:577",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Left to spend this month": {
       "key": "Left to spend this month",
       "context": "Title on: Home > Monthly budget card",
@@ -2440,6 +3110,26 @@
       "notes": "Short label; keep it brief",
       "status": "verified"
     },
+    "Monthly income": {
+      "key": "Monthly income",
+      "context": "Label of a value on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:109, lib/finance/plan-page.dart:201",
+      "page": "Finance > Funds",
+      "component": "label of a value",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Monthly plan": {
+      "key": "Monthly plan",
+      "context": "Card title on: Finance",
+      "file": "lib/finance/finance-page.dart:137, lib/finance/fund-sheets.dart:396, lib/finance/plan-page.dart:136",
+      "page": "Finance",
+      "component": "card title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "More": {
       "key": "More",
       "context": "Button tooltip on: Monthly budget sheet",
@@ -2448,6 +3138,16 @@
       "component": "button tooltip",
       "meaning": "Raise the budget by one step",
       "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "More is set aside than there is": {
+      "key": "More is set aside than there is",
+      "context": "Row subtitle on: Finance",
+      "file": "lib/finance/finance-page.dart:243",
+      "page": "Finance",
+      "component": "row subtitle",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Net total": {
@@ -2478,6 +3178,36 @@
       "component": "button and page title",
       "meaning": "Create a category",
       "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "New entries in these categories use the fund instead of the monthly budget. You can change it for each entry.": {
+      "key": "New entries in these categories use the fund instead of the monthly budget. You can change it for each entry.",
+      "context": "Row or page title on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:598",
+      "page": "Finance > Funds",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "New fund": {
+      "key": "New fund",
+      "context": "Label or button on: Finance",
+      "file": "lib/finance/finance-page.dart:279, lib/finance/fund-sheets.dart:679, lib/finance/goal-sheets.dart:205",
+      "page": "Finance",
+      "component": "label or button",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "New milestone": {
+      "key": "New milestone",
+      "context": "Card title on: Finance",
+      "file": "lib/finance/finance-page.dart:370, lib/finance/goal-sheets.dart:396",
+      "page": "Finance",
+      "component": "card title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "New Wallet": {
@@ -2640,6 +3370,16 @@
       "notes": "Short label; keep it brief",
       "status": "verified"
     },
+    "Start": {
+      "key": "Start",
+      "context": "Link on: Finance",
+      "file": "lib/finance/finance-page.dart:138",
+      "page": "Finance",
+      "component": "link",
+      "meaning": "Opens a page to set something up",
+      "notes": null,
+      "status": "verified"
+    },
     "Tap the ones you use to add them": {
       "key": "Tap the ones you use to add them",
       "context": "Hint on: Add record",
@@ -2668,6 +3408,16 @@
       "component": "message",
       "meaning": "Authentication is needed",
       "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "The budget counts at once. Funds get their share when the next salary is entered.": {
+      "key": "The budget counts at once. Funds get their share when the next salary is entered.",
+      "context": "Text on: Finance > Monthly plan",
+      "file": "lib/finance/plan-page.dart:307",
+      "page": "Finance > Monthly plan",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "the period before": {
@@ -2780,6 +3530,46 @@
       "notes": "Short label; keep it brief",
       "status": "verified"
     },
+    "You are already there. Aim a little higher.": {
+      "key": "You are already there. Aim a little higher.",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:380",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "You can buy it now": {
+      "key": "You can buy it now",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:734, lib/finance/plan-page.dart:334",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "You decide when this one is done.": {
+      "key": "You decide when this one is done.",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:305",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "You do not hold that many shares": {
+      "key": "You do not hold that many shares",
+      "context": "Error message on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:590",
+      "page": "Finance > Stocks and ETFs",
+      "component": "error message",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "You usually spend %s a month": {
       "key": "You usually spend %s a month",
       "context": "Helper text on: Monthly budget sheet",
@@ -2860,6 +3650,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Edit fund": {
+      "key": "Edit fund",
+      "context": "Row or page title on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:679",
+      "page": "Finance > Funds",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Edit record": {
       "key": "Edit record",
       "context": null,
@@ -2879,6 +3679,36 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Edit wish": {
+      "key": "Edit wish",
+      "context": "Row or page title on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:173",
+      "page": "Finance > Goals",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Emergency fund": {
+      "key": "Emergency fund",
+      "context": "Row or page title on: Finance",
+      "file": "lib/finance/finance-page.dart:263, lib/finance/finance-widgets.dart:57, lib/finance/fund-sheets.dart:116",
+      "page": "Finance",
+      "component": "row or page title",
+      "meaning": "Money kept untouched for emergencies",
+      "notes": null,
+      "status": "verified"
+    },
+    "Emergency fund for %s": {
+      "key": "Emergency fund for %s",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:265",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
     },
     "Enable Budgets": {
       "key": "Enable Budgets",
@@ -2960,6 +3790,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Enter dividends as income in a category such as Dividends, and they are counted here.": {
+      "key": "Enter dividends as income in a category such as Dividends, and they are counted here.",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:298",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Enter how much 1 unit of each currency equals in %s": {
       "key": "Enter how much 1 unit of each currency equals in %s",
       "context": null,
@@ -2970,6 +3810,46 @@
       "notes": null,
       "status": "pending"
     },
+    "Enter it once. Your entries add to it and take from it from then on.": {
+      "key": "Enter it once. Your entries add to it and take from it from then on.",
+      "context": "Card note on: Finance",
+      "file": "lib/finance/finance-page.dart:183",
+      "page": "Finance",
+      "component": "card note",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Enter my savings": {
+      "key": "Enter my savings",
+      "context": "Link on: Finance",
+      "file": "lib/finance/finance-page.dart:184, lib/finance/fund-sheets.dart:68",
+      "page": "Finance",
+      "component": "link",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Enter the symbol, the shares and the price": {
+      "key": "Enter the symbol, the shares and the price",
+      "context": "Error message on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:561",
+      "page": "Finance > Stocks and ETFs",
+      "component": "error message",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Enter your monthly income first": {
+      "key": "Enter your monthly income first",
+      "context": "Message on: Finance > Monthly plan",
+      "file": "lib/finance/plan-page.dart:105",
+      "page": "Finance > Monthly plan",
+      "component": "message",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Enter your password here": {
       "key": "Enter your password here",
       "context": null,
@@ -2979,6 +3859,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Entered for later this month": {
+      "key": "Entered for later this month",
+      "context": "Row or page title on: Finance",
+      "file": "lib/finance/finance-page.dart:236, lib/finance/fund-sheets.dart:161",
+      "page": "Finance",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "Estimate the part of the period that has not happened yet": {
       "key": "Estimate the part of the period that has not happened yet",
@@ -3079,6 +3969,26 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Everyday expenses use the monthly budget. Categories linked to a fund are paid by the fund and leave the budget alone.": {
+      "key": "Everyday expenses use the monthly budget. Categories linked to a fund are paid by the fund and leave the budget alone.",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:123",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Everyday spending": {
+      "key": "Everyday spending",
+      "context": "Text on: Add record > Paid from",
+      "file": "lib/finance/source-picker.dart:71",
+      "page": "Add record > Paid from",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "Expense": {
       "key": "Expense",
@@ -3220,6 +4130,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Finance": {
+      "key": "Finance",
+      "context": "Label or button on: Navigation bar",
+      "file": "lib/shell.dart:439, lib/finance/finance-page.dart:82",
+      "page": "Navigation bar",
+      "component": "label or button",
+      "meaning": "Tab about savings, goals and assets",
+      "notes": null,
+      "status": "verified"
+    },
     "First Day of Week": {
       "key": "First Day of Week",
       "context": null,
@@ -3238,6 +4158,16 @@
       "notes": "Shown only with a custom copy folder set.",
       "file": "lib/settings/backup-page.dart",
       "page": "Settings > Backup > Database",
+      "status": "verified"
+    },
+    "Follows your entries": {
+      "key": "Follows your entries",
+      "context": "Card note on: Finance",
+      "file": "lib/finance/finance-page.dart:198",
+      "page": "Finance",
+      "component": "card note",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Forecast": {
@@ -3270,6 +4200,66 @@
       "notes": "Translate the connecting words naturally for the target language while preserving both placeholders.",
       "status": "verified"
     },
+    "From each salary": {
+      "key": "From each salary",
+      "context": "Label of a value on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:345",
+      "page": "Finance > Funds",
+      "component": "label of a value",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "From the budget, %s left afterwards": {
+      "key": "From the budget, %s left afterwards",
+      "context": "Text on: Add record > Paid from",
+      "file": "lib/finance/source-picker.dart:119",
+      "page": "Add record > Paid from",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "From the budget, %s over": {
+      "key": "From the budget, %s over",
+      "context": "Text on: Add record > Paid from",
+      "file": "lib/finance/source-picker.dart:118",
+      "page": "Add record > Paid from",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "Full in %s": {
+      "key": "Full in %s",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:352, lib/finance/plan-page.dart:344",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "Funds": {
+      "key": "Funds",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:115, lib/finance/plan-page.dart:218, lib/statistics/insights-page.dart:603",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Money set aside for a purpose, not investment funds",
+      "notes": null,
+      "status": "verified"
+    },
+    "Gained or lost by selling": {
+      "key": "Gained or lost by selling",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:365",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Generate and display upcoming recurrent records (they will be included in statistics)": {
       "key": "Generate and display upcoming recurrent records (they will be included in statistics)",
       "context": null,
@@ -3279,6 +4269,56 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Goal %s": {
+      "key": "Goal %s",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:22",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "Goal (optional)": {
+      "key": "Goal (optional)",
+      "context": "Text field label on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:689",
+      "page": "Finance > Funds",
+      "component": "text field label",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Goals": {
+      "key": "Goals",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:99",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Wishes and milestones",
+      "notes": null,
+      "status": "verified"
+    },
+    "Goes online only when you tap.": {
+      "key": "Goes online only when you tap.",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:202",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Goes to %s": {
+      "key": "Goes to %s",
+      "context": "Text on: Add record > Paid from",
+      "file": "lib/finance/source-picker.dart:89",
+      "page": "Add record > Paid from",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
     },
     "Got problems? Check out the logs": {
       "key": "Got problems? Check out the logs",
@@ -3310,6 +4350,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Grows every month by": {
+      "key": "Grows every month by",
+      "context": "Label of a value on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:63",
+      "page": "Finance > Goals",
+      "component": "label of a value",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Hidden": {
       "key": "Hidden",
       "context": "Edit Wallet page switch that keeps a wallet out of wallet lists, totals and ordinary pickers",
@@ -3339,6 +4389,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Holdings": {
+      "key": "Holdings",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:130",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Shares the user holds",
+      "notes": null,
+      "status": "verified"
     },
     "Home": {
       "key": "Home",
@@ -3370,6 +4430,16 @@
       "notes": null,
       "status": "pending"
     },
+    "How it is split": {
+      "key": "How it is split",
+      "context": "Link on: Finance",
+      "file": "lib/finance/finance-page.dart:210, lib/finance/fund-sheets.dart:106",
+      "page": "Finance",
+      "component": "link",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "How long do you want to keep backups": {
       "key": "How long do you want to keep backups",
       "context": null,
@@ -3380,6 +4450,16 @@
       "notes": null,
       "status": "pending"
     },
+    "How long it should last": {
+      "key": "How long it should last",
+      "context": "Label or button on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:508",
+      "page": "Finance > Funds",
+      "component": "label or button",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "How many categories/tags to be displayed": {
       "key": "How many categories/tags to be displayed",
       "context": null,
@@ -3389,6 +4469,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "How much do you have now?": {
+      "key": "How much do you have now?",
+      "context": "Label or button on: Finance",
+      "file": "lib/finance/finance-page.dart:182",
+      "page": "Finance",
+      "component": "label or button",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "Icon": {
       "key": "Icon",
@@ -3473,6 +4563,16 @@
       "notes": "Shown with progress indicator during import",
       "status": "verified"
     },
+    "In it now": {
+      "key": "In it now",
+      "context": "Label of a value on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:344, lib/finance/goal-sheets.dart:57",
+      "page": "Finance > Funds",
+      "component": "label of a value",
+      "meaning": "Current balance of a fund",
+      "notes": null,
+      "status": "verified"
+    },
     "InApp keyboard": {
       "key": "InApp keyboard",
       "context": "Option in the amount-input keyboard type dropdown",
@@ -3532,6 +4632,46 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "It comes from general savings and is not an expense.": {
+      "key": "It comes from general savings and is not an expense.",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:256",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "It is done": {
+      "key": "It is done",
+      "context": "Button on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:323",
+      "page": "Finance > Goals",
+      "component": "button",
+      "meaning": "Marks a custom milestone as done",
+      "notes": null,
+      "status": "verified"
+    },
+    "It is removed from the wish list.": {
+      "key": "It is removed from the wish list.",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:38",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "It returns to general savings and is not income.": {
+      "key": "It returns to general savings and is not income.",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:257",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "Keep records in default wallet": {
       "key": "Keep records in default wallet",
@@ -3623,6 +4763,16 @@
       "notes": "Keep trailing space and colon like the backup counterpart.",
       "status": "verified"
     },
+    "Latest changes": {
+      "key": "Latest changes",
+      "context": "Card title on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:392",
+      "page": "Finance > Funds",
+      "component": "card title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Left": {
       "key": "Left",
       "context": "Currency symbol position option",
@@ -3631,6 +4781,16 @@
       "component": "currencySymbolPosition dropdown",
       "meaning": "Position currency symbol to the LEFT of amount (e.g., $100)",
       "notes": "Positional context, pair with 'Default' and 'Right'",
+      "status": "verified"
+    },
+    "Left at the end of the month": {
+      "key": "Left at the end of the month",
+      "context": "Label of a value on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:362",
+      "page": "Finance > Funds",
+      "component": "label of a value",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Light": {
@@ -3651,6 +4811,26 @@
       "component": "Color dropdown option",
       "meaning": "A light shade of grey used as a fixed color choice",
       "notes": "Pairs with 'Dark grey' in the button color dropdown, and with 'Grey' in the background dropdown",
+      "status": "verified"
+    },
+    "Limit what you spend each month": {
+      "key": "Limit what you spend each month",
+      "context": "Row subtitle on: Settings > Customization",
+      "file": "lib/settings/customization-page.dart:831",
+      "page": "Settings > Customization",
+      "component": "row subtitle",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Limits for single categories or tags": {
+      "key": "Limits for single categories or tags",
+      "context": "Row subtitle on: Finance",
+      "file": "lib/finance/finance-page.dart:172",
+      "page": "Finance",
+      "component": "row subtitle",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Live Preview": {
@@ -3794,6 +4974,16 @@
       "component": "TextField hint",
       "meaning": "Prompt user to enter a name for their column mapping preset",
       "notes": "Short hint text in input field",
+      "status": "verified"
+    },
+    "Market value": {
+      "key": "Market value",
+      "context": "Label of a value on: Finance",
+      "file": "lib/finance/finance-page.dart:560, lib/finance/stocks-page.dart:178",
+      "page": "Finance",
+      "component": "label of a value",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Median": {
@@ -3950,6 +5140,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Move some to": {
+      "key": "Move some to",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:171",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Move to wallet": {
       "key": "Move to wallet",
       "context": null,
@@ -4040,6 +5240,16 @@
       "component": "OutlinedButton label",
       "meaning": "Show the next sample row to preview how mapping applies",
       "notes": "Short button label - keep concise",
+      "status": "verified"
+    },
+    "Next: %s": {
+      "key": "Next: %s",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:562",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
       "status": "verified"
     },
     "No": {
@@ -4176,6 +5386,16 @@
       "notes": "Appears in the load mapping dialog when list is empty",
       "status": "verified"
     },
+    "No stock chosen": {
+      "key": "No stock chosen",
+      "context": "Row or page title on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:327",
+      "page": "Finance > Stocks and ETFs",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "No tags applied.": {
       "key": "No tags applied.",
       "context": null,
@@ -4256,6 +5476,36 @@
       "notes": null,
       "status": "pending"
     },
+    "Not about amounts. You tick it off yourself.": {
+      "key": "Not about amounts. You tick it off yourself.",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:424",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Not entered yet": {
+      "key": "Not entered yet",
+      "context": "Row subtitle on: Finance",
+      "file": "lib/finance/finance-page.dart:498",
+      "page": "Finance",
+      "component": "row subtitle",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Not known yet": {
+      "key": "Not known yet",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:70",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Not repeat": {
       "key": "Not repeat",
       "context": null,
@@ -4275,6 +5525,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Not yet": {
+      "key": "Not yet",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:388",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "A custom milestone is not done",
+      "notes": null,
+      "status": "verified"
     },
     "Number keyboard": {
       "key": "Number keyboard",
@@ -4326,6 +5586,26 @@
       "notes": null,
       "status": "pending"
     },
+    "Only months with a salary count.": {
+      "key": "Only months with a salary count.",
+      "context": "Text on: Insights",
+      "file": "lib/statistics/insights-page.dart:633",
+      "page": "Insights",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Only the monthly budget is used up by everyday spending. Funds and savings are separate.": {
+      "key": "Only the monthly budget is used up by everyday spending. Funds and savings are separate.",
+      "context": "Text on: Add record > Paid from",
+      "file": "lib/finance/source-picker.dart:183",
+      "page": "Add record > Paid from",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Order by": {
       "key": "Order by",
       "context": null,
@@ -4354,6 +5634,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Other asset": {
+      "key": "Other asset",
+      "context": "Label or button on: Finance",
+      "file": "lib/finance/finance-page.dart:536, lib/finance/goal-sheets.dart:633",
+      "page": "Finance",
+      "component": "label or button",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "Other currencies": {
       "key": "Other currencies",
@@ -4416,6 +5706,36 @@
       "notes": "See lib/components/keyboard-settings-page.dart:89 (index 7 resolves to Theme.of(context).scaffoldBackgroundColor)",
       "status": "verified"
     },
+    "Paid from": {
+      "key": "Paid from",
+      "context": "Label of a value on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:56, lib/finance/source-picker.dart:73",
+      "page": "Finance > Goals",
+      "component": "label of a value",
+      "meaning": "Which money pays: budget, savings or a fund",
+      "notes": null,
+      "status": "verified"
+    },
+    "Paid from general savings": {
+      "key": "Paid from general savings",
+      "context": "Text on: Add record > Paid from",
+      "file": "lib/finance/source-picker.dart:107",
+      "page": "Add record > Paid from",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Paid from general savings. Not an expense, and outside the budget.": {
+      "key": "Paid from general savings. Not an expense, and outside the budget.",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:612",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Parsing CSV data": {
       "context": "Loading text shown during CSV file parsing",
       "file": "lib/settings/csv_import/csv_mapping_screen.dart:445",
@@ -4442,6 +5762,26 @@
       "component": "Action card button",
       "meaning": "Use CSV text currently copied to clipboard",
       "notes": "Standard clipboard terminology",
+      "status": "verified"
+    },
+    "Pays automatically for": {
+      "key": "Pays automatically for",
+      "context": "Label of a value on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:356",
+      "page": "Finance > Funds",
+      "component": "label of a value",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Pays for %s": {
+      "key": "Pays for %s",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:20",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
       "status": "verified"
     },
     "Phone keyboard (with math symbols)": {
@@ -4663,6 +6003,46 @@
       "notes": "Translate as temporal navigation, not as a generic sequence label.",
       "status": "verified"
     },
+    "Price": {
+      "key": "Price",
+      "context": "Label of a value on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:55",
+      "page": "Finance > Goals",
+      "component": "label of a value",
+      "meaning": "Price of a wish",
+      "notes": null,
+      "status": "verified"
+    },
+    "Price per share": {
+      "key": "Price per share",
+      "context": "Text field label on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:447",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text field label",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Prices updated.": {
+      "key": "Prices updated.",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:91",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Prices were just updated.": {
+      "key": "Prices were just updated.",
+      "context": "Message on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:80",
+      "page": "Finance > Stocks and ETFs",
+      "component": "message",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Privacy": {
       "key": "Privacy",
       "context": "Privacy subsection header in the Customization settings page",
@@ -4716,6 +6096,26 @@
       "notes": null,
       "status": "pending"
     },
+    "Put in": {
+      "key": "Put in",
+      "context": "Button on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:274",
+      "page": "Finance > Funds",
+      "component": "button",
+      "meaning": "Move money from general savings into a fund",
+      "notes": null,
+      "status": "verified"
+    },
+    "Put into %s": {
+      "key": "Put into %s",
+      "context": "Row or page title on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:253",
+      "page": "Finance > Funds",
+      "component": "row or page title",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "Raw database file for advanced use. Not a backup, and it cannot be encrypted.": {
       "key": "Raw database file for advanced use. Not a backup, and it cannot be encrypted.",
       "context": "Explainer under the Database section header",
@@ -4724,6 +6124,66 @@
       "component": "Explanatory body text",
       "meaning": "The database file is raw SQLite for advanced use, distinct from encrypted backups",
       "notes": "Must prevent mistaking it for a restorable encrypted backup.",
+      "status": "verified"
+    },
+    "Reached": {
+      "key": "Reached",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:350, lib/finance/plan-page.dart:343",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "The goal is reached",
+      "notes": null,
+      "status": "verified"
+    },
+    "Reached on %s": {
+      "key": "Reached on %s",
+      "context": "Row subtitle on: Finance",
+      "file": "lib/finance/finance-page.dart:404, lib/finance/goal-sheets.dart:309",
+      "page": "Finance",
+      "component": "row subtitle",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "Reached when everything you own adds up to this amount.": {
+      "key": "Reached when everything you own adds up to this amount.",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:421",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Reached when the dividends of one year add up to this amount.": {
+      "key": "Reached when the dividends of one year add up to this amount.",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:423",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Reached when the emergency fund lasts this many months.": {
+      "key": "Reached when the emergency fund lasts this many months.",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:422",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Realized": {
+      "key": "Realized",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:365",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Profit or loss of shares that were sold",
+      "notes": null,
       "status": "verified"
     },
     "Record name": {
@@ -4833,6 +6293,16 @@
       "component": "Button label",
       "meaning": "Manual refresh button",
       "notes": "Re-renders all widget images now."
+    },
+    "Register what you hold to see its value, dividends and results.": {
+      "key": "Register what you hold to see its value, dividends and results.",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:555",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "Remove %s from your currencies?": {
       "key": "Remove %s from your currencies?",
@@ -4964,6 +6434,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Salary growth": {
+      "key": "Salary growth",
+      "context": "Card title on: Insights",
+      "file": "lib/statistics/insights-page.dart:624",
+      "page": "Insights",
+      "component": "card title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Saturday": {
       "key": "Saturday",
       "context": null,
@@ -5011,6 +6491,16 @@
       "notes": "Visible only with automatic backup on.",
       "file": "lib/settings/backup-page.dart",
       "page": "Settings > Backup > Database",
+      "status": "verified"
+    },
+    "Save this price": {
+      "key": "Save this price",
+      "context": "Button on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:451",
+      "page": "Finance > Stocks and ETFs",
+      "component": "button",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Saving": {
@@ -5362,6 +6852,26 @@
       "notes": null,
       "status": "pending"
     },
+    "Selected": {
+      "key": "Selected",
+      "context": "Text on: Add record > Paid from",
+      "file": "lib/finance/source-picker.dart:173",
+      "page": "Add record > Paid from",
+      "component": "text",
+      "meaning": "Screen reader label of the current choice",
+      "notes": null,
+      "status": "verified"
+    },
+    "Sell": {
+      "key": "Sell",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:400",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Kind of trade: selling shares",
+      "notes": null,
+      "status": "verified"
+    },
     "Set as predefined for app start": {
       "key": "Set as predefined for app start",
       "context": null,
@@ -5381,6 +6891,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Set one and the app tells you when you get there.": {
+      "key": "Set one and the app tells you when you get there.",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:379",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "Set up": {
       "key": "Set up",
@@ -5421,6 +6941,36 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Shares": {
+      "key": "Shares",
+      "context": "Label of a value on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:489",
+      "page": "Finance > Stocks and ETFs",
+      "component": "label of a value",
+      "meaning": "Number of shares",
+      "notes": null,
+      "status": "verified"
+    },
+    "Shares you still hold": {
+      "key": "Shares you still hold",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:361",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Shares, cost and savings are calculated again without it.": {
+      "key": "Shares, cost and savings are calculated again without it.",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:471",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "Show active budgets": {
       "key": "Show active budgets",
@@ -5501,16 +7051,6 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
-    },
-    "Show budgets in the navigation bar": {
-      "key": "Show budgets in the navigation bar",
-      "context": "Subtitle explaining the Enable Budgets switch",
-      "file": "lib/settings/customization-page.dart",
-      "page": "Settings > Customization > Budgets",
-      "component": "Switch subtitle",
-      "meaning": "Explains that the switch controls visibility of the Budgets button in the main navigation bar",
-      "notes": null,
-      "status": "verified"
     },
     "Show categories with their own colors instead of the default palette": {
       "key": "Show categories with their own colors instead of the default palette",
@@ -5650,6 +7190,16 @@
       "notes": "Keep the %s placeholder exactly: the generated filter expression is inserted there. AND/OR/NOT tokens inside the expression are logic keywords and stay as-is.",
       "status": "verified"
     },
+    "Since the first entry": {
+      "key": "Since the first entry",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:368",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Skipped (duplicates)": {
       "context": "Result summary label for records that were duplicates and not imported",
       "file": "lib/settings/csv_import/csv_import_summary_screen.dart",
@@ -5738,6 +7288,36 @@
       "notes": null,
       "status": "pending"
     },
+    "Still missing": {
+      "key": "Still missing",
+      "context": "Label of a value on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:503, lib/finance/goal-sheets.dart:61",
+      "page": "Finance > Funds",
+      "component": "label of a value",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Stocks": {
+      "key": "Stocks",
+      "context": "Row or page title on: Finance",
+      "file": "lib/finance/finance-page.dart:512",
+      "page": "Finance",
+      "component": "row or page title",
+      "meaning": "Single company shares",
+      "notes": null,
+      "status": "verified"
+    },
+    "Stocks and ETFs": {
+      "key": "Stocks and ETFs",
+      "context": "Card title on: Finance",
+      "file": "lib/finance/finance-page.dart:547, lib/finance/stocks-page.dart:108",
+      "page": "Finance",
+      "component": "card title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Store the database on disk": {
       "key": "Store the database on disk",
       "context": "Action storing a database snapshot into the destination folder",
@@ -5807,6 +7387,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Symbol": {
+      "key": "Symbol",
+      "context": "Text field label on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:636",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text field label",
+      "meaning": "Trading code such as 0050",
+      "notes": null,
+      "status": "verified"
     },
     "Symbol (e.g., M)": {
       "key": "Symbol (e.g., M)",
@@ -5878,6 +7468,26 @@
       "notes": null,
       "status": "pending"
     },
+    "Take out": {
+      "key": "Take out",
+      "context": "Button on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:274",
+      "page": "Finance > Funds",
+      "component": "button",
+      "meaning": "Move money from a fund to general savings",
+      "notes": null,
+      "status": "verified"
+    },
+    "Take out of %s": {
+      "key": "Take out of %s",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:254",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "Tap a month to choose its banner image. Long-press to preview.": {
       "key": "Tap a month to choose its banner image. Long-press to preview.",
       "context": "Instruction text at the top of the monthly banner page",
@@ -5888,6 +7498,16 @@
       "notes": "Keep the two actions (tap to choose, long-press to preview) clear",
       "status": "verified"
     },
+    "Tap the button below to register your first shares.": {
+      "key": "Tap the button below to register your first shares.",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:183",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Target amount": {
       "key": "Target amount",
       "context": "Amount field on the new budget form",
@@ -5895,6 +7515,16 @@
       "page": "Budgets > New budget",
       "component": "Amount input label",
       "meaning": "The spending limit or saving goal for one budget period",
+      "notes": null,
+      "status": "verified"
+    },
+    "Target months": {
+      "key": "Target months",
+      "context": "Label or button on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:442",
+      "page": "Finance > Goals",
+      "component": "label or button",
+      "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
     },
@@ -5937,6 +7567,16 @@
       "component": "AlertDialog message",
       "meaning": "Warning when the target folder already holds a database",
       "notes": "Must convey: existing data wins, restart needed, no simultaneous access (corruption risk)."
+    },
+    "The money returns to general savings and is not income.": {
+      "key": "The money returns to general savings and is not income.",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:613",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "The selected folder is not writable. Please choose another one.": {
       "key": "The selected folder is not writable. Please choose another one.",
@@ -6055,6 +7695,26 @@
         "pt-PT"
       ]
     },
+    "Total assets": {
+      "key": "Total assets",
+      "context": "Label or button on: Finance",
+      "file": "lib/finance/finance-page.dart:473, lib/finance/goal-sheets.dart:403",
+      "page": "Finance",
+      "component": "label or button",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Total assets of %s": {
+      "key": "Total assets of %s",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:264",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "Total in $defaultCurrency": {
       "key": "Total in $defaultCurrency",
       "context": null,
@@ -6074,6 +7734,26 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Total result": {
+      "key": "Total result",
+      "context": "Label or button on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:352",
+      "page": "Finance > Stocks and ETFs",
+      "component": "label or button",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Trades": {
+      "key": "Trades",
+      "context": "Card title on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:250",
+      "page": "Finance > Stocks and ETFs",
+      "component": "card title",
+      "meaning": "List of purchases and sales",
+      "notes": null,
+      "status": "verified"
     },
     "Transfer": {
       "key": "Transfer",
@@ -6214,6 +7894,46 @@
       "notes": "Keep concise. Shown with a warning/error color.",
       "status": "verified"
     },
+    "Unrealized": {
+      "key": "Unrealized",
+      "context": "Label of a value on: Finance",
+      "file": "lib/finance/finance-page.dart:561, lib/finance/stocks-page.dart:360",
+      "page": "Finance",
+      "component": "label of a value",
+      "meaning": "Profit or loss of shares still held",
+      "notes": null,
+      "status": "verified"
+    },
+    "Up to %s": {
+      "key": "Up to %s",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:266",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "Update prices": {
+      "key": "Update prices",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:219",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Updated by hand, %s": {
+      "key": "Updated by hand, %s",
+      "context": "Row subtitle on: Finance",
+      "file": "lib/finance/finance-page.dart:520",
+      "page": "Finance",
+      "component": "row subtitle",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "Use Category Colors in Pie Chart": {
       "key": "Use Category Colors in Pie Chart",
       "context": null,
@@ -6242,6 +7962,16 @@
       "component": "DropdownMenuItem label in the per-currency decimal digits dropdown",
       "meaning": "Option meaning 'use the global decimal digits setting' instead of a per-currency override. %s is replaced with the current global digit count (e.g. 'Use global default (2)').",
       "notes": "Keep the %s placeholder intact; it is filled with a number via .fill().",
+      "status": "verified"
+    },
+    "Use it whenever you like": {
+      "key": "Use it whenever you like",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:244",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Use the default location": {
@@ -6282,6 +8012,16 @@
       "component": "walletBalanceMode dropdown option",
       "meaning": "For a fully elapsed period, show the wallet balance as it was at the end of that period (point-in-time snapshot)",
       "notes": "Pairs with 'Always the latest value'.",
+      "status": "verified"
+    },
+    "Value now": {
+      "key": "Value now",
+      "context": "Text field label on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:644",
+      "page": "Finance > Goals",
+      "component": "text field label",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "View or delete recurrent records": {
@@ -6393,6 +8133,16 @@
       "notes": "Always plural, used together with a numeric field, e.g. '3' + 'Weeks'.",
       "status": "verified"
     },
+    "What is left after everything that has a purpose.": {
+      "key": "What is left after everything that has a purpose.",
+      "context": "Row or page title on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:154",
+      "page": "Finance > Funds",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "What should happen to the records in this wallet? Transfer records involving this wallet will always be deleted.": {
       "key": "What should happen to the records in this wallet? Transfer records involving this wallet will always be deleted.",
       "context": null,
@@ -6412,6 +8162,56 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "What the money is for": {
+      "key": "What the money is for",
+      "context": "Card title on: Finance",
+      "file": "lib/finance/finance-page.dart:209",
+      "page": "Finance",
+      "component": "card title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "What would you like?": {
+      "key": "What would you like?",
+      "context": "Text field label on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:177",
+      "page": "Finance > Goals",
+      "component": "text field label",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "What you really have now": {
+      "key": "What you really have now",
+      "context": "Text field label on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:75",
+      "page": "Finance > Funds",
+      "component": "text field label",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Whatever is left of the budget at the end of the month becomes savings.": {
+      "key": "Whatever is left of the budget at the end of the month becomes savings.",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:124",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "When": {
+      "key": "When",
+      "context": "Label of a value on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:68",
+      "page": "Finance > Goals",
+      "component": "label of a value",
+      "meaning": "Label before the time a wish becomes affordable",
+      "notes": null,
+      "status": "verified"
     },
     "When deleting a record, add back its amount to the wallet balance": {
       "key": "When deleting a record, add back its amount to the wallet balance",
@@ -6453,6 +8253,46 @@
       "notes": null,
       "status": "pending"
     },
+    "When your salary is entered, the funds and the emergency fund get their share. The rest stays in savings.": {
+      "key": "When your salary is entered, the funds and the emergency fund get their share. The rest stays in savings.",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:122",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Where it goes": {
+      "key": "Where it goes",
+      "context": "Text on: Add record > Paid from",
+      "file": "lib/finance/source-picker.dart:73",
+      "page": "Add record > Paid from",
+      "component": "text",
+      "meaning": "Which purpose an income is added to",
+      "notes": null,
+      "status": "verified"
+    },
+    "Where it is": {
+      "key": "Where it is",
+      "context": "Card title on: Finance",
+      "file": "lib/finance/finance-page.dart:483",
+      "page": "Finance",
+      "component": "card title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Where the balance went": {
+      "key": "Where the balance went",
+      "context": "Card title on: Insights",
+      "file": "lib/statistics/insights-page.dart:591",
+      "page": "Insights",
+      "component": "card title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "White": {
       "key": "White",
       "context": "Color name option shared by the keyboard background, button, and text color dropdowns",
@@ -6461,6 +8301,46 @@
       "component": "Color dropdown option",
       "meaning": "The color white, used as a fixed color choice for keyboard customization",
       "notes": "Simple color name",
+      "status": "verified"
+    },
+    "Wish list": {
+      "key": "Wish list",
+      "context": "Card title on: Finance",
+      "file": "lib/finance/finance-page.dart:302",
+      "page": "Finance",
+      "component": "card title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Wish: %s": {
+      "key": "Wish: %s",
+      "context": "Label of a value on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:367",
+      "page": "Finance > Funds",
+      "component": "label of a value",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "Wishes at the top are paid for first.": {
+      "key": "Wishes at the top are paid for first.",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:349",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Wishes that come first": {
+      "key": "Wishes that come first",
+      "context": "Label of a value on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:59",
+      "page": "Finance > Goals",
+      "component": "label of a value",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "With space": {
@@ -6532,6 +8412,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "You made it. Congratulations!": {
+      "key": "You made it. Congratulations!",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:554",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "Your main currency is the reference for all conversion rates. Pick the currency you use most often.": {
       "key": "Your main currency is the reference for all conversion rates. Pick the currency you use most often.",
@@ -6663,6 +8553,16 @@
       "notes": "Value is displayed as '40%'. Not about the whole widget's alpha.",
       "status": "verified"
     },
+    "Open": {
+      "key": "Open",
+      "context": "Link on: Finance",
+      "file": "lib/finance/finance-page.dart:548",
+      "page": "Finance",
+      "component": "link",
+      "meaning": "Opens the stocks page",
+      "notes": null,
+      "status": "verified"
+    },
     "Corner radius": {
       "key": "Corner radius",
       "context": "Slider label: corner radius of the floating bar",
@@ -6671,6 +8571,26 @@
       "component": "SliderCustomizationItem title",
       "meaning": "How rounded the bar's corners are; high values make a capsule",
       "notes": "Numerical UI term; use the same wording as in design tools.",
+      "status": "verified"
+    },
+    "Cost": {
+      "key": "Cost",
+      "context": "Label of a value on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:441",
+      "page": "Finance > Stocks and ETFs",
+      "component": "label of a value",
+      "meaning": "What the held shares cost",
+      "notes": null,
+      "status": "verified"
+    },
+    "Cost %s": {
+      "key": "Cost %s",
+      "context": "Card note on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:180",
+      "page": "Finance > Stocks and ETFs",
+      "component": "card note",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
       "status": "verified"
     },
     "Edge margin": {
@@ -6754,6 +8674,16 @@
       "component": "separator dropdown label",
       "meaning": "Character(s) placed between subtitle fields",
       "notes": "The dropdown choices reuse the already-localized separator labels dot, comma, space and underscore; dot renders the middle dot (·).",
+      "status": "verified"
+    },
+    "Set a monthly amount to see when": {
+      "key": "Set a monthly amount to see when",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:351",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Remember last time period": {
@@ -6876,6 +8806,16 @@
       "notes": null,
       "status": "verified"
     },
+    "Could not get prices. The earlier ones are kept.": {
+      "key": "Could not get prices. The earlier ones are kept.",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:97",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Export Sankey": {
       "key": "Export Sankey",
       "context": "Popup menu item on the records page and app bar title of the Sankey export page",
@@ -6969,6 +8909,26 @@
       "notes": "Keep concise; shown next to a numeric value",
       "status": "verified"
     },
+    "Keep it for emergencies": {
+      "key": "Keep it for emergencies",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:267",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Keep it untouched. Covers %s months": {
+      "key": "Keep it untouched. Covers %s months",
+      "context": "Text on: Finance",
+      "file": "lib/finance/finance-page.dart:268",
+      "page": "Finance",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "No tag": {
       "key": "No tag",
       "context": "Node label for records that have no tags when grouping or bridging by tags",
@@ -7023,6 +8983,26 @@
       "notes": "Keep %s placeholder",
       "status": "verified"
     },
+    "%s in %s": {
+      "key": "%s in %s",
+      "context": "Card title on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:303",
+      "page": "Finance > Stocks and ETFs",
+      "component": "card title",
+      "meaning": "Dividends of one month: amount, then month",
+      "notes": "Keep the %s placeholders in the same order",
+      "status": "verified"
+    },
+    "%s in dividends in one year": {
+      "key": "%s in dividends in one year",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:266",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "%s moved to %s": {
       "key": "%s moved to %s",
       "context": "Short confirmation snackbar after tapping a detail node; first %s is the detail label, second %s is the '<Group> - Others' node label",
@@ -7031,6 +9011,46 @@
       "component": "SnackBar message",
       "meaning": "The detail was merged into the group's Others bucket",
       "notes": "Keep both %s placeholders in the same order",
+      "status": "verified"
+    },
+    "%s over, paid from savings": {
+      "key": "%s over, paid from savings",
+      "context": "Row subtitle on: Finance",
+      "file": "lib/finance/finance-page.dart:226",
+      "page": "Finance",
+      "component": "row subtitle",
+      "meaning": "The budget is exceeded by this amount",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s pays, %s left afterwards": {
+      "key": "%s pays, %s left afterwards",
+      "context": "Text on: Add record > Paid from",
+      "file": "lib/finance/source-picker.dart:99",
+      "page": "Add record > Paid from",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholders in the same order",
+      "status": "verified"
+    },
+    "%s pays, savings adds %s": {
+      "key": "%s pays, savings adds %s",
+      "context": "Text on: Add record > Paid from",
+      "file": "lib/finance/source-picker.dart:95",
+      "page": "Add record > Paid from",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholders in the same order",
+      "status": "verified"
+    },
+    "%s returns to general savings. Entries it paid are kept.": {
+      "key": "%s returns to general savings. Entries it paid are kept.",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:318",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
       "status": "verified"
     },
     "No details available for this group.": {
@@ -7071,6 +9091,16 @@
       "component": "SimpleDialog option",
       "meaning": "Move this detail into the group's Others bucket",
       "notes": "Keep the %s placeholder; it receives the full Others node label",
+      "status": "verified"
+    },
+    "Milestones": {
+      "key": "Milestones",
+      "context": "Card title on: Finance",
+      "file": "lib/finance/finance-page.dart:369",
+      "page": "Finance",
+      "component": "card title",
+      "meaning": "Financial milestones",
+      "notes": null,
       "status": "verified"
     },
     "Category colors": {
@@ -7123,6 +9153,16 @@
       "notes": null,
       "status": "verified"
     },
+    "After one full month of entries, this shows how long it lasts.": {
+      "key": "After one full month of entries, this shows how long it lasts.",
+      "context": "Row or page title on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:489",
+      "page": "Finance > Funds",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Titles": {
       "key": "Titles",
       "context": "Switch label enabling the optional Titles column at the end of the Sankey expense side",
@@ -7160,6 +9200,36 @@
       "page": "Settings > Restore Backup",
       "component": "Restore confirmation dialog",
       "meaning": "Before starting the existing merge restore, explain the effect on the local data.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Results": {
+      "key": "Results",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:132",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Investment profit and loss",
+      "notes": null,
+      "status": "verified"
+    },
+    "Returned at the end of the month": {
+      "key": "Returned at the end of the month",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:397",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Returns to savings": {
+      "key": "Returns to savings",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:363, lib/finance/plan-page.dart:329",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "What is left in a fund goes back to general savings",
       "notes": null,
       "status": "verified"
     },
@@ -7243,6 +9313,16 @@
       "notes": null,
       "status": "verified"
     },
+    "A later sale needs these shares. Delete that one first.": {
+      "key": "A later sale needs these shares. Delete that one first.",
+      "context": "Message on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:481",
+      "page": "Finance > Stocks and ETFs",
+      "component": "message",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Could not remove all restore points.": {
       "key": "Could not remove all restore points.",
       "context": "Local restore point removal after the user confirms deleting all data",
@@ -7290,6 +9370,16 @@
       "page": "Settings > Restore Backup",
       "component": "Restore review and confirmation",
       "meaning": "Number of stable transaction IDs in the backup that are missing on this device.",
+      "notes": null,
+      "status": "verified"
+    },
+    "New wish": {
+      "key": "New wish",
+      "context": "Card title on: Finance",
+      "file": "lib/finance/finance-page.dart:303, lib/finance/goal-sheets.dart:173",
+      "page": "Finance",
+      "component": "card title",
+      "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
     },
@@ -7363,6 +9453,16 @@
       "notes": null,
       "status": "verified"
     },
+    "Once reached it stays, even if the amount drops later.": {
+      "key": "Once reached it stays, even if the amount drops later.",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:303",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Notes": {
       "key": "Notes",
       "context": "Transaction conflict review before merging a backup",
@@ -7371,6 +9471,56 @@
       "component": "Restore review and confirmation",
       "meaning": "Labels the notes field when it differs between the local and backed-up transaction.",
       "notes": null,
+      "status": "verified"
+    },
+    "Nothing": {
+      "key": "Nothing",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:358",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "No category is linked",
+      "notes": null,
+      "status": "verified"
+    },
+    "Nothing set aside yet": {
+      "key": "Nothing set aside yet",
+      "context": "Row subtitle on: Finance",
+      "file": "lib/finance/finance-page.dart:265",
+      "page": "Finance",
+      "component": "row subtitle",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Now": {
+      "key": "Now",
+      "context": "Label of a value on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:311",
+      "page": "Finance > Goals",
+      "component": "label of a value",
+      "meaning": "Current value next to a target",
+      "notes": null,
+      "status": "verified"
+    },
+    "Now %s": {
+      "key": "Now %s",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:235",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "Now at %s. Congratulations!": {
+      "key": "Now at %s. Congratulations!",
+      "context": "Text on: Finance > Goals",
+      "file": "lib/finance/goal-sheets.dart:555",
+      "page": "Finance > Goals",
+      "component": "text",
+      "meaning": "Placeholders are amounts, names or dates in this order. Says exactly what the English text says",
+      "notes": "Keep the %s placeholder",
       "status": "verified"
     },
     "Style existing CSV categories": {
@@ -7390,6 +9540,16 @@
       "page": "Settings > Import from CSV",
       "component": "Empty feedback",
       "meaning": "Works on categories for existing CSV transactions that still use the default placeholder appearance.",
+      "notes": null,
+      "status": "verified"
+    },
+    "No prices yet": {
+      "key": "No prices yet",
+      "context": "Text on: Finance > Stocks and ETFs",
+      "file": "lib/finance/stocks-page.dart:195",
+      "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
     },
@@ -7413,6 +9573,16 @@
       "notes": null,
       "status": "verified"
     },
+    "Covers": {
+      "key": "Covers",
+      "context": "Label of a value on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:497",
+      "page": "Finance > Funds",
+      "component": "label of a value",
+      "meaning": "Label before a number of months",
+      "notes": null,
+      "status": "verified"
+    },
     "Default category icons": {
       "key": "Default category icons",
       "context": "Expandable preview of default appearance before committing a CSV import",
@@ -7431,6 +9601,16 @@
       "component": "Date picker",
       "meaning": "Show records for the selected period",
       "notes": "Short label",
+      "status": "verified"
+    },
+    "This name is already used": {
+      "key": "This name is already used",
+      "context": "Text on: Finance > Funds",
+      "file": "lib/finance/fund-sheets.dart:642",
+      "page": "Finance > Funds",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Net balance": {

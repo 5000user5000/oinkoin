@@ -64,6 +64,10 @@ List<Record> matchingBudgetRecords(
   // cost a preferences lookup for every record of the history, on every call.
   final hasWalletFilter =
       ServiceConfig.walletsEnabled && budget.walletIds.isNotEmpty;
+  final coversAllSpending =
+      budget.budgetType == BudgetType.expense &&
+      budget.categoryNames.isEmpty &&
+      budget.tags.isEmpty;
   return records.where((record) {
     if (!_isInBudgetCycle(record, cycle)) return false;
 
@@ -90,6 +94,10 @@ List<Record> matchingBudgetRecords(
     if (!matchesType || !matchesWallet) {
       return false;
     }
+    // Money set aside in a fund was planned already, so spending it must not
+    // use up the month again. A budget for chosen categories or tags follows
+    // those whatever pays for them.
+    if (coversAllSpending && !record.usesBudget) return false;
     return _matchesBudgetCategoriesAndTags(budget, record);
   }).toList();
 }

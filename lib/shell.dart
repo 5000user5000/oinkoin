@@ -18,15 +18,18 @@ import 'package:piggybank/records/records-page.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/settings/constants/preferences-keys.dart';
 import 'package:piggybank/settings/preferences-utils.dart';
+import 'package:piggybank/start-screen.dart';
 import 'package:piggybank/style.dart';
-import 'package:piggybank/budgets/budgets-page.dart';
+import 'package:piggybank/finance/finance-page.dart';
+import 'package:piggybank/finance/finance-service.dart';
+import 'package:piggybank/finance/finance-items.dart';
+import 'package:piggybank/finance/goal-sheets.dart';
 import 'package:piggybank/calendar/calendar-page.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/records/add-record-page.dart';
 import 'package:piggybank/services/logger.dart';
 import 'package:piggybank/statistics/insights-page.dart';
 import 'package:piggybank/theme/astra-colors.dart';
-import 'package:piggybank/start-screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class Shell extends StatefulWidget {
@@ -115,7 +118,7 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
       _calendarTab = 1,
       _addTab = 2,
       _insightsTab = 3,
-      _budgetsTab = 4;
+      _financeTab = 4;
 
   int _currentIndex = _homeTab;
   final LocalAuthentication auth = LocalAuthentication();
@@ -136,7 +139,7 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   final GlobalKey<TabRecordsState> _tabRecordsKey = GlobalKey();
   final GlobalKey<CalendarPageState> _tabCalendarKey = GlobalKey();
   final GlobalKey<InsightsPageState> _tabInsightsKey = GlobalKey();
-  final GlobalKey<BudgetsPageState> _tabBudgetsKey = GlobalKey();
+  final GlobalKey<FinancePageState> _tabFinanceKey = GlobalKey();
 
   final List<GlobalKey<NavigatorState>> _navigatorKeys = [
     for (int i = 0; i < 5; i++) GlobalKey<NavigatorState>(),
@@ -323,17 +326,35 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   }) async {
     if (_addOpen) return;
     _addOpen = true;
+    var saved = false;
     try {
-      await Navigator.of(context, rootNavigator: true).push<bool>(
+      saved = await Navigator.of(context, rootNavigator: true).push<bool>(
         MaterialPageRoute(
           fullscreenDialog: true,
           builder: (_) => AddRecordPage(type: type, initialDate: date),
         ),
-      );
+      ) ?? false;
     } finally {
       _addOpen = false;
     }
-    if (mounted) await _refreshTab();
+    if (!mounted) return;
+    await _refreshTab();
+    if (saved && _currentIndex != _financeTab) await _celebrateIfReached();
+  }
+
+  /// An entry can reach a milestone. The complete calculation only runs while
+  /// there is one to reach.
+  Future<void> _celebrateIfReached() async {
+    try {
+      final open = (await FinanceService.items()).whereType<Milestone>().any(
+        (m) => m.goal != MilestoneGoal.custom && !m.celebrated,
+      );
+      if (!open) return;
+      final summary = await FinanceService.load();
+      if (mounted) await celebrate(context, summary);
+    } catch (e, st) {
+      _logger.handle(e, st, 'Could not check the milestones');
+    }
   }
 
   @override
@@ -378,8 +399,7 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     _tabRecordsKey.currentState?.onTabChange();
   }
 
-  /// The entries of the bottom bar, skipping the budgets when they are off.
-  List<TabDestination> _bottomBarDestinations(bool budgetsEnabled) {
+  List<TabDestination> _bottomBarDestinations() {
     return <TabDestination>[
       TabDestination(
         logicalIndex: _homeTab,
@@ -414,15 +434,14 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
         selectedIcon: Icons.bar_chart,
         motion: NavigationIconMotion.bounce,
       ),
-      if (budgetsEnabled)
-        TabDestination(
-          logicalIndex: _budgetsTab,
-          semanticsIdentifier: 'budgets-tab',
-          label: 'Budgets'.i18n,
-          icon: Icons.savings_outlined,
-          selectedIcon: Icons.savings,
-          motion: NavigationIconMotion.mirror,
-        ),
+      TabDestination(
+        logicalIndex: _financeTab,
+        semanticsIdentifier: 'finance-tab',
+        label: 'Finance'.i18n,
+        icon: Icons.account_balance_wallet_outlined,
+        selectedIcon: Icons.account_balance_wallet,
+        motion: NavigationIconMotion.mirror,
+      ),
     ];
   }
 
@@ -487,19 +506,9 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
           SystemNavigator.pop();
         }
       },
-      child: ValueListenableBuilder<bool>(
-        valueListenable: ServiceConfig.budgetsEnabledNotifier,
-        builder: (context, budgetsEnabled, _) {
-          // Back to the Home tab if the selected one was just disabled.
-          if (!budgetsEnabled && _currentIndex == _budgetsTab) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) setState(() => _currentIndex = _homeTab);
-            });
-          }
-
-          final List<TabDestination> destinations = _bottomBarDestinations(
-            budgetsEnabled,
-          );
+      child: Builder(
+        builder: (context) {
+          final List<TabDestination> destinations = _bottomBarDestinations();
           final int selected = destinations.indexWhere(
             (destination) => destination.logicalIndex == _currentIndex,
           );
@@ -603,7 +612,6 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
           () => TabRecords(
             key: _tabRecordsKey,
             onAdd: (date) => _openAdd(date: date),
-            onOpenBudgets: () => _selectDestination(_budgetsTab),
           ),
         ),
         _tab(
@@ -614,7 +622,7 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
           ),
         ),
         _tab(_insightsTab, () => InsightsPage(key: _tabInsightsKey)),
-        _tab(_budgetsTab, () => BudgetsPage(key: _tabBudgetsKey)),
+        _tab(_financeTab, () => FinancePage(key: _tabFinanceKey)),
       ],
     );
   }
@@ -664,8 +672,8 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
         await _tabCalendarKey.currentState?.reload();
       case _insightsTab:
         await _tabInsightsKey.currentState?.reload();
-      case _budgetsTab:
-        await _tabBudgetsKey.currentState?.onTabChange();
+      case _financeTab:
+        await _tabFinanceKey.currentState?.reload();
     }
   }
 }

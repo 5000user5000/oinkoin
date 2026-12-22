@@ -1,3 +1,4 @@
+import 'package:piggybank/finance/finance-items.dart';
 import 'package:piggybank/models/category.dart';
 import 'package:piggybank/models/model.dart';
 import 'package:piggybank/services/service-config.dart';
@@ -22,6 +23,14 @@ class Record extends Model {
   int? transferWalletId;
   double? transferValue;
   int? profileId;
+
+  /// Where the user chose to pay this from, or to put it (see `Allocation`).
+  /// Null means automatic.
+  String? allocation;
+
+  // Transient: the fund that pays for this category, resolved when reading
+  // from the database. Not persisted.
+  String? autoAllocation;
   int aggregatedValues =
       1; // internal variables - used to identified an aggregated records (statistics)
 
@@ -69,6 +78,7 @@ class Record extends Model {
     this.transferWalletId,
     this.transferValue,
     this.profileId,
+    this.allocation,
     Set<String>? tags,
     this.isFutureRecord = false,
   }) {
@@ -109,6 +119,7 @@ class Record extends Model {
       transferWalletId: map['transfer_wallet_id'] as int?,
       transferValue: (map['transfer_value'] as num?)?.toDouble(),
       profileId: map['profile_id'] as int?,
+      allocation: map['allocation'] as String?,
       tags:
           map['tags'] != null ? (map['tags'] as String).split(',').toSet() : {},
     )
@@ -133,10 +144,17 @@ class Record extends Model {
       'transfer_wallet_id': transferWalletId,
       'transfer_value': transferValue,
       'profile_id': profileId,
+      'allocation': allocation,
     };
   }
 
   bool get isTransfer => transferWalletId != null;
+
+  /// The source that applies, chosen or automatic. Null is the budget.
+  String? get paidFrom => allocation ?? autoAllocation;
+
+  /// Whether an expense uses the monthly budget, instead of a fund or savings.
+  bool get usesBudget => paidFrom == null || paidFrom == Allocation.budget;
 
   /// Destination currency units received per source currency unit sent.
   /// Derived from the stored amounts so historical transfers keep their rate.
@@ -170,6 +188,7 @@ class Record extends Model {
     int? transferWalletId,
     double? transferValue,
     int? profileId,
+    String? allocation,
     bool? isFutureRecord,
     bool? isDestinationTransferView,
     bool? isSingleSideTransferView,
@@ -188,6 +207,7 @@ class Record extends Model {
       transferWalletId: transferWalletId ?? this.transferWalletId,
       transferValue: transferValue ?? this.transferValue,
       profileId: profileId ?? this.profileId,
+      allocation: allocation ?? this.allocation,
       tags: tags ?? this.tags,
       isFutureRecord: isFutureRecord ?? this.isFutureRecord,
     );
@@ -197,6 +217,7 @@ class Record extends Model {
         isSingleSideTransferView ?? this.isSingleSideTransferView;
     copy.sourceTransferValue = sourceTransferValue ?? this.sourceTransferValue;
     copy.creationOrder = creationOrder;
+    copy.autoAllocation = autoAllocation;
     return copy;
   }
 

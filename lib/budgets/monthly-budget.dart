@@ -1,4 +1,6 @@
 import 'package:collection/collection.dart';
+import 'package:piggybank/finance/finance-summary.dart';
+import 'package:piggybank/finance/money.dart';
 import 'package:piggybank/helpers/datetime-utility-functions.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/i18n.dart';
@@ -31,6 +33,7 @@ class MonthlyBudget {
     required this.spent,
     required this.cycle,
     required this.now,
+    this.paidElsewhere = 0,
   });
 
   /// Null until the user sets one.
@@ -38,6 +41,9 @@ class MonthlyBudget {
   final double spent;
   final BudgetCycle cycle;
   final DateTime now;
+
+  /// Spent this month from funds or savings, outside the budget.
+  final double paidElsewhere;
 
   double get target => budget?.targetAmount ?? 0;
   double get left => target - spent;
@@ -78,7 +84,17 @@ class MonthlyBudget {
             matchingBudgetRecords(budget, records.whereType<Record>(), cycle),
             currencies,
           );
-    return MonthlyBudget(budget: budget, spent: spent, cycle: cycle, now: now);
+    final elsewhere = Ledger(
+      records.where((r) => r != null && !r.usesBudget),
+      currencies,
+    ).expenses;
+    return MonthlyBudget(
+      budget: budget,
+      spent: spent,
+      cycle: cycle,
+      now: now,
+      paidElsewhere: budget == null ? 0 : toCents(elsewhere),
+    );
   }
 
   static BudgetCycle _cycleOf(DateTime day) {
@@ -86,38 +102,30 @@ class MonthlyBudget {
     return BudgetCycle(dates.first, dates.last);
   }
 
-  /// Average of the last three finished months, leaving out months without
-  /// any expense. Null when there is no history.
+  /// What everyday life costs per month (see [UsualSpending]). Null when there
+  /// is no history.
   static Future<double?> usualSpending() async {
+    final database = ServiceConfig.database;
     final startDay = getHomepageRecordsMonthStartDay();
-    final current = calculateMonthCycle(DateTime.now(), startDay).first;
-    final from = calculateMonthCycle(
-      DateTime(current.year, current.month - 2, 0),
+    final today = dayOf(DateTime.now());
+    final month = monthOf(today, startDay);
+    final (ledger, items) = await (
+      Ledger.load(DateTime(month.year, month.month - 7, month.day), today),
+      database.getFinanceItems(
+        profileId: ProfileService.instance.activeProfileId,
+      ),
+    ).wait;
+    return UsualSpending.of(
+      ledger,
+      fundCategories(items),
+      today,
       startDay,
-    ).first;
-    final ledger = await Ledger.load(
-      from,
-      current.subtract(const Duration(seconds: 1)),
-    );
-    return averagePerMonth(ledger, startDay);
+    )?.perMonth;
   }
 
-  static double? averagePerMonth(Ledger ledger, int startDay) {
-    final months = {
-      for (final record in ledger.expenseRecords)
-        calculateMonthCycle(record.dateTime, startDay).first,
-    };
-    return months.isEmpty ? null : ledger.expenses / months.length;
-  }
-
-  /// Saves [target] into the existing budget, or creates it.
-  Future<void> save(double target) async {
-    final existing = budget;
-    if (existing != null) {
-      existing.targetAmount = target;
-      return ServiceConfig.database.updateBudget(existing);
-    }
-    await ServiceConfig.database.addBudget(
+  /// The budget to store for [target]: the existing one, or a new one.
+  Budget withTarget(double target) =>
+      (budget?..targetAmount = target) ??
       Budget(
         name: 'Monthly budget'.i18n,
         targetAmount: target,
@@ -125,8 +133,14 @@ class MonthlyBudget {
         startDate: cycle.start,
         recurrentPeriod: RecurrentPeriod.EveryMonth,
         profileId: ProfileService.instance.activeProfileId,
-      ),
-    );
+      );
+
+  Future<void> save(double target) async {
+    final database = ServiceConfig.database;
+    final changed = withTarget(target);
+    changed.id == null
+        ? await database.addBudget(changed)
+        : await database.updateBudget(changed);
   }
 }
 

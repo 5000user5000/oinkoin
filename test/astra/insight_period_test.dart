@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybank/budgets/monthly-budget.dart';
+import 'package:piggybank/finance/finance-summary.dart';
 import 'package:piggybank/models/budget-type.dart';
 import 'package:piggybank/models/budget.dart';
 import 'package:piggybank/models/category-type.dart';
@@ -187,8 +188,10 @@ void main() {
         record(-100, food, DateTime(2026, 9, 3)),
         record(-300, food, DateTime(2026, 11, 3)),
       ], const {});
-      expect(MonthlyBudget.averagePerMonth(ledger, 1), 200);
-      expect(MonthlyBudget.averagePerMonth(Ledger([], const {}), 1), isNull);
+      UsualSpending? usual(Ledger ledger) =>
+          UsualSpending.of(ledger, const {}, DateTime(2026, 12, 9), 1);
+      expect(usual(ledger)!.perMonth, 200);
+      expect(usual(Ledger([], const {})), isNull);
     });
 
     test('slider moves in round steps with room above', () {

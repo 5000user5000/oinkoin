@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:piggybank/finance/finance-items.dart';
 import 'package:piggybank/models/budget.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/category.dart';
@@ -19,6 +20,12 @@ abstract class DatabaseInterface {
   Future<void> updateBudget(Budget budget);
   Future<void> deleteBudget(int id);
   Future<void> archiveBudget(int id, bool isArchived);
+
+  // Savings, funds, goals and holdings
+  Future<List<FinanceItem>> getFinanceItems({int? profileId});
+
+  /// Applies [change] to [profileId] in one transaction.
+  Future<void> changeFinance(FinanceChange change, {required int profileId});
 
   // Category CRUD
 

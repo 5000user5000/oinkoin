@@ -27,11 +27,10 @@ import 'controllers/tab_records_controller.dart';
 class TabRecords extends StatefulWidget {
   /// The home page: what is left to spend this month, the totals of the chosen
   /// period and its records grouped per day.
-  const TabRecords({super.key, this.onAdd, this.onOpenBudgets});
+  const TabRecords({super.key, this.onAdd});
 
   /// Opens the add-record page, dated [date] when given.
   final void Function(DateTime? date)? onAdd;
-  final VoidCallback? onOpenBudgets;
 
   @override
   TabRecordsState createState() => TabRecordsState();

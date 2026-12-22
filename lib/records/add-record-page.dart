@@ -4,6 +4,8 @@ import 'package:piggybank/categories/categories-tab-page-view.dart';
 import 'package:piggybank/categories/category-editor-page.dart';
 import 'package:piggybank/components/astra-controls.dart';
 import 'package:piggybank/components/category_icon_circle.dart';
+import 'package:piggybank/finance/finance-items.dart';
+import 'package:piggybank/finance/source-picker.dart';
 import 'package:piggybank/helpers/date_picker_utils.dart';
 import 'package:piggybank/helpers/datetime-utility-functions.dart';
 import 'package:piggybank/helpers/intl-locale-utils.dart';
@@ -38,12 +40,22 @@ class AddRecordPage extends StatefulWidget {
     super.key,
     this.type = CategoryType.expense,
     this.initialDate,
+    this.initialAmount,
+    this.initialTitle,
+    this.initialAllocation,
   });
 
   final CategoryType type;
 
   /// Day to record on; the time stays "now". Null means today.
   final DateTime? initialDate;
+
+  /// Filled in when the entry comes from somewhere else, such as a wish.
+  final double? initialAmount;
+  final String? initialTitle;
+
+  /// See `Allocation`; null decides automatically.
+  final String? initialAllocation;
 
   @override
   State<AddRecordPage> createState() => _AddRecordPageState();
@@ -62,10 +74,14 @@ class _AddRecordPageState extends State<AddRecordPage> {
 
   /// Local date and time picked by the user; null means the moment of saving.
   DateTime? _moment;
-  String _title = '';
+  late String _title = widget.initialTitle ?? '';
   Set<String> _tags = {};
   RecurrentPeriod? _repeat;
   CustomIntervalSelection? _customInterval;
+
+  /// Null while loading, and when there is no choice to make.
+  SourceContext? _sources;
+  late String? _allocation = widget.initialAllocation;
 
   Wallet? _wallet;
   int _walletCount = 0;
@@ -86,7 +102,32 @@ class _AddRecordPageState extends State<AddRecordPage> {
       final now = DateTime.now();
       _moment = DateTime(day.year, day.month, day.day, now.hour, now.minute);
     }
+    if (widget.initialAmount case final amount?) _amount.setValue(amount);
     _load();
+    _loadSources();
+  }
+
+  Future<void> _loadSources() async {
+    try {
+      final sources = await SourceContext.load();
+      if (mounted) setState(() => _sources = sources);
+    } catch (e, st) {
+      // The entry can be saved without it.
+      _logger.handle(e, st, 'Could not load the sources');
+    }
+  }
+
+  Future<void> _pickSource() async {
+    final picked = await _sources!.pick(
+      context,
+      expense: _type == CategoryType.expense,
+      category: _category,
+      selected: _allocation,
+      day: _moment ?? DateTime.now(),
+    );
+    if (picked != null && mounted) {
+      setState(() => _allocation = picked.source);
+    }
   }
 
   Future<void> _load() async {
@@ -209,6 +250,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
             // that turning the feature on later stays consistent.
             : (await _database.getDefaultWalletForProfile(profileId))?.id,
         profileId: profileId,
+        allocation: _allocation,
         tags: _tags,
       );
       final repeat = _repeat;
@@ -245,7 +287,9 @@ class _AddRecordPageState extends State<AddRecordPage> {
         _tags = {};
         _repeat = null;
         _customInterval = null;
+        _allocation = null;
       });
+      _loadSources();
       _notify('Saved. Ready for the next one.'.i18n);
     } catch (e, st) {
       _logger.handle(e, st, 'Could not save the record');
@@ -328,6 +372,10 @@ class _AddRecordPageState extends State<AddRecordPage> {
                 ],
               );
               final details = _details();
+              final source = Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SourceButton(label: _sourceLabel, onTap: _pickSource),
+              );
               if (wide) {
                 return Row(
                   children: [
@@ -336,6 +384,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
+                          if (_sources != null) source,
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: keypad,
@@ -350,6 +399,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
               return Column(
                 children: [
                   Expanded(child: details),
+                  if (_sources != null) source,
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: keypad,
@@ -364,6 +414,19 @@ class _AddRecordPageState extends State<AddRecordPage> {
     );
   }
 
+  String get _sourceLabel {
+    final sources = _sources;
+    if (sources == null) return '';
+    final day = _moment ?? DateTime.now();
+    return sources.describe(
+      expense: _type == CategoryType.expense,
+      source: _allocation ?? sources.automatic(_category, day),
+      category: _category,
+      amount: _amount.value ?? 0,
+      day: day,
+    );
+  }
+
   Widget _details() {
     return Column(
       children: [
@@ -375,7 +438,10 @@ class _AddRecordPageState extends State<AddRecordPage> {
               CategoryType.income: 'Income'.i18n,
             },
             selected: _type,
-            onSelected: (type) => setState(() => _type = type),
+            onSelected: (type) => setState(() {
+              if (type != _type) _allocation = null;
+              _type = type;
+            }),
           ),
         ),
         _amountRow(),
@@ -520,7 +586,13 @@ class _AddRecordPageState extends State<AddRecordPage> {
                       circleSize: 42,
                     ),
                     selected: category == _category,
-                    onTap: () => setState(() => _selected[_type] = category),
+                    onTap: () => setState(() {
+                      _selected[_type] = category;
+                      // A stock belongs to a dividend, not to a salary.
+                      if (Allocation.stockOf(_allocation) != null) {
+                        _allocation = null;
+                      }
+                    }),
                   ),
                 for (final starter in starters)
                   _categoryTile(

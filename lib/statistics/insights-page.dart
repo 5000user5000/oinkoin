@@ -7,6 +7,10 @@ import 'package:piggybank/components/page-actions.dart';
 import 'package:piggybank/helpers/datetime-utility-functions.dart';
 import 'package:piggybank/helpers/intl-locale-utils.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
+import 'package:piggybank/finance/finance-items.dart';
+import 'package:piggybank/finance/finance-service.dart';
+import 'package:piggybank/finance/finance-summary.dart';
+import 'package:piggybank/finance/finance-widgets.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/models/category.dart';
 import 'package:piggybank/models/record.dart';
@@ -19,6 +23,7 @@ import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/statistics/category-tag-records-page.dart';
 import 'package:piggybank/statistics/insight-period.dart';
 import 'package:piggybank/statistics/insight-widgets.dart';
+import 'package:piggybank/statistics/salary-growth.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:piggybank/statistics/statistics-page.dart';
 import 'package:piggybank/theme/astra-colors.dart';
@@ -51,6 +56,10 @@ class InsightsPageState extends State<InsightsPage> {
   bool _failed = false;
   int _request = 0;
 
+  Map<int, double> _salaries = const {};
+  int? _salaryYear;
+  FinanceSummary? _finance;
+
   int? _slice, _bar;
   bool _showAll = false;
 
@@ -81,9 +90,28 @@ class InsightsPageState extends State<InsightsPage> {
         _current = ledger.between(period.from, _elapsedEnd);
         _previous = ledger.between(previous.from, previous.to);
       });
+      await _loadExtras();
     } catch (e, st) {
       _logger.handle(e, st, 'Could not load insights');
       if (mounted && request == _request) setState(() => _failed = true);
+    }
+  }
+
+  /// Read only for the view that shows them: both need the whole history.
+  Future<void> _loadExtras() async {
+    final request = _request;
+    switch (_kind) {
+      case _Kind.income:
+        final all = await widget.loadLedger(DateTime(1970), _now);
+        if (!mounted || request != _request) return;
+        setState(() => _salaries = salaryPerYear(all));
+      case _Kind.balance:
+        final items = await FinanceService.items();
+        final used = items.any((item) => item is SavingsAccount);
+        final finance = used ? await FinanceService.load() : null;
+        if (!mounted || request != _request) return;
+        setState(() => _finance = finance);
+      case _Kind.expenses:
     }
   }
 
@@ -288,11 +316,14 @@ class InsightsPageState extends State<InsightsPage> {
                   PillButton(
                     label: label,
                     selected: kind == _kind,
-                    onTap: () => setState(() {
-                      _kind = kind;
-                      _slice = null;
-                      _showAll = false;
-                    }),
+                    onTap: () {
+                      setState(() {
+                        _kind = kind;
+                        _slice = null;
+                        _showAll = false;
+                      });
+                      _loadExtras();
+                    },
                   ),
               ],
             ),
@@ -300,6 +331,10 @@ class InsightsPageState extends State<InsightsPage> {
             _kind == _Kind.balance ? _flow(hidden) : _breakdown(hidden),
             const SizedBox(height: 14),
             _trend(hidden),
+            if (_kind == _Kind.balance && (_finance?.isTracking ?? false))
+              _destinations(_finance!),
+            if (_kind == _Kind.income && _salaries.length > 1)
+              _salaryGrowth(hidden),
             const SizedBox(height: 6),
             TextButton(
               onPressed: _openDetails,
@@ -540,6 +575,77 @@ class InsightsPageState extends State<InsightsPage> {
             ),
         ],
       ),
+    );
+  }
+
+  /// What became of the balance.
+  Widget _destinations(FinanceSummary finance) {
+    final colors = AstraColors.of(context);
+    final parts = finance.destinations(
+      _period.from,
+      _elapsedEnd,
+      _current.balance,
+    );
+    return FinanceCard(
+      children: [
+        CardTitle('Where the balance went'.i18n),
+        ShareBar([
+          (colors.budgetColor, parts.budget),
+          (colors.savingsColor, parts.savings),
+          (colors.fundsColor, parts.funds),
+          (colors.reserveColor, parts.reserve),
+        ]),
+        const SizedBox(height: 6),
+        Rows([
+          for (final (color, label, value) in [
+            (colors.budgetColor, 'Budget not spent yet'.i18n, parts.budget),
+            (colors.savingsColor, 'General savings'.i18n, parts.savings),
+            (colors.fundsColor, 'Funds'.i18n, parts.funds),
+            (colors.reserveColor, 'Emergency fund'.i18n, parts.reserve),
+          ])
+            if (value != 0)
+              MoneyRow(color: color, title: label, amount: signedMoney(value)),
+        ]),
+      ],
+    );
+  }
+
+  Widget _salaryGrowth(bool hidden) {
+    final years = _salaries.keys.toList();
+    final shown = years.length > 7 ? years.sublist(years.length - 7) : years;
+    final index = shown.indexOf(_salaryYear ?? shown.last);
+    final selected = index < 0 ? shown.length - 1 : index;
+    final year = shown[selected];
+    final value = _salaries[year]!;
+    final before = _salaries[year - 1];
+    final change = before == null ? null : (value - before) / before * 100;
+    return FinanceCard(
+      children: [
+        CardTitle('Salary growth'.i18n),
+        Text(
+          [
+            '%s: %s a month on average'.i18n.fill(['$year', shownMoney(value)]),
+            if (change != null)
+              (change >= 0
+                      ? '%s more than the year before'.i18n
+                      : '%s less than the year before'.i18n)
+                  .fill(['${change.abs().toStringAsFixed(1)}%']),
+            'Only months with a salary count.'.i18n,
+          ].join('\n'),
+          style: TextStyle(color: AstraColors.of(context).muted),
+        ),
+        const SizedBox(height: 12),
+        TrendBars(
+          values: [for (final year in shown) hidden ? 0 : _salaries[year]!],
+          labels: [for (final year in shown) '$year'],
+          valueLabels: [
+            for (final year in shown)
+              hidden ? '••' : compactAmount(context, _salaries[year]!),
+          ],
+          selected: selected,
+          onSelected: (index) => setState(() => _salaryYear = shown[index]),
+        ),
+      ],
     );
   }
 

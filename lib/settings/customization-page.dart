@@ -825,10 +825,10 @@ class CustomizationPageState extends State<CustomizationPage> {
       _CustomizationOption(
         section: "Budgets",
         title: "Enable Budgets",
-        subtitle: "Show budgets in the navigation bar",
+        subtitle: "Limit what you spend each month",
         builder: () => SwitchCustomizationItem(
           title: "Enable Budgets".i18n,
-          subtitle: "Show budgets in the navigation bar".i18n,
+          subtitle: "Limit what you spend each month".i18n,
           switchValue: ServiceConfig.budgetsEnabled,
           onChanged: (value) => ServiceConfig.setBudgetsEnabled(value),
           sharedConfigKey: PreferencesKeys.budgetsEnabled,

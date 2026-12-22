@@ -22,6 +22,9 @@ class RecurrentRecordPattern {
   int? transferWalletId;
   double? transferValue;
   int? profileId;
+
+  /// Copied to every generated record (see `Record.allocation`).
+  String? allocation;
   // Only meaningful when recurrentPeriod == RecurrentPeriod.Custom.
   int? customIntervalValue;
   CustomIntervalUnit? customIntervalUnit;
@@ -37,6 +40,7 @@ class RecurrentRecordPattern {
       this.transferWalletId,
       this.transferValue,
       this.profileId,
+      this.allocation,
       this.customIntervalValue,
       this.customIntervalUnit,
       Set<String>? tags}) {
@@ -65,6 +69,7 @@ class RecurrentRecordPattern {
         transferWalletId = record.transferWalletId,
         transferValue = record.transferValue,
         profileId = record.profileId,
+        allocation = record.allocation,
         tags = record.tags;
 
   /// Serialize to database
@@ -85,6 +90,7 @@ class RecurrentRecordPattern {
       'transfer_wallet_id': transferWalletId,
       'transfer_value': transferValue,
       'profile_id': profileId,
+      'allocation': allocation,
       'custom_interval_value': customIntervalValue,
       'custom_interval_unit': customIntervalUnit?.index,
     };
@@ -141,6 +147,7 @@ class RecurrentRecordPattern {
       transferWalletId: map['transfer_wallet_id'] as int?,
       transferValue: (map['transfer_value'] as num?)?.toDouble(),
       profileId: map['profile_id'] as int?,
+      allocation: map['allocation'] as String?,
       customIntervalValue: map['custom_interval_value'] as int?,
       customIntervalUnit: customIntervalUnitIndex != null
           ? CustomIntervalUnit.values[customIntervalUnitIndex]

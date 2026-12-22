@@ -10,6 +10,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' show basename, join;
 import 'package:path_provider/path_provider.dart';
 import 'package:piggybank/models/backup.dart';
+import 'package:piggybank/finance/finance-items.dart';
 import 'package:piggybank/models/budget.dart';
 import 'package:piggybank/models/wallet.dart';
 import 'package:piggybank/models/currency.dart';
@@ -1225,6 +1226,22 @@ class BackupService {
       backupBudget.id = null;
       await database.addBudget(backupBudget);
       budgetsAdded++;
+    }
+
+    // Funds keep their ids, so the entries they paid stay linked. What this
+    // device already has wins over the backup, like records do.
+    final financeByProfile = <int, List<FinanceItem>>{};
+    for (final item in backup.financeItems) {
+      final profileId = profileIdMap[item.profileId] ?? fallbackProfileId;
+      if (profileId == null) continue;
+      financeByProfile.putIfAbsent(profileId, () => []).add(item);
+    }
+    for (final MapEntry(key: profileId, value: items)
+        in financeByProfile.entries) {
+      await database.changeFinance(
+        FinanceChange(save: items, keepExisting: true),
+        profileId: profileId,
+      );
     }
 
     // Summary of what the import actually wrote: a restore that reports
