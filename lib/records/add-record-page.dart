@@ -413,7 +413,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 2),
       child: Row(
         children: [
-          Flexible(
+          Expanded(
             flex: 2,
             child: Text(
               _category?.name ?? '',
@@ -487,11 +487,14 @@ class _AddRecordPageState extends State<AddRecordPage> {
                 ),
               ),
             ),
-            Flexible(
-              child: TextButton.icon(
-                onPressed: _addCategory,
-                icon: const Icon(Icons.add, size: 18),
-                label: Text('New category'.i18n),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton.icon(
+                  onPressed: _addCategory,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text('New category'.i18n),
+                ),
               ),
             ),
           ],

@@ -283,7 +283,7 @@ class InsightsPageState extends State<InsightsPage> {
                 for (final (kind, label) in [
                   (_Kind.expenses, 'Expenses'.i18n),
                   (_Kind.income, 'Income'.i18n),
-                  (_Kind.balance, 'Balance'.i18n),
+                  (_Kind.balance, 'Net balance'.i18n),
                 ])
                   PillButton(
                     label: label,
@@ -331,7 +331,7 @@ class InsightsPageState extends State<InsightsPage> {
     final kindName = switch (_kind) {
       _Kind.expenses => 'Expenses'.i18n,
       _Kind.income => 'Income'.i18n,
-      _Kind.balance => 'Balance'.i18n,
+      _Kind.balance => 'Net balance'.i18n,
     };
     final previous = _period.previous(_now);
     // While a period runs, name the days it is compared with.

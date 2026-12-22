@@ -77,6 +77,7 @@ class TabRecordsController {
 
   /// Counts finished reloads, so dependent cards know when to load again.
   int revision = 0;
+  int _request = 0;
 
   TabRecordsController({required this.onStateChanged}) {
     _searchController.addListener(_onSearchChanged);
@@ -326,6 +327,7 @@ class TabRecordsController {
 
   // Data fetching
   Future<void> updateRecurrentRecordsAndFetchRecords() async {
+    final request = ++_request;
     final activeProfileId = ProfileService.instance.activeProfileId;
     var recurrentRecordService =
         RecurrentRecordService(profileId: activeProfileId);
@@ -403,6 +405,8 @@ class TabRecordsController {
     List<Record?> newRecords;
     newRecords = await getRecordsByInterval(_database, intervalFrom, intervalTo,
         profileId: activeProfileId);
+    // A newer refresh, perhaps of another month, shows its own result.
+    if (request != _request) return;
     backgroundImageIndex = isFullYear(intervalFrom, intervalTo)
         ? DateTime.now().month
         : intervalFrom.month;

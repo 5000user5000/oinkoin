@@ -38,9 +38,9 @@ class Ledger {
 
   /// Money spent, as a positive number. A refund entered as a positive
   /// expense lowers it.
-  late final double expenses = -expenseRecords.fold<double>(
+  late final double expenses = expenseRecords.fold<double>(
     0,
-    (sum, r) => sum + valueOf(r),
+    (sum, r) => sum - valueOf(r),
   );
   late final double income = incomeRecords.fold<double>(
     0,

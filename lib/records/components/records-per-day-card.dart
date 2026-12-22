@@ -140,8 +140,15 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
         mainStyle: style);
     if (transferContent != null) {
       content = transferContent;
-    } else if (recordCurrency == null || recordCurrency.isEmpty) {
-      content = Text(getCurrencyValueString(record.value), style: style);
+    } else if (recordCurrency == null ||
+        recordCurrency.isEmpty ||
+        recordCurrency == getDefaultCurrency()) {
+      // Only foreign amounts need their currency on every row.
+      content = Text(
+          getCurrencyValueString(record.value,
+              decimalDigits:
+                  resolveDecimalDigits(null, currencyCode: recordCurrency)),
+          style: style);
     } else {
       content = buildAmountWithCurrencyWidget(record.value!, recordCurrency,
           mainStyle: style,

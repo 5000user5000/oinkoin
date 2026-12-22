@@ -342,7 +342,8 @@ class TabRecordsState extends State<TabRecords> {
       if (!_controller.isSearchingEnabled) _buildMainSliverAppBar(),
       if (_showBudget) _buildBudgetCard(),
       _buildSummarySection(),
-      if (_controller.filteredRecords.isEmpty) _buildEmptyState(),
+      if (_controller.filteredRecords.isEmpty && _controller.revision > 0)
+        _buildEmptyState(),
       RecordsDayList(
         _controller.filteredRecords,
         onListBackCallback: _onRecordListBack,

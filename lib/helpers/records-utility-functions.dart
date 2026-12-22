@@ -986,6 +986,10 @@ String insertCurrencySymbol(String formattedValue, String symbol) {
   bool useSpace = getCurrencySymbolSpacing();
   String space = useSpace ? ' ' : '';
 
+  if (position != 2 && !useSpace && formattedValue.startsWith('-')) {
+    // "-NT$404", not "NT$-404".
+    return '-$symbol${formattedValue.substring(1)}';
+  }
   if (position == 1) {
     // Left position: symbol before number
     return '$symbol$space$formattedValue';

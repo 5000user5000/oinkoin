@@ -79,27 +79,33 @@ class MonthlyBudgetCard extends StatelessWidget {
                       const SizedBox(height: 10),
                       Row(
                         children: [
-                          if (hasBudget)
-                            Expanded(
-                              child: Text(
-                                'Spent %s (%s)'.i18n.fill([
-                                  money(status.spent),
-                                  hidden
-                                      ? '••'
-                                      : '${(status.usedShare * 100).round()}%',
-                                ]),
-                              ),
-                            ),
-                          Flexible(
-                            child: Text(
-                              hasBudget
-                                  ? 'Budget %s'.i18n.fill([money(status.target)])
-                                  : 'Set a monthly budget'.i18n,
-                              style: TextStyle(
-                                fontWeight: hasBudget
-                                    ? FontWeight.w500
-                                    : FontWeight.w700,
-                              ),
+                          Expanded(
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              spacing: 12,
+                              children: [
+                                if (hasBudget)
+                                  Text(
+                                    'Spent %s (%s)'.i18n.fill([
+                                      money(status.spent),
+                                      hidden
+                                          ? '••'
+                                          : '${(status.usedShare * 100).round()}%',
+                                    ]),
+                                  ),
+                                Text(
+                                  hasBudget
+                                      ? 'Budget %s'.i18n.fill([
+                                          money(status.target),
+                                        ])
+                                      : 'Set a monthly budget'.i18n,
+                                  style: TextStyle(
+                                    fontWeight: hasBudget
+                                        ? FontWeight.w500
+                                        : FontWeight.w700,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           Icon(
