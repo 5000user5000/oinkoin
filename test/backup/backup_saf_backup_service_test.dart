@@ -229,21 +229,26 @@ void main() {
       if (call.method == 'listFiles') {
         return [
           {
-            'name': 'expired_obackup.json',
+            'name': 'pro_1.23.0_2026-01-02T03-04-05_1b4e28ba-2fa1-11d2-883f-0016d3cca427_obackup.json',
             'lastModifiedMs':
                 now.subtract(const Duration(days: 8)).millisecondsSinceEpoch,
           },
           {
-            'name': 'fresh_obackup.json',
+            'name': 'pro_6fa459ea-ee8a-3ca4-894e-db77e160355e_obackup.json',
             'lastModifiedMs':
                 now.subtract(const Duration(days: 1)).millisecondsSinceEpoch,
+          },
+          {
+            'name': 'renamed_to_keep_obackup.json',
+            'lastModifiedMs':
+                now.subtract(const Duration(days: 90)).millisecondsSinceEpoch,
           },
           {
             'name': 'expired_notes.txt',
             'lastModifiedMs':
                 now.subtract(const Duration(days: 9)).millisecondsSinceEpoch,
           },
-          {'name': 'dateless_obackup.json', 'lastModifiedMs': null},
+          {'name': 'pro_16fd2706-8baf-433b-82eb-8c7fada847da_obackup.json', 'lastModifiedMs': null},
         ];
       }
       return true;
@@ -254,7 +259,7 @@ void main() {
     final deletes =
         safCalls.where((call) => call.method == 'deleteFile').toList();
     expect(deletes, hasLength(1));
-    expect(deletes.single.arguments['fileName'], 'expired_obackup.json');
+    expect(deletes.single.arguments['fileName'], 'pro_1.23.0_2026-01-02T03-04-05_1b4e28ba-2fa1-11d2-883f-0016d3cca427_obackup.json');
   });
 
   test('writes a plain file when no custom folder is set', () async {

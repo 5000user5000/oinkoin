@@ -22,6 +22,8 @@ class PreferencesKeys {
 
   // Backup
   static const enableAutomaticBackup = 'enableAutomaticBackup';
+  // BackupFrequency index. Device-specific like the rest of the backup setup.
+  static const backupFrequencyIndex = 'backupFrequencyIndex';
   static const enableEncryptedBackup = "enableEncryptedBackup";
   static const backupRetentionIntervalIndex = 'backupRetentionIntervalIndex';
   static const backupPassword = 'backupPassword';

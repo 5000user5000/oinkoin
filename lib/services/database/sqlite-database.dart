@@ -11,6 +11,7 @@ import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:piggybank/helpers/datetime-utility-functions.dart';
 import 'package:piggybank/models/backup.dart';
+import 'package:piggybank/models/budget-type.dart';
 import 'package:piggybank/models/budget.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/category.dart';
@@ -551,7 +552,7 @@ class SqliteDatabase implements DatabaseInterface {
     budget.profileId ??= ProfileService.instance.activeProfileId;
     final map = budget.toMap()..remove('id');
     final id = await db.insert('budgets', map);
-    _logger.info('Budget added: ID $id (${budget.name})');
+    _logger.info('Budget added: ID $id');
     _notifyDatabaseChanged();
     return id;
   }
@@ -616,7 +617,6 @@ class SqliteDatabase implements DatabaseInterface {
   @override
   Future<int> addCategory(Category? category) async {
     try {
-      _logger.debug('Adding category: ${category?.name}');
       final db = await _executor;
       Category? foundCategory = await this.getCategory(
         category!.name,
@@ -629,14 +629,14 @@ class SqliteDatabase implements DatabaseInterface {
       // of a fresh Category would make the usage triggers write NULL forever.
       final categoryMap = category.toMap()..remove('record_count');
       int result = await db.insert("categories", categoryMap);
-      _logger.info('Category added: ${category.name}');
+      _logger.info('Category added');
       _notifyDatabaseChanged();
       return result;
     } catch (e, st) {
       if (e is ElementAlreadyExists) {
-        _logger.warning('Category already exists: ${category?.name}');
+        _logger.warning('Category already exists');
       } else {
-        _logger.handle(e, st, 'Failed to add category: ${category?.name}');
+        _logger.handle(e, st, 'Failed to add category');
       }
       rethrow;
     }
@@ -648,28 +648,26 @@ class SqliteDatabase implements DatabaseInterface {
     CategoryType? categoryType,
   ) async {
     try {
-      _logger.debug('Deleting category: $categoryName');
-      final db = (await database)!;
-      var categoryIndex = categoryType!.index;
-      await db.delete(
-        "categories",
-        where: "name = ? AND category_type = ?",
-        whereArgs: [categoryName, categoryIndex],
-      );
-      await db.delete(
-        "records",
-        where: "category_name = ? AND category_type = ?",
-        whereArgs: [categoryName, categoryIndex],
-      );
-      await db.delete(
-        "recurrent_record_patterns",
-        where: "category_name = ? AND category_type = ?",
-        whereArgs: [categoryName, categoryIndex],
-      );
-      _logger.info('Category deleted: $categoryName');
+      final categoryIndex = categoryType!.index;
+      // All or nothing: a category must not lose only part of its records.
+      await _inTransaction((txn) async {
+        await txn.delete(
+          "categories",
+          where: "name = ? AND category_type = ?",
+          whereArgs: [categoryName, categoryIndex],
+        );
+        for (final table in ["records", "recurrent_record_patterns"]) {
+          await txn.delete(
+            table,
+            where: "category_name = ? AND category_type = ?",
+            whereArgs: [categoryName, categoryIndex],
+          );
+        }
+      });
+      _logger.info('Category deleted');
       _notifyDatabaseChanged();
     } catch (e, st) {
-      _logger.handle(e, st, 'Failed to delete category: $categoryName');
+      _logger.handle(e, st, 'Failed to delete category');
       rethrow;
     }
   }
@@ -680,36 +678,77 @@ class SqliteDatabase implements DatabaseInterface {
     CategoryType? existingCategoryType,
     Category? updatedCategory,
   ) async {
-    final db = (await database)!;
-    var categoryIndex = existingCategoryType!.index;
-    int newIndex = await db.update(
-      "categories",
-      updatedCategory!.toMap(),
-      where: "name = ? AND category_type = ?",
-      whereArgs: [existingCategoryName, categoryIndex],
-    );
-    await db.update(
-      "records",
-      {"category_name": updatedCategory.name},
-      where: "category_name = ? AND category_type = ?",
-      whereArgs: [existingCategoryName, categoryIndex],
-    );
-    await db.update(
-      "recurrent_record_patterns",
-      {"category_name": updatedCategory.name},
-      where: "category_name = ? AND category_type = ?",
-      whereArgs: [existingCategoryName, categoryIndex],
-    );
+    final categoryIndex = existingCategoryType!.index;
+    final updatedRows = await _inTransaction((txn) async {
+      final rows = await txn.update(
+        "categories",
+        updatedCategory!.toMap(),
+        where: "name = ? AND category_type = ?",
+        whereArgs: [existingCategoryName, categoryIndex],
+      );
+      if (updatedCategory.name != existingCategoryName) {
+        for (final table in ["records", "recurrent_record_patterns"]) {
+          await txn.update(
+            table,
+            {"category_name": updatedCategory.name},
+            where: "category_name = ? AND category_type = ?",
+            whereArgs: [existingCategoryName, categoryIndex],
+          );
+        }
+        await _renameCategoryInBudgets(
+          txn,
+          existingCategoryName!,
+          updatedCategory.name!,
+          existingCategoryType,
+        );
+      }
+      return rows;
+    });
     _notifyDatabaseChanged();
-    return newIndex;
+    return updatedRows;
+  }
+
+  /// Budgets refer to categories by name, so a renamed category would silently
+  /// drop out of them.
+  Future<void> _renameCategoryInBudgets(
+    Transaction txn,
+    String oldName,
+    String newName,
+    CategoryType type,
+  ) async {
+    // Saving budgets read both kinds; the other kind may use the same name.
+    final sharesName = (await txn.query(
+      "categories",
+      columns: ["name"],
+      where: "name = ? AND category_type != ?",
+      whereArgs: [oldName, type.index],
+      limit: 1,
+    )).isNotEmpty;
+    for (final row in await txn.query("budgets")) {
+      final budget = Budget.fromMap(row);
+      final saving = budget.budgetType == BudgetType.saving;
+      if (!budget.categoryNames.contains(oldName) ||
+          (!saving && budget.recordCategoryType != type)) {
+        continue;
+      }
+      final names = {
+        for (final name in budget.categoryNames) ...[
+          if (name != oldName || (saving && sharesName)) name,
+          if (name == oldName) newName,
+        ],
+      };
+      await txn.update(
+        "budgets",
+        {"category_names": jsonEncode(names.toList())},
+        where: "id = ?",
+        whereArgs: [budget.id],
+      );
+    }
   }
 
   @override
   Future<String> addRecord(Record? record) async {
     try {
-      _logger.debug(
-          'Adding record: ${record?.title} (${record?.value}) with ${record?.tags.length ?? 0} tags');
-      final db = (await database)!;
       record!.profileId ??= ProfileService.instance.activeProfileId;
       record.id ??= Uuid().v4();
       if (record.category != null &&
@@ -720,23 +759,30 @@ class SqliteDatabase implements DatabaseInterface {
               null) {
         await addCategory(record.category);
       }
-      await db.insert("records", record.toMap());
-
-      // Insert tags into records_tags table
-      for (String? tag in record.tags) {
-        if (tag != null && tag.trim().isNotEmpty) {
-          await db.insert("records_tags", {
-            'record_id': record.id,
-            'tag_name': tag,
-          }, conflictAlgorithm: ConflictAlgorithm.ignore);
-        }
-      }
-      _logger.info('Record added: ID ${record.id} (${record.tags.length} tags)');
+      await _inTransaction((txn) async {
+        await txn.insert("records", record.toMap());
+        await _insertTags(txn, record.id!, record.tags);
+      });
+      _logger.info('Record added (${record.tags.length} tags)');
       _notifyDatabaseChanged();
       return record.id!;
     } catch (e, st) {
-      _logger.handle(e, st, 'Failed to add record: ${record?.title}');
+      _logger.handle(e, st, 'Failed to add record');
       rethrow;
+    }
+  }
+
+  Future<void> _insertTags(
+    Transaction txn,
+    String recordId,
+    Iterable<String> tags,
+  ) async {
+    for (final tag in tags) {
+      if (tag.trim().isEmpty) continue;
+      await txn.insert("records_tags", {
+        'record_id': recordId,
+        'tag_name': tag,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
     }
   }
 
@@ -799,7 +845,7 @@ class SqliteDatabase implements DatabaseInterface {
           final alreadyMatched = matchedDuplicates[signature] ?? 0;
           if (alreadyMatched < alreadyStored) {
             matchedDuplicates[signature] = alreadyMatched + 1;
-            _logger.debug('Skipping already-stored record: ${record.title}');
+            _logger.debug('Skipping an already-stored record');
             continue;
           }
           recordsToInsert.add(record);
@@ -1533,7 +1579,7 @@ class SqliteDatabase implements DatabaseInterface {
       "INSERT INTO wallets (name, is_default, is_predefined, sort_order, profile_id, color) VALUES (?, 1, 1, 0, ?, ?)",
       ["Default Wallet".i18n, profileId, "255:129:199:132"],
     );
-    _logger.info('Profile added: ID $profileId (${profile.name})');
+    _logger.info('Profile added: ID $profileId');
     _notifyDatabaseChanged();
     return profileId;
   }
@@ -1543,7 +1589,7 @@ class SqliteDatabase implements DatabaseInterface {
     final db = (await database)!;
     final map = profile.toMap()..remove('id');
     await db.update('profiles', map, where: 'id = ?', whereArgs: [profile.id]);
-    _logger.info('Profile updated: ID ${profile.id} (${profile.name})');
+    _logger.info('Profile updated: ID ${profile.id}');
     _notifyDatabaseChanged();
   }
 
@@ -1660,30 +1706,28 @@ class SqliteDatabase implements DatabaseInterface {
 
   @override
   Future<int> addWallet(Wallet wallet) async {
-    _logger.debug('Adding wallet: ${wallet.name}');
     final db = await _executor;
     wallet.profileId ??= ProfileService.instance.activeProfileId;
     final map = wallet.toMap()..remove('id');
     final id = await db.insert('wallets', map);
-    _logger.info('Wallet added: ID $id (${wallet.name})');
+    _logger.info('Wallet added: ID $id');
     _notifyDatabaseChanged();
     return id;
   }
 
   @override
   Future<void> updateWallet(int id, Wallet wallet) async {
-    _logger.debug('Updating wallet ID $id: ${wallet.name}');
     final db = await _executor;
     final map = wallet.toMap()..remove('id');
     await db.update('wallets', map, where: 'id = ?', whereArgs: [id]);
-    _logger.info('Wallet updated: ID $id (${wallet.name})');
+    _logger.info('Wallet updated: ID $id');
     _notifyDatabaseChanged();
   }
 
   @override
   Future<void> deleteWalletAndRecords(int id) async {
     _logger.debug('Deleting wallet ID $id and its records');
-    final db = (await database)!;
+    await _inTransaction((db) async {
     final wasSystemDefault =
         Sqflite.firstIntValue(
           await db.rawQuery('SELECT is_default FROM wallets WHERE id = ?', [
@@ -1729,6 +1773,7 @@ class SqliteDatabase implements DatabaseInterface {
 
     if (wasSystemDefault) await _ensureDefaultWallet(db);
     if (wasPredefined) await _ensurePredefinedWallet(db);
+    });
     _logger.info('Wallet ID $id deleted');
     _notifyDatabaseChanged();
   }
@@ -1961,36 +2006,27 @@ class SqliteDatabase implements DatabaseInterface {
 
   @override
   Future<int> updateRecordById(String? movementId, Record? newMovement) async {
-    final db = (await database)!;
-    var recordMap = newMovement!.toMap();
-    if (recordMap['id'] == null) {
-      recordMap['id'] = movementId;
-    }
-    int updatedRows = await db.update(
-      "records",
-      recordMap,
-      where: "id = ?",
-      whereArgs: [movementId],
-    );
-
-    // Delete existing tags for the record
-    await db.delete(
-      "records_tags",
-      where: "record_id = ?",
-      whereArgs: [movementId],
-    );
-
-    // Insert new tags into records_tags table
-    for (String tag in newMovement.tags) {
-      if (movementId != null && tag.trim().isNotEmpty) {
-        await db.insert("records_tags", {
-          'record_id': movementId,
-          'tag_name': tag,
-        }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    final recordMap = newMovement!.toMap();
+    recordMap['id'] ??= movementId;
+    // The tags are replaced, so a failure in between would lose them.
+    final updatedRows = await _inTransaction((txn) async {
+      final rows = await txn.update(
+        "records",
+        recordMap,
+        where: "id = ?",
+        whereArgs: [movementId],
+      );
+      await txn.delete(
+        "records_tags",
+        where: "record_id = ?",
+        whereArgs: [movementId],
+      );
+      if (movementId != null) {
+        await _insertTags(txn, movementId, newMovement.tags);
       }
-    }
-    _logger.info(
-        'Record updated: ID $movementId (${newMovement.tags.length} tags)');
+      return rows;
+    });
+    _logger.info('Record updated (${newMovement.tags.length} tags)');
     _notifyDatabaseChanged();
     return updatedRows;
   }
@@ -2285,7 +2321,7 @@ class SqliteDatabase implements DatabaseInterface {
       }
       await batch.commit();
     });
-    _logger.info('Tag renamed: $oldTagName -> $newTagName');
+    _logger.info('Tag renamed');
     _notifyDatabaseChanged();
   }
 
@@ -2298,7 +2334,7 @@ class SqliteDatabase implements DatabaseInterface {
       where: 'tag_name = ?',
       whereArgs: [tagName],
     );
-    _logger.info('Tag deleted: $tagName');
+    _logger.info('Tag deleted');
     _notifyDatabaseChanged();
   }
 }

@@ -71,6 +71,56 @@ class BackupService {
 
   static const Duration AUTOMATIC_BACKUP_THRESHOLD = Duration(hours: 1);
 
+  /// Shortest time between two automatic attempts, whatever their outcome. An
+  /// unavailable folder or a wrong clock must not cost a full export on every
+  /// app switch.
+  static const Duration AUTOMATIC_BACKUP_RETRY = Duration(hours: 1);
+
+  @visibleForTesting
+  static DateTime? lastAutomaticAttempt;
+
+  /// Names of the backups written by this app:
+  /// `<app>_<version>_<date>_<uuid>_obackup.json` or `<app>_<uuid>_obackup.json`.
+  static final _ownBackupName = RegExp(
+    r'^\w+?(_[\w.+-]+)?_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}_obackup\.json$',
+  );
+
+  /// Whether cleanup may consider [fileName]. The folder can be shared with
+  /// other apps, devices or files the user renamed to keep; those never match.
+  @visibleForTesting
+  static bool isOwnBackup(String fileName) => _ownBackupName.hasMatch(fileName);
+
+  /// Whether a new backup is due. Days are calendar days: a backup made last
+  /// evening does not keep today's from being made this morning.
+  @visibleForTesting
+  static bool isBackupDue(
+    DateTime? latest,
+    DateTime now,
+    BackupFrequency frequency,
+  ) {
+    if (latest == null) return true;
+    // A date in the future means the clock was moved; start over.
+    if (latest.isAfter(now)) return true;
+    final days = DateTime.utc(now.year, now.month, now.day)
+        .difference(DateTime.utc(latest.year, latest.month, latest.day))
+        .inDays;
+    return switch (frequency) {
+      BackupFrequency.daily => days >= 1,
+      BackupFrequency.weekly => days >= 7,
+      BackupFrequency.monthly =>
+        now.year != latest.year || now.month != latest.month,
+    };
+  }
+
+  static BackupFrequency frequencyOf(SharedPreferences prefs) {
+    final index = PreferencesUtils.getOrDefault<int>(
+      prefs,
+      PreferencesKeys.backupFrequencyIndex,
+    )!;
+    return BackupFrequency.values.elementAtOrNull(index) ??
+        BackupFrequency.daily;
+  }
+
   // not final because it is swapped in the tests
   static DatabaseInterface database = ServiceConfig.database;
 
@@ -380,7 +430,7 @@ class BackupService {
   }
 
   /// Determines if an automatic backup should be created.
-  /// Returns true if the latest backup was created more than 1 hour ago, false otherwise.
+  /// Asked when the app opens or comes back, never in the background.
   static Future<bool> shouldCreateAutomaticBackup() async {
     try {
       var prefs = await SharedPreferences.getInstance();
@@ -396,29 +446,18 @@ class BackupService {
         return false;
       }
 
-      final latestBackupDate = await getDateLatestBackup();
-
-      // If no backups exist, return true to create a backup
-      if (latestBackupDate == null) {
-        _logger.info("No previous backup found, automatic backup needed");
-        return true;
-      }
-
-      // Check if the time since the latest backup exceeds the threshold
       final now = DateTime.now();
-      final shouldBackup =
-          now.difference(latestBackupDate) > AUTOMATIC_BACKUP_THRESHOLD;
-
-      if (shouldBackup) {
-        _logger.info(
-          "Last backup was ${now.difference(latestBackupDate).inHours}h ago, automatic backup needed",
-        );
-      } else {
-        _logger.debug(
-          "Last backup was ${now.difference(latestBackupDate).inMinutes}m ago, no backup needed yet",
-        );
+      final attempt = lastAutomaticAttempt;
+      if (attempt != null &&
+          now.difference(attempt).abs() < AUTOMATIC_BACKUP_RETRY) {
+        return false;
       }
-
+      final shouldBackup = isBackupDue(
+        await getDateLatestBackup(),
+        now,
+        frequencyOf(prefs),
+      );
+      _logger.debug('Automatic backup due: $shouldBackup');
       return shouldBackup;
     } catch (e, st) {
       _logger.handle(e, st, 'Error checking if automatic backup is needed');
@@ -431,6 +470,10 @@ class BackupService {
   /// by retention cleanup, which only removes `*_obackup.json` files.
   static const String DATABASE_SNAPSHOT_FILE = 'oinkoin_database.db';
 
+  /// Quiet time after a write before the copy starts, so that entering
+  /// several records costs one copy instead of one each.
+  static const Duration _copyDelay = Duration(seconds: 5);
+  static Timer? _copyTimer;
   static bool _copyRunning = false;
   static bool _copyDirty = false;
 
@@ -439,7 +482,8 @@ class BackupService {
   /// write landing mid-copy marks it dirty so one more copy follows.
   /// Failures only log and never propagate to the write path.
   static void scheduleDatabaseCopy() {
-    unawaited(_runDatabaseCopy());
+    _copyTimer?.cancel();
+    _copyTimer = Timer(_copyDelay, _runDatabaseCopy);
   }
 
   static Future<void> _runDatabaseCopy() async {
@@ -520,7 +564,7 @@ class BackupService {
       } else {
         await snapshot.copy(join(backupDir, DATABASE_SNAPSHOT_FILE));
       }
-      _logger.info('Database copy stored in $backupDir');
+      _logger.info('Database copy stored');
       return true;
     } catch (e, st) {
       _logger.handle(e, st, 'Failed to store database copy');
@@ -534,10 +578,12 @@ class BackupService {
 
   static Future<bool>? _pendingAutomaticBackup;
 
-  static Future<bool> createAutomaticBackup() =>
-      _pendingAutomaticBackup ??= _createAutomaticBackup().whenComplete(() {
-        _pendingAutomaticBackup = null;
-      });
+  static Future<bool> createAutomaticBackup() {
+    lastAutomaticAttempt = DateTime.now();
+    return _pendingAutomaticBackup ??= _createAutomaticBackup().whenComplete(
+      () => _pendingAutomaticBackup = null,
+    );
+  }
 
   static Future<bool> _createAutomaticBackup() async {
     var prefs = await SharedPreferences.getInstance();
@@ -1304,7 +1350,7 @@ class BackupService {
 
     final files =
         (await BackupDirectoryService.listBackupFiles(safFolderUri))
-            .where((file) => file.name.endsWith(MANDATORY_BACKUP_SUFFIX))
+            .where((file) => isOwnBackup(file.name))
             .toList()
           ..sort(
             (a, b) => (b.lastModifiedMs ?? 0).compareTo(a.lastModifiedMs ?? 0),
@@ -1364,7 +1410,7 @@ class BackupService {
     );
     final backups = <({File file, DateTime modified})>[];
     await for (final entry in directory.list(followLinks: false)) {
-      if (entry is File && entry.path.endsWith(MANDATORY_BACKUP_SUFFIX)) {
+      if (entry is File && isOwnBackup(basename(entry.path))) {
         backups.add((file: entry, modified: await entry.lastModified()));
       }
     }

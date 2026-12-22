@@ -628,8 +628,8 @@ void main() {
   testlib.test('removeOldBackups removes files older than one week', () async {
     // Create test files
     final now = DateTime.now();
-    final oldFile = File('${testDir.path}/old_obackup.json');
-    final newFile = File('${testDir.path}/new_obackup.json');
+    final oldFile = File('${testDir.path}/pro_1.23.0_2026-01-02T03-04-05_1b4e28ba-2fa1-11d2-883f-0016d3cca427_obackup.json');
+    final newFile = File('${testDir.path}/pro_6fa459ea-ee8a-3ca4-894e-db77e160355e_obackup.json');
 
     await oldFile.writeAsString('Old backup');
     await newFile.writeAsString('New backup');
@@ -650,11 +650,35 @@ void main() {
     expect(await newFile.exists(), isTrue);
   });
 
+  testlib.test('cleanup leaves files it did not name and the newest backup',
+      () async {
+    final long = DateTime.now().subtract(const Duration(days: 400));
+    final names = [
+      // Renamed by the user to keep it, from another app, or not a backup.
+      'before_moving_house_obackup.json',
+      'obackup.json',
+      'photo.jpg',
+      // The only backup of this app: old, but nothing newer replaces it.
+      'pro_16fd2706-8baf-433b-82eb-8c7fada847da_obackup.json',
+    ];
+    for (final name in names) {
+      final file = File('${testDir.path}/$name');
+      await file.writeAsString('content');
+      await file.setLastModified(long);
+    }
+
+    await BackupService.removeOldBackups(BackupRetentionPeriod.WEEK, testDir);
+
+    for (final name in names) {
+      expect(File('${testDir.path}/$name').existsSync(), isTrue, reason: name);
+    }
+  });
+
   testlib.test('removeOldBackups removes files older than one month', () async {
     // Create test files
     final now = DateTime.now();
-    final oldFile = File('${testDir.path}/old_obackup.json');
-    final newFile = File('${testDir.path}/new_obackup.json');
+    final oldFile = File('${testDir.path}/pro_1.23.0_2026-01-02T03-04-05_1b4e28ba-2fa1-11d2-883f-0016d3cca427_obackup.json');
+    final newFile = File('${testDir.path}/pro_6fa459ea-ee8a-3ca4-894e-db77e160355e_obackup.json');
 
     await oldFile.writeAsString('Old backup');
     await newFile.writeAsString('New backup');

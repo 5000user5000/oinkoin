@@ -398,7 +398,7 @@ class _EditWalletPageState extends State<EditWalletPage> {
 
     if (choice == null) return;
 
-    _logger.info('Deleting wallet "${passedWallet!.name}" (ID ${passedWallet!.id}), choice: ${choice.name}');
+    _logger.info('Deleting wallet ID ${passedWallet!.id}, choice: ${choice.name}');
 
     if (choice == _WalletDeletionChoice.moveToWallet) {
       final targetWallet = await Navigator.push<Wallet>(
@@ -408,7 +408,7 @@ class _EditWalletPageState extends State<EditWalletPage> {
         ),
       );
       if (targetWallet == null || !mounted) return;
-      _logger.debug('Moving records to wallet "${targetWallet.name}" (ID ${targetWallet.id})');
+      _logger.debug('Moving records to wallet ID ${targetWallet.id}');
       await database.moveRecordsToWallet(passedWallet!.id!, targetWallet.id!);
     } else if (choice == _WalletDeletionChoice.keepInDefault) {
       final defaultWallet = await database.getDefaultWalletForProfile(
@@ -446,10 +446,10 @@ class _EditWalletPageState extends State<EditWalletPage> {
     wallet.initialAmount = enteredBalance - sumOfRecords;
 
     if (passedWallet == null) {
-      _logger.info('Creating new wallet "${wallet.name}" (currency: ${wallet.currency ?? 'none'}, initialAmount: ${wallet.initialAmount})');
+      _logger.info('Creating new wallet');
       await database.addWallet(wallet);
     } else {
-      _logger.info('Updating wallet "${wallet.name}" (ID ${passedWallet!.id}, currency: ${wallet.currency ?? 'none'}, initialAmount: ${wallet.initialAmount})');
+      _logger.info('Updating wallet ID ${passedWallet!.id}');
       await database.updateWallet(passedWallet!.id!, wallet);
     }
 

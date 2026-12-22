@@ -27,6 +27,7 @@ class PreferencesDefaultValues {
     PreferencesKeys.overwriteCommaValueWithDot:
         getOverwriteCommaValueWithDotDefaultValue,
     PreferencesKeys.enableAutomaticBackup: false, // Default to disabled
+    PreferencesKeys.backupFrequencyIndex: 0, // Daily
     PreferencesKeys.enableEncryptedBackup: false,
     PreferencesKeys.enableVersionAndDateInBackupName: true,
     PreferencesKeys.backupIncludeDatabase: false,

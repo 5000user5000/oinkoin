@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- io.flutter.app.FlutterApplication is an android.app.Application that
          calls FlutterMain.startInitialization(this); in its onCreate method.
          In most cases you can leave this as-is, but you if you want to provide
@@ -18,11 +19,9 @@
         </intent>
     </queries>
 
-    <!-- Declared on purpose: the Play build keeps the internet permission so
-         a future update can use the network without asking users again. The
-         app itself performs no network requests (no telemetry, no account),
-         and the pro/fdroid/alpha flavors strip this permission. -->
-    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- No network permission: the app never goes online. Only the debug and
+         profile builds have it, for Flutter's own tools. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
 
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
 
@@ -30,6 +29,9 @@
         android:name="${applicationName}"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
         android:hasFragileUserData="true"
         android:enableOnBackInvokedCallback="false"
         android:icon="@mipmap/ic_launcher">
