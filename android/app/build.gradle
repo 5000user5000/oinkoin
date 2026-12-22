@@ -83,27 +83,27 @@ android {
         dev {
             dimension "oinkoin"
             applicationIdSuffix ".dev.pro"
-            resValue "string", "app_name", "Oinkoin Debug"
+            resValue "string", "app_name", "Astra Ledger"
         }
         free {
             dimension "oinkoin"
             applicationIdSuffix ""
-            resValue "string", "app_name", "Oinkoin"
+            resValue "string", "app_name", "Astra Ledger"
         }
         pro {
             dimension "oinkoin"
             applicationId "com.github.emavgl.piggybankpro"
-            resValue "string", "app_name", "Oinkoin Pro"
+            resValue "string", "app_name", "Astra Ledger"
         }
         alpha {
             dimension "oinkoin"
             applicationId "com.github.emavgl.piggybank.alpha.pro"
-            resValue "string", "app_name", "Oinkoin Alpha"
+            resValue "string", "app_name", "Astra Ledger Alpha"
         }
         fdroid {
             dimension "oinkoin"
             applicationId "com.github.emavgl.piggybankpro"
-            resValue "string", "app_name", "Oinkoin"
+            resValue "string", "app_name", "Astra Ledger"
         }
     }
 

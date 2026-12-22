@@ -8,6 +8,8 @@ import 'package:piggybank/settings/preferences-utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:system_theme/system_theme.dart';
 
+import 'theme/astra-colors.dart';
+
 import 'helpers/records-utility-functions.dart';
 
 const String FontNameDefault = 'Montserrat';
@@ -79,11 +81,8 @@ class MaterialThemeInstance {
     );
   }
 
-  static getDefaultColorScheme(Brightness brightness) {
-    ColorScheme defaultColorScheme = ColorScheme.fromSeed(
-        seedColor: defaultSeedColor, brightness: brightness);
-    return defaultColorScheme;
-  }
+  static ColorScheme getDefaultColorScheme(Brightness brightness) =>
+      AstraColors.scheme(brightness);
 
   static Future<ColorScheme> getColorScheme(Brightness brightness) async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -138,11 +137,60 @@ class MaterialThemeInstance {
   static getMaterialThemeData(Brightness brightness) async {
     var colorScheme = await getColorScheme(brightness);
     final locale = LocaleService.resolveLanguageLocale();
-    return ThemeData(
-      colorScheme: colorScheme,
-      useMaterial3: true,
-      brightness: brightness,
+    final prefs = await SharedPreferences.getInstance();
+    final brand =
+        PreferencesUtils.getOrDefault<int>(prefs, PreferencesKeys.themeColor) ==
+            0;
+    return buildTheme(
+      colorScheme,
+      AstraColors.fromScheme(colorScheme, brand: brand),
       fontFamilyFallback: getFontFamilyFallbackForLocale(locale),
+    );
+  }
+
+  /// Shapes shared by every page: flat app bars on the page background,
+  /// rounded cards and buttons with comfortable touch targets.
+  static ThemeData buildTheme(
+    ColorScheme scheme,
+    AstraColors colors, {
+    List<String>? fontFamilyFallback,
+  }) {
+    final button = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    );
+    return ThemeData(
+      colorScheme: scheme,
+      useMaterial3: true,
+      brightness: scheme.brightness,
+      fontFamilyFallback: fontFamilyFallback,
+      extensions: [colors],
+      scaffoldBackgroundColor: colors.background,
+      appBarTheme: AppBarTheme(
+        backgroundColor: colors.background,
+        foregroundColor: colors.ink,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        elevation: 0,
+      ),
+      filledButtonTheme: FilledButtonThemeData(style: button),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: button.copyWith(
+          side: WidgetStatePropertyAll(BorderSide(color: colors.border)),
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: colors.card,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      dividerTheme: DividerThemeData(color: colors.line, thickness: 1, space: 1),
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 

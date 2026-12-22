@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:piggybank/components/record_subtitle.dart';
-import 'package:piggybank/helpers/datetime-utility-functions.dart';
+import 'package:intl/intl.dart';
+import 'package:piggybank/helpers/intl-locale-utils.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/models/record.dart';
@@ -10,6 +11,7 @@ import 'package:piggybank/records/edit-record-page.dart';
 import 'package:piggybank/services/profile-service.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/services/transfer-icon-service.dart';
+import 'package:piggybank/theme/astra-colors.dart';
 
 import '../../components/category_icon_circle.dart';
 import '../../services/database/database-interface.dart';
@@ -168,21 +170,6 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
     return currencies.length > 1;
   }
 
-  double _dayBalanceNumeric() {
-    final records = balanceRelevantRecords(widget._movementDay.records ?? []);
-    if (records.isEmpty) return 0.0;
-    final effectiveMap = _effectiveCurrencyMap;
-    if (!_dayHasMixedCurrencies(records)) {
-      return computeConvertedTotal(records, effectiveMap).total;
-    }
-    final defaultCurrency = getDefaultCurrency();
-    if (defaultCurrency != null) {
-      return computeTotalInCurrency(records, effectiveMap, defaultCurrency)
-          .total;
-    }
-    return computeConvertedTotal(records, effectiveMap).total;
-  }
-
   String _formatDayBalance() {
     final records = balanceRelevantRecords(widget._movementDay.records ?? []);
     // A day made up entirely of internal transfers has nothing to sum into a
@@ -223,13 +210,13 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
         itemCount: widget._movementDay.records!.length,
         separatorBuilder: (context, index) {
           return Divider(
-            thickness: 0.5,
-            endIndent: 10,
-            indent: 74,
+            color: AstraColors.of(context).line,
+            endIndent: 14,
+            indent: 14,
             height: 1,
           );
         },
-        padding: const EdgeInsets.all(6.0),
+        padding: EdgeInsets.zero,
         itemBuilder: /*1*/ (context, i) {
           return _buildMovementRow(widget._movementDay.records![i]!);
         });
@@ -446,90 +433,88 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
     );
   }
 
-  /// Day header (day number plus weekday/month). Tapping it starts a new
-  /// entry pre-dated to that day when [RecordsPerDayCard.onDateTapped] is set.
+  /// Day header, e.g. "Today Dec 22, Tue". Tapping it starts a new entry
+  /// pre-dated to that day when [RecordsPerDayCard.onDateTapped] is set.
   Widget _buildDateHeader() {
-    final content = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          widget._movementDay.dateTime!.day.toString(),
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    final day = widget._movementDay.dateTime!;
+    final now = DateTime.now();
+    final locale = resolveDateFormatLocaleTag(
+        Localizations.localeOf(context).toString());
+    final date = day.year == now.year
+        ? DateFormat.MMMEd(locale).format(day)
+        : DateFormat.yMMMEd(locale).format(day);
+    final relative = DateUtils.isSameDay(day, now)
+        ? 'Today'.i18n
+        : DateUtils.isSameDay(day, DateTime(now.year, now.month, now.day - 1))
+            ? 'Yesterday'.i18n
+            : null;
+    final content = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Align(
+        widthFactor: 1,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          relative == null ? date : '$relative $date',
+          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
         ),
-        Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 0, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(extractWeekdayString(widget._movementDay.dateTime!),
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                    textAlign: TextAlign.right),
-                Text(
-                    extractMonthString(widget._movementDay.dateTime!) +
-                        ' ' +
-                        extractYearString(widget._movementDay.dateTime!),
-                    style: TextStyle(fontSize: 13),
-                    textAlign: TextAlign.right)
-              ],
-            ))
-      ],
+      ),
     );
     final onDateTapped = widget.onDateTapped;
     if (onDateTapped == null) return content;
     return InkWell(
-      onTap: () => onDateTapped(widget._movementDay.dateTime!),
-      borderRadius: BorderRadius.circular(4),
+      onTap: () => onDateTapped(day),
+      borderRadius: BorderRadius.circular(8),
       child: content,
     );
   }
+
+  Widget _buildDayBalance() => ValueListenableBuilder<bool>(
+        valueListenable: ServiceConfig.privacyModeHiddenNotifier,
+        builder: (context, hidden, _) {
+          final dayBalance = _formatDayBalance();
+          final style = TextStyle(
+              fontSize: 14, color: AstraColors.of(context).muted);
+          // Transfer-only days have no balance; keep them blank.
+          if (hidden && dayBalance.isNotEmpty) {
+            return obscuredAmountTextWidget(style);
+          }
+          return Text(dayBalance, style: style);
+        },
+      );
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
     _loadPreferences();
-    return Container(
-      margin: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-      child: Material(clipBehavior: Clip.antiAlias, color: Theme.of(context).brightness == Brightness.light
-          ? Colors.white : Theme.of(context).colorScheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(18),
-          child: Column(
-        children: <Widget>[
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+      child: Column(
+        children: [
           Padding(
-              padding: const EdgeInsets.fromLTRB(15, 8, 8, 0),
-              child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: _buildDateHeader())),
-                    Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Padding(
-                      padding: const EdgeInsets.fromLTRB(0, 0, 22, 0),
-                      child: ValueListenableBuilder<bool>(
-                        valueListenable: ServiceConfig.privacyModeHiddenNotifier,
-                        builder: (context, hidden, _) {
-                          final dayBalance = _formatDayBalance();
-                          final style = TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.normal,
-                              color: getAmountColor(_dayBalanceNumeric(),
-                                  Theme.of(context).brightness));
-                          // Transfer-only days have no balance; keep them blank.
-                          if (hidden && dayBalance.isNotEmpty) {
-                            return obscuredAmountTextWidget(style);
-                          }
-                          return Text(
-                            dayBalance,
-                            style: style,
-                            overflow: TextOverflow.ellipsis,
-                          );
-                        },
-                      ),
-                    )))
-                  ])),
-          new Divider(
-            thickness: 0.5,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  flex: 2,
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown, child: _buildDateHeader()),
+                ),
+                Flexible(
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown, child: _buildDayBalance()),
+                ),
+              ],
+            ),
           ),
-          _buildMovements(),
+          Material(
+            clipBehavior: Clip.antiAlias,
+            color: AstraColors.of(context).card,
+            borderRadius: BorderRadius.circular(18),
+            child: _buildMovements(),
+          ),
         ],
-      )),
+      ),
     );
   }
 }

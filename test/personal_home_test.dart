@@ -10,7 +10,8 @@ import 'package:piggybank/models/category.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/records/components/days-summary-box-card.dart';
 import 'package:piggybank/records/components/tab_records_app_bar.dart';
-import 'package:piggybank/records/components/tab_records_date_picker.dart';
+import 'package:piggybank/records/components/period-panel.dart';
+import 'package:piggybank/services/ledger-query.dart';
 import 'package:piggybank/records/controllers/tab_records_controller.dart';
 import 'package:piggybank/services/csv-category-style.dart';
 import 'package:piggybank/services/service-config.dart';
@@ -139,68 +140,133 @@ void main() {
     expect(dates.last.month, 3);
   });
 
-  testWidgets('date title opens month panel and supports a different year', (
+  testWidgets('home actions stay in the app bar and the title opens months', (
     tester,
   ) async {
-    final controller = _PeriodController()
-      ..header = 'May 2024'
-      ..customIntervalFrom = DateTime(2024, 5);
+    final controller = _PeriodController()..header = 'May 2024';
+    var opened = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: Builder(
-            builder: (context) => CustomScrollView(
-              slivers: [
-                TabRecordsAppBar(
-                  controller: controller,
-                  simplifyAppBar: true,
-                  isAppBarExpanded: true,
-                  profileName: '',
-                  onProfileTapped: () {},
-                  onDatePickerPressed: () => showModalBottomSheet<void>(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (_) => TabRecordsDatePicker(
-                      controller: controller,
-                      onDateSelected: () {},
-                    ),
-                  ),
-                  onStatisticsPressed: () {},
-                  onSearchPressed: () {},
-                  onMenuItemSelected: (_) {},
-                ),
-              ],
-            ),
+          body: CustomScrollView(
+            slivers: [
+              TabRecordsAppBar(
+                controller: controller,
+                simplifyAppBar: true,
+                isAppBarExpanded: true,
+                profileName: '',
+                onProfileTapped: () {},
+                onDatePickerPressed: () => opened++,
+                onSearchPressed: () {},
+              ),
+            ],
           ),
         ),
       ),
     );
     await tester.tap(find.text('May 2024'));
-    await tester.pumpAndSettle();
-    expect(find.text('May'), findsOneWidget);
-    expect(find.text('Date Range'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.chevron_left));
-    await tester.pumpAndSettle();
-    expect(find.text('2023'), findsOneWidget);
-    expect(controller.customIntervalFrom, DateTime(2024, 5));
-    await tester.tap(find.text('Feb'));
-    await tester.pumpAndSettle();
-    expect(find.byType(TabRecordsDatePicker), findsNothing);
+    expect(opened, 1);
+    expect(find.byIcon(Icons.search), findsOneWidget);
+    expect(find.byIcon(Icons.tune), findsOneWidget);
+  });
+
+  test('controller shows months, years and ranges', () async {
+    final controller = _PeriodController();
+    await controller.showMonth(DateTime(2023, 2));
     expect(controller.customIntervalFrom, DateTime(2023, 2));
     expect(controller.customIntervalTo!.day, 28);
+    expect(controller.isCurrentMonth, isFalse);
     expect(controller.refreshes, 1);
     await controller.shiftInterval(1);
     expect(controller.customIntervalFrom, DateTime(2023, 3));
-    expect(controller.refreshes, 2);
-    await controller.updateCustomInterval(
-      DateTime(2023),
-      DateTime(2024),
-      'range',
-      period: HomepageTimeInterval.All,
-    );
+    await controller.showYear(2022);
+    expect(controller.customIntervalTo!.year, 2022);
+    expect(controller.activePeriod, HomepageTimeInterval.CurrentYear);
+    await controller.showRange(DateTime(2023), DateTime(2024));
     expect(controller.canShiftForward(), isFalse);
+    await controller.showMonth(DateTime.now());
+    expect(controller.isCurrentMonth, isTrue);
     await controller.resetHomepageInterval();
     expect(controller.canShiftBack(), isTrue);
+    expect(controller.isCurrentMonth, isTrue);
+  });
+
+  group('period panel', () {
+    final food = Category('Food', categoryType: CategoryType.expense);
+    final loads = <(DateTime, DateTime)>[];
+
+    Future<List<PeriodChoice>> pump(
+      WidgetTester tester, {
+      DateTime? selected,
+    }) async {
+      final chosen = <PeriodChoice>[];
+      loads.clear();
+      await tester.binding.setSurfaceSize(const Size(360, 700));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PeriodPanel(
+              selected: selected ?? DateTime(2024, 5),
+              onChosen: chosen.add,
+              loadLedger: (from, to) async {
+                loads.add((from, to));
+                return Ledger([
+                  Record(-1200, 'a', food, DateTime.utc(2024, 5, 3)),
+                  Record(-300, 'b', food, DateTime.utc(2024, 5, 4)),
+                ], const {});
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return chosen;
+    }
+
+    testWidgets('offers every month with its spending', (tester) async {
+      final chosen = await pump(tester);
+      for (final month in ['Jan', 'Jun', 'Dec']) {
+        expect(find.text(month), findsOneWidget);
+      }
+      expect(find.text('1,500'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.chevron_left));
+      await tester.pumpAndSettle();
+      expect(find.text('2023'), findsOneWidget);
+      await tester.tap(find.text('Feb'));
+      expect((chosen.single as MonthChoice).month, DateTime(2023, 2));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('shows ten years a page, however many there are', (
+      tester,
+    ) async {
+      final chosen = await pump(tester);
+      await tester.tap(find.text('2024'));
+      await tester.pumpAndSettle();
+      expect(find.text('2020 – 2029'), findsOneWidget);
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byIcon(Icons.chevron_left));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('1990 – 1999'), findsOneWidget);
+      await tester.tap(find.text('1996'));
+      await tester.pumpAndSettle();
+      expect(find.text('Jan'), findsOneWidget);
+      expect(chosen, isEmpty);
+      await tester.tap(find.textContaining('All of'));
+      expect((chosen.single as YearChoice).year, 1996);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('reads each year from the database only once', (tester) async {
+      await pump(tester);
+      await tester.tap(find.byIcon(Icons.chevron_left));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.pumpAndSettle();
+      expect(loads, hasLength(2));
+    });
   });
 
   testWidgets('summary handles small displays, overspending and collapse', (

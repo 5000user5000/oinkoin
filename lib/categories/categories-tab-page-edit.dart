@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:piggybank/categories/categories-list.dart';
 import 'package:piggybank/categories/category-sort-option.dart';
-import 'package:piggybank/categories/edit-category-page.dart';
+import 'package:piggybank/categories/category-editor-page.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/category.dart';
 import 'package:piggybank/services/database/database-interface.dart';
@@ -30,7 +30,6 @@ class TabCategoriesState extends State<TabCategories>
   bool showArchived = false;
   String activeCategoryTitle = 'Categories'.i18n;
   late String titleBarStr;
-  double _fabRotation = 0.0;
   int _previousTabIndex = 0;
 
   SortOption _selectedSortOption = SortOption.original;
@@ -50,7 +49,6 @@ class TabCategoriesState extends State<TabCategories>
     // Check if the tab index has actually changed (works for both clicks and swipes)
     if (_tabController!.index != _previousTabIndex && !_tabController!.indexIsChanging) {
       setState(() {
-        _fabRotation += 3.14159; // 180 degrees rotation
         _previousTabIndex = _tabController!.index;
       });
     }
@@ -334,6 +332,7 @@ class TabCategoriesState extends State<TabCategories>
             title: Text(titleBarStr),
             leading: showArchived
                 ? IconButton(
+                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                     icon: const Icon(Icons.arrow_back),
                     onPressed: () => setState(() {
                       showArchived = false;
@@ -341,10 +340,10 @@ class TabCategoriesState extends State<TabCategories>
                     }),
                   )
                 : null,
-            automaticallyImplyLeading: false,
             actions: [
               IconButton(
-                icon: Icon(Icons.sort),
+                icon: const Icon(Icons.sort),
+                tooltip: "Order by".i18n,
                 onPressed: _showSortOptions,
               ),
               PopupMenuButton<int>(
@@ -406,52 +405,27 @@ class TabCategoriesState extends State<TabCategories>
                 : Container(),
           ],
         ),
-        floatingActionButton: showArchived ? null : AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0, end: _fabRotation),
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeInOut,
-            builder: (context, rotation, child) {
-              return Transform.rotate(
-                angle: rotation,
-                child: FloatingActionButton(
-                  heroTag: null,
-                  backgroundColor: _tabController?.index == 0
-                      ? Colors.red[300]
-                      : Colors.green[300],
-                  onPressed: () async {
-                    if (_tabController?.index == 0) {
-                      // Expenses tab
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => EditCategoryPage(
-                            categoryType: CategoryType.expense
-                          )
-                        ),
-                      );
-                      await refreshCategoriesAndHighlightsTab(0);
-                    } else {
-                      // Income tab
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => EditCategoryPage(
-                            categoryType: CategoryType.income
-                          )
-                        ),
-                      );
-                      await refreshCategoriesAndHighlightsTab(1);
-                    }
-                  },
-                  child: const Icon(Icons.add, color: Colors.white),
-                ),
-              );
-            },
-          ),
-        ),
+        floatingActionButton: showArchived
+            ? null
+            : FloatingActionButton.extended(
+                heroTag: null,
+                icon: const Icon(Icons.add),
+                label: Text('New category'.i18n),
+                onPressed: () async {
+                  final index = _tabController?.index ?? 0;
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => CategoryEditorPage(
+                        type: index == 0
+                            ? CategoryType.expense
+                            : CategoryType.income,
+                      ),
+                    ),
+                  );
+                  await refreshCategoriesAndHighlightsTab(index);
+                },
+              ),
       ),
     );
   }

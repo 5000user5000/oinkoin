@@ -2,8 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:piggybank/categories/categories-tab-page-view.dart';
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,11 +10,13 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:i18n_extension/i18n_extension.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/services/home-widget-service.dart';
 import 'package:piggybank/services/locale-service.dart';
 import 'package:piggybank/services/logger.dart';
 import 'package:piggybank/services/backup-service.dart';
 import 'package:piggybank/services/database/sqlite-database.dart';
+import 'package:piggybank/services/product-defaults.dart';
 import 'package:piggybank/services/profile-service.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/shell.dart';
@@ -42,17 +42,15 @@ void _scheduleWidgetRefresh() {
   );
 }
 
-/// Pending quick action that arrived before the navigator was ready.
-String? _pendingQuickAction;
-
 /// Initializes quick actions for the app home screen.
 void _setupQuickActions() {
   const QuickActions quickActions = QuickActions();
 
-  quickActions.initialize((shortcutType) {
-    _pendingQuickAction = shortcutType;
-    _handlePendingQuickAction();
-  });
+  quickActions.initialize(
+    (type) => ShellState.requestAdd(
+      type == 'add_income' ? CategoryType.income : CategoryType.expense,
+    ),
+  );
 
   quickActions.setShortcutItems(<ShortcutItem>[
     ShortcutItem(
@@ -66,33 +64,6 @@ void _setupQuickActions() {
       icon: 'ic_quick_add_income',
     ),
   ]);
-}
-
-/// Handles a pending quick action by navigating to the appropriate screen.
-/// Refreshes the home tab after the record is saved and the user returns.
-void _handlePendingQuickAction() {
-  final action = _pendingQuickAction;
-  if (action == null) return;
-
-  final navigator = AppCore.navigatorKey.currentState;
-  if (navigator == null) return;
-
-  _pendingQuickAction = null;
-
-  final int tabIndex = (action == 'add_expense') ? 0 : 1;
-  navigator
-      .push(
-        MaterialPageRoute(
-          builder: (_) => CategoryTabPageView(
-            goToEditMovementPage: true,
-            initialTabIndex: tabIndex,
-          ),
-        ),
-      )
-      .then((_) {
-        // After the record is saved and the user returns to Shell, refresh home tab
-        ShellState.instance?.refreshHomeTab();
-      });
 }
 
 /// Forwards errors that would otherwise be invisible to the app log (the
@@ -161,13 +132,11 @@ main() async {
     ServiceConfig.version = packageInfo.version;
 
     ServiceConfig.sharedPreferences = await SharedPreferences.getInstance();
-    // Oinkoin is free for everyone: everything runs unlocked (see
-    // ServiceConfig.isPremium). When paid features come back, resolve the
-    // entitlement here from PremiumLicenseStore and the store.
 
     logger.info(
       'Package: ${ServiceConfig.packageName} v${ServiceConfig.version} (Premium: ${ServiceConfig.isPremium})',
     );
+    await ProductDefaults.apply(ServiceConfig.sharedPreferences!);
     ServiceConfig.initWalletsEnabled();
     ServiceConfig.initBudgetsEnabled();
     ServiceConfig.initShowHomepageImage();
@@ -219,11 +188,6 @@ main() async {
         ),
       ),
     );
-
-    // Handle any pending quick action that arrived before navigation was ready
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _handlePendingQuickAction();
-    });
   } catch (e, st) {
     logger.handle(e, st, 'Critical error during app initialization');
     rethrow;
@@ -356,7 +320,7 @@ class AppCore extends StatelessWidget {
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: themeMode,
-      title: "Oinkoin",
+      title: "Astra Ledger",
       home: Shell(),
     );
   }

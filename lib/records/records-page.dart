@@ -2,7 +2,12 @@ import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'dart:core';
 
 import 'package:flutter/material.dart';
+import 'package:piggybank/budgets/monthly-budget-card.dart';
+import 'package:piggybank/budgets/monthly-budget.dart';
+import 'package:piggybank/helpers/datetime-utility-functions.dart';
+import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/i18n.dart';
+import 'package:piggybank/settings/constants/homepage-time-interval.dart';
 import 'package:piggybank/services/home-widget-service.dart';
 import 'package:piggybank/services/logger.dart';
 
@@ -11,18 +16,21 @@ import '../profiles/profiles-page.dart';
 import '../services/profile-service.dart';
 import '../services/service-config.dart';
 import 'components/days-summary-box-card.dart';
+import 'components/period-panel.dart';
 import 'components/records-day-list.dart';
 import 'components/tab_records_app_bar.dart';
-import 'components/tab_records_date_picker.dart';
 import 'components/tab_records_search_app_bar.dart';
 import 'components/tab_records_selection_app_bar.dart';
 import 'controllers/tab_records_controller.dart';
 
 class TabRecords extends StatefulWidget {
-  /// MovementsPage is the page showing the list of movements grouped per day.
-  /// It contains also buttons for filtering the list of movements and add a new movement.
+  /// The home page: what is left to spend this month, the totals of the chosen
+  /// period and its records grouped per day.
+  const TabRecords({super.key, this.onAdd, this.onOpenBudgets});
 
-  TabRecords({Key? key}) : super(key: key);
+  /// Opens the add-record page, dated [date] when given.
+  final void Function(DateTime? date)? onAdd;
+  final VoidCallback? onOpenBudgets;
 
   @override
   TabRecordsState createState() => TabRecordsState();
@@ -37,12 +45,13 @@ class TabRecordsState extends State<TabRecords> {
   bool _isSelectMode = false;
   Set<String> _selectedRecordIds = {};
 
+  MonthlyBudget? _budget;
+  int _budgetRevision = -1;
+
   @override
   void initState() {
     super.initState();
-    _controller = TabRecordsController(
-      onStateChanged: () => setState(() {}),
-    );
+    _controller = TabRecordsController(onStateChanged: _onControllerChanged);
 
     _listener = AppLifecycleListener(
       onStateChange: _handleOnResume,
@@ -50,9 +59,40 @@ class TabRecordsState extends State<TabRecords> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _controller.initialize();
+      _controller.runAutomaticBackup(context);
       // Paint home screen widgets on cold start too, not just on resume.
       HomeWidgetService.refreshAll();
     });
+  }
+
+  void _onControllerChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (_budgetRevision != _controller.revision) {
+      _budgetRevision = _controller.revision;
+      _loadBudget();
+    }
+  }
+
+  Future<void> _loadBudget() async {
+    final revision = _budgetRevision;
+    try {
+      final budget = await MonthlyBudget.load();
+      if (mounted && revision == _budgetRevision) {
+        setState(() => _budget = budget);
+      }
+    } catch (e, st) {
+      _logger.handle(e, st, 'Could not load the monthly budget');
+    }
+  }
+
+  Future<void> _editBudget() async {
+    final budget = _budget;
+    if (budget == null) return;
+    if (await showMonthlyBudgetSheet(context, budget)) {
+      await _loadBudget();
+      HomeWidgetService.refreshAll();
+    }
   }
 
   void _handleOnResume(AppLifecycleState value) {
@@ -67,12 +107,6 @@ class TabRecordsState extends State<TabRecords> {
     _listener.dispose();
     _controller.dispose();
     super.dispose();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _controller.runAutomaticBackup(context);
   }
 
   void _enterSelectMode(String id) {
@@ -135,7 +169,7 @@ class TabRecordsState extends State<TabRecords> {
 
     // Copy IDs before async operations
     final idsToDelete = List<String>.from(_selectedRecordIds);
-    _logger.info('Batch deleting ${idsToDelete.length} records: $idsToDelete');
+    _logger.info('Batch deleting ${idsToDelete.length} records');
 
     // Exit select mode immediately
     if (mounted) {
@@ -166,7 +200,7 @@ class TabRecordsState extends State<TabRecords> {
     // Copy IDs before async operations
     final idsToDuplicate = List<String>.from(_selectedRecordIds);
     _logger.info(
-        'Batch duplicating ${idsToDuplicate.length} records: $idsToDuplicate');
+        'Batch duplicating ${idsToDuplicate.length} records');
 
     // Exit select mode immediately
     if (mounted) {
@@ -206,7 +240,7 @@ class TabRecordsState extends State<TabRecords> {
     // Copy IDs before async operations
     final idsToMove = List<String>.from(_selectedRecordIds);
     _logger.info(
-        'Batch moving ${idsToMove.length} records to wallet "${chosenWallet.name}" (ID ${chosenWallet.id})');
+        'Batch moving ${idsToMove.length} records to another wallet');
 
     // Exit select mode immediately
     if (mounted) {
@@ -244,10 +278,8 @@ class TabRecordsState extends State<TabRecords> {
         }
       },
       child: Scaffold(
-        backgroundColor: Theme.of(context).brightness == Brightness.light ? const Color(0xFFFFFCF7) : null,
         body: _buildBody(),
         appBar: _buildAppBar(),
-        floatingActionButton: _buildFloatingActionButton(),
       ),
     );
   }
@@ -272,7 +304,7 @@ class TabRecordsState extends State<TabRecords> {
         }
       },
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 600),
+        duration: const Duration(milliseconds: 250),
         switchInCurve: Curves.easeOut,
         switchOutCurve: Curves.easeIn,
         child: NotificationListener<ScrollNotification>(
@@ -308,6 +340,7 @@ class TabRecordsState extends State<TabRecords> {
   List<Widget> _buildSlivers() {
     return <Widget>[
       if (!_controller.isSearchingEnabled) _buildMainSliverAppBar(),
+      if (_showBudget) _buildBudgetCard(),
       _buildSummarySection(),
       if (_controller.filteredRecords.isEmpty) _buildEmptyState(),
       RecordsDayList(
@@ -318,11 +351,9 @@ class TabRecordsState extends State<TabRecords> {
         selectedRecordIds: _selectedRecordIds,
         onRecordLongPressed: _enterSelectMode,
         onRecordTapped: _toggleRecord,
-        onDateTapped: (date) =>
-            _controller.navigateToAddNewRecord(context, initialDate: date),
+        onDateTapped: widget.onAdd,
       ),
-      // 75 keeps the last record clear of the speed dial.
-      const SliverToBoxAdapter(child: BottomBarSpacer(extra: bottomBarFabSpace)),
+      const SliverToBoxAdapter(child: BottomBarSpacer(extra: 16)),
     ];
   }
 
@@ -334,10 +365,8 @@ class TabRecordsState extends State<TabRecords> {
       profileName: _controller.activeProfileName,
       onProfileTapped: () => _navigateToProfilesPage(),
       onDatePickerPressed: () => _showDatePicker(),
-      onStatisticsPressed: () => _controller.navigateToStatisticsPage(context),
       onSearchPressed: () => _controller.startSearch(),
-      onMenuItemSelected: (index) =>
-          _controller.handleMenuAction(context, index),
+      onSettingsClosed: _onSettingsClosed,
       isSelectMode: _isSelectMode,
       selectedCount: _selectedRecordIds.length,
       onClose: _exitSelectMode,
@@ -355,12 +384,30 @@ class TabRecordsState extends State<TabRecords> {
       context,
       MaterialPageRoute(builder: (_) => const ProfilesPage()),
     );
-    // On return, refresh data for the (possibly new) active profile
-    await _controller.reloadProfileName();
-    await _controller.updateRecurrentRecordsAndFetchRecords();
-    await _controller.onTabChange();
-    setState(() {});
+    await _onSettingsClosed();
   }
+
+  /// The active profile, formats or data may have changed.
+  Future<void> _onSettingsClosed() async {
+    if (!mounted) return;
+    await _controller.reloadProfileName();
+    await _controller.onTabChange();
+  }
+
+  bool get _showBudget =>
+      _budget != null &&
+      _controller.isCurrentMonth &&
+      !_controller.isSearchingEnabled;
+
+  Widget _buildBudgetCard() => SliverToBoxAdapter(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: MonthlyBudgetCard(
+        status: _budget!,
+        onEdit: ServiceConfig.budgetsEnabled ? _editBudget : null,
+      ),
+    ),
+  );
 
   PreferredSizeWidget? _buildAppBar() {
     if (!_controller.isSearchingEnabled) return null;
@@ -384,8 +431,7 @@ class TabRecordsState extends State<TabRecords> {
       onBackPressed: () => _controller.stopSearch(),
       onDatePickerPressed: () => _showDatePicker(),
       onStatisticsPressed: () => _controller.navigateToStatisticsPage(context),
-      onMenuItemSelected: (index) =>
-          _controller.handleMenuAction(context, index),
+      onExport: (format) => _controller.export(context, format),
       onFilterPressed: () => _controller.showFilterModal(context),
       hasActiveFilters: _controller.hasActiveFilters,
     );
@@ -397,20 +443,16 @@ class TabRecordsState extends State<TabRecords> {
     // Balance stats are always shown.
     final showWalletBar =
         ServiceConfig.walletsEnabled && ServiceConfig.showWalletBarOnHomepage;
-    return SliverPersistentHeader(
-      pinned: !_controller.isSearchingEnabled && MediaQuery.sizeOf(context).height >= 540,
-      delegate: SummaryHeader(
-        showWallet: showWalletBar,
-        child: DaysSummaryBox(
-          _controller.overviewRecords ?? _controller.filteredRecords,
-          periodLabel: _controller.overviewLabel,
-          walletLabel: _controller.walletRowLabel,
-          walletBalanceString: _controller.selectedWalletsBalanceString,
-          walletBalance: _controller.selectedWalletsBalance,
-          walletCurrencyMap: _controller.walletCurrencyMap,
-          onWalletRowTap: () => _controller.navigateToWalletPicker(context),
-          showWalletRow: showWalletBar,
-        ),
+    return SliverToBoxAdapter(
+      child: DaysSummaryBox(
+        _controller.overviewRecords ?? _controller.filteredRecords,
+        periodLabel: _controller.overviewLabel,
+        walletLabel: _controller.walletRowLabel,
+        walletBalanceString: _controller.selectedWalletsBalanceString,
+        walletBalance: _controller.selectedWalletsBalance,
+        walletCurrencyMap: _controller.walletCurrencyMap,
+        onWalletRowTap: () => _controller.navigateToWalletPicker(context),
+        showWalletRow: showWalletBar,
       ),
     );
   }
@@ -419,47 +461,50 @@ class TabRecordsState extends State<TabRecords> {
     return SliverToBoxAdapter(
       child: Column(
         children: [
-          Image.asset('assets/images/no_entry.png', width: 200),
+          const SizedBox(height: 24),
+          Image.asset('assets/images/no_entry.png', width: 160),
           const SizedBox(height: 10),
           Text(
             "No entries yet.".i18n,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 22),
+            style: const TextStyle(fontSize: 17),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildFloatingActionButton() {
-    // No hero animation: all shell tabs stay mounted, so default FAB hero
-    // tags would collide on any root-navigator push (duplicate-hero crash).
-    return FloatingActionButton(
-      heroTag: null,
-      shape: const CircleBorder(),
-      backgroundColor: const Color(0xFF56B9E9),
-      foregroundColor: const Color(0xFF18384D),
-      onPressed: () => _controller.navigateToAddNewRecord(context),
-      tooltip: 'Add a new record'.i18n,
-      child: Semantics(
-        identifier: 'add-record',
-        child: const Icon(Icons.add),
-      ),
-    );
-  }
-
   Future<void> _showDatePicker() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (context) => TabRecordsDatePicker(
-        controller: _controller,
-        onDateSelected: () { if (mounted) setState(() {}); },
-      ),
+    final choice = await showPeriodPanel(
+      context,
+      selected: _controller.customIntervalFrom ??
+          calculateMonthCycle(
+            DateTime.now(),
+            getHomepageRecordsMonthStartDay(),
+          ).first,
+      monthSelected:
+          _controller.activePeriod == HomepageTimeInterval.CurrentMonth,
     );
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case MonthChoice(:final month):
+        await _controller.showMonth(month);
+      case YearChoice(:final year):
+        await _controller.showYear(year);
+      case AllTimeChoice():
+        await _controller.showAllTime();
+      case CustomRangeChoice():
+        final from = _controller.customIntervalFrom;
+        final to = _controller.customIntervalTo;
+        final range = await pickDateRange(
+          context,
+          initial: from == null || to == null
+              ? null
+              : DateTimeRange(start: from, end: to),
+        );
+        if (!mounted || range == null) return;
+        await _controller.showRange(range.start, range.end);
+    }
   }
 
   // Public method for external navigation callbacks

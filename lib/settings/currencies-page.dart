@@ -108,7 +108,15 @@ UserCurrencyConfig getUserCurrencyConfig() {
   final prefs = ServiceConfig.sharedPreferences;
   if (prefs == null) return UserCurrencyConfig();
   final raw = prefs.getString(PreferencesKeys.userCurrencies);
-  if (raw == null || raw.isEmpty) return UserCurrencyConfig();
+  if (raw == null || raw.isEmpty) {
+    // Only a main currency was chosen, as on a new install.
+    final main = prefs.getString(PreferencesKeys.defaultCurrency);
+    if (main == null || main.isEmpty) return UserCurrencyConfig();
+    return UserCurrencyConfig(
+      mainCurrency: main,
+      currencies: [buildUserCurrencyEntry(main)],
+    );
+  }
   try {
     final decoded = jsonDecode(raw) as Map<String, dynamic>;
     final config = UserCurrencyConfig.fromJson(decoded);

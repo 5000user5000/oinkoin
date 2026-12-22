@@ -5,24 +5,23 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' show join;
 import 'package:path_provider/path_provider.dart';
+import 'package:piggybank/components/astra-controls.dart';
+import 'package:piggybank/helpers/intl-locale-utils.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/services/backup-directory-service.dart';
 import 'package:piggybank/services/backup-service.dart';
 import 'package:piggybank/settings/backup-retention-period.dart';
+import 'package:piggybank/settings/backup-restore-dialogs.dart';
 import 'package:piggybank/settings/preferences-utils.dart';
+import 'package:piggybank/theme/astra-colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import '../helpers/alert-dialog-builder.dart';
 import '../services/database/sqlite-database.dart';
 import '../services/platform-file-service.dart';
-import '../services/service-config.dart';
-import 'clickable-customization-item.dart';
-import 'components/setting-separator.dart';
 import 'constants/preferences-keys.dart';
 import 'style.dart';
-import 'dropdown-customization-item.dart';
 import 'settings-item.dart';
-import 'switch-customization-item.dart';
 
 class BackupPage extends StatefulWidget {
   @override
@@ -40,26 +39,11 @@ class BackupPageState extends State<BackupPage> {
     _preferencesFuture = initializePreferences();
   }
 
-  static String getKeyFromObject<T>(Map<String, T> originalMap, T? searchValue,
-      {String? defaultKey}) {
-    final invertedMap = originalMap.map((key, value) => MapEntry(value, key));
-    if (invertedMap.containsKey(searchValue)) {
-      return invertedMap[searchValue]!;
-    }
-    if (defaultKey != null) {
-      return defaultKey;
-    }
-    return invertedMap.values.first;
-  }
-
   Future<void> initializePreferences() async {
     prefs = await SharedPreferences.getInstance();
     defaultDirectory = await BackupService.getDefaultBackupDirectory();
     fetchAllThePreferences();
-    String? l = await BackupService.getStringDateLatestBackup();
-    if (l != null) {
-      lastBackupDataStr = l;
-    }
+    lastBackup = await BackupService.getDateLatestBackup();
     String? c = await BackupService.getStringDateLatestDatabaseCopy();
     if (c != null) {
       lastDatabaseCopyDataStr = c;
@@ -205,7 +189,9 @@ class BackupPageState extends State<BackupPage> {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
-            'File stored in ${location.path}/${BackupService.DATABASE_SNAPSHOT_FILE}'),
+            'File stored in %s'.i18n.fill([
+          '${location.path}/${BackupService.DATABASE_SNAPSHOT_FILE}'
+        ])),
       ));
     } catch (e) {
       if (!context.mounted) return;
@@ -227,14 +213,9 @@ class BackupPageState extends State<BackupPage> {
       );
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('File stored in ${backupFile.path}'),
+        content: Text('File stored in %s'.i18n.fill([backupFile.path])),
       ));
-      String? l = await BackupService.getStringDateLatestBackup();
-      if (l != null && mounted) {
-        setState(() {
-          lastBackupDataStr = l;
-        });
-      }
+      await _refreshLastBackup();
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -247,21 +228,17 @@ class BackupPageState extends State<BackupPage> {
   late String defaultDirectory;
 
   // Backup related
-  final Map<String, int> backupRetentionPeriodsValues = {
-    "Never delete".i18n: BackupRetentionPeriod.ALWAYS.index,
-    "Weekly".i18n: BackupRetentionPeriod.WEEK.index,
-    "Monthly".i18n: BackupRetentionPeriod.MONTH.index,
-  };
   late bool enableAutomaticBackup;
   late bool enableVersionAndDateInBackupName;
   late bool enableEncryptedBackup;
   late bool includeDatabaseCopy;
-  late String backupRetentionPeriodValue;
+  late BackupRetentionPeriod retention;
+  late BackupFrequency frequency;
   late String backupFolderPath;
   bool hasCustomBackupFolder = false;
   late String databaseCopyFolderPath;
   bool hasCustomDatabaseCopyFolder = false;
-  String lastBackupDataStr = "-";
+  DateTime? lastBackup;
   String lastDatabaseCopyDataStr = "-";
 
   fetchAllThePreferences() {
@@ -273,10 +250,11 @@ class BackupPageState extends State<BackupPage> {
         prefs, PreferencesKeys.enableEncryptedBackup)!;
     includeDatabaseCopy = PreferencesUtils.getOrDefault<bool>(
         prefs, PreferencesKeys.backupIncludeDatabase)!;
-    int backupRetentionIntervalIndex = PreferencesUtils.getOrDefault<int>(
+    final retentionIndex = PreferencesUtils.getOrDefault<int>(
         prefs, PreferencesKeys.backupRetentionIntervalIndex)!;
-    backupRetentionPeriodValue = getKeyFromObject<int>(
-        backupRetentionPeriodsValues, backupRetentionIntervalIndex);
+    retention = BackupRetentionPeriod.values.elementAtOrNull(retentionIndex) ??
+        BackupRetentionPeriod.ALWAYS;
+    frequency = BackupService.frequencyOf(prefs);
     String customBackupFolderPath = PreferencesUtils.getOrDefault<String>(
         prefs, PreferencesKeys.backupFolderPath)!;
     hasCustomBackupFolder = customBackupFolderPath.isNotEmpty;
@@ -290,18 +268,71 @@ class BackupPageState extends State<BackupPage> {
         : backupFolderPath;
   }
 
-  resetEnableEncryptedBackup() {
-    prefs.remove(PreferencesKeys.enableEncryptedBackup);
-    prefs.remove(PreferencesKeys.backupPassword);
-    setState(() {
-      enableEncryptedBackup = false;
-    });
+  Future<void> _setEncryption(bool enable) async {
+    if (enable) {
+      final password = await showPasswordInputDialog(context);
+      _textController.clear();
+      if (password == null) return;
+      // The password goes first: encryption is never on without one.
+      await prefs.setString(PreferencesKeys.backupPassword,
+          BackupService.hashPassword(password));
+      await prefs.setBool(PreferencesKeys.enableEncryptedBackup, true);
+    } else {
+      await prefs.remove(PreferencesKeys.enableEncryptedBackup);
+      await prefs.remove(PreferencesKeys.backupPassword);
+    }
+    if (mounted) setState(fetchAllThePreferences);
   }
 
-  setPasswordInPreferences(String password) {
-    prefs.setString(
-        PreferencesKeys.backupPassword, BackupService.hashPassword(password));
+  Future<void> _setAutomatic(bool enable) async {
+    await prefs.setBool(PreferencesKeys.enableAutomaticBackup, enable);
+    if (!mounted) return;
+    setState(fetchAllThePreferences);
+    // Make the first one now, so the user sees that it works.
+    if (enable && await BackupService.shouldCreateAutomaticBackup()) {
+      final saved = await BackupService.createAutomaticBackup();
+      if (!mounted) return;
+      if (!saved) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(BackupService.ERROR_MSG)));
+      }
+      await _refreshLastBackup();
+    }
   }
+
+  Future<void> _refreshLastBackup() async {
+    final latest = await BackupService.getDateLatestBackup();
+    if (mounted) setState(() => lastBackup = latest);
+  }
+
+  Future<void> _pickRetention() async {
+    final chosen = await showDialog<BackupRetentionPeriod>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text("How long do you want to keep backups".i18n),
+        children: [
+          for (final period in BackupRetentionPeriod.values)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, period),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(_retentionLabel(period)),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (chosen == null) return;
+    await prefs.setInt(
+        PreferencesKeys.backupRetentionIntervalIndex, chosen.index);
+    if (mounted) setState(fetchAllThePreferences);
+  }
+
+  String _retentionLabel(BackupRetentionPeriod period) => switch (period) {
+        BackupRetentionPeriod.ALWAYS => "Never delete".i18n,
+        BackupRetentionPeriod.WEEK => "%s days".i18n.fill(["7"]),
+        BackupRetentionPeriod.MONTH => "%s days".i18n.fill(["30"]),
+      };
 
   changeBackupFolder() async {
     BackupDirectoryPick pick = await BackupDirectoryService.pickDirectory();
@@ -317,6 +348,7 @@ class BackupPageState extends State<BackupPage> {
       setState(() {
         fetchAllThePreferences();
       });
+      await _refreshLastBackup();
     } else if (pick.outcome == BackupDirectoryPickOutcome.notWritable) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
@@ -332,6 +364,7 @@ class BackupPageState extends State<BackupPage> {
     setState(() {
       fetchAllThePreferences();
     });
+    _refreshLastBackup();
   }
 
   changeDatabaseCopyFolder() async {
@@ -367,18 +400,14 @@ class BackupPageState extends State<BackupPage> {
   }
 
   final _textController = TextEditingController();
-  bool _isOkButtonEnabled = false;
 
-  /// Small explanatory line under a section header.
-  Widget _buildExplainer(String text) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Text(
-        text,
-        style: subtitleTextStyle,
-      ),
-    );
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
   }
+
+  bool _isOkButtonEnabled = false;
 
   Future<String?> showPasswordInputDialog(BuildContext context) async {
     return await showDialog(
@@ -421,7 +450,7 @@ class BackupPageState extends State<BackupPage> {
                   onPressed: () {
                     Navigator.of(context).pop();
                   },
-                  child: Text('Cancel'),
+                  child: Text('Cancel'.i18n),
                 ),
                 TextButton(
                   onPressed: _isOkButtonEnabled
@@ -439,217 +468,215 @@ class BackupPageState extends State<BackupPage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-        appBar: AppBar(
-          title: Text("Backup".i18n),
+  Widget _hero() {
+    final colors = AstraColors.of(context);
+    final latest = lastBackup;
+    final locale = resolveDateFormatLocaleTag(
+        Localizations.localeOf(context).toString());
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+      child: AstraCard(
+        color: colors.hero,
+        padding: const EdgeInsets.all(20),
+        child: DefaultTextStyle.merge(
+          style: TextStyle(color: colors.onHero),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text("Last backup: ".i18n.replaceAll(RegExp(r'[:：]\s*$'), '')),
+              Text(
+                latest == null
+                    ? '–'
+                    : DateFormat.yMMMd(locale).add_Hm().format(latest),
+                style:
+                    const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _switch(String title, String subtitle, bool value,
+          Future<void> Function(bool) onChanged) =>
+      SwitchListTile(
+        title: Text(title, style: titleTextStyle),
+        subtitle: Text(subtitle, style: subtitleTextStyle),
+        value: value,
+        onChanged: onChanged,
+        contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+      );
+
+  List<Widget> _sections() => [
+        _hero(),
+        SettingsGroup(children: [
+          _switch(
+            "Enable automatic backup".i18n,
+            "Checked when you open the app, nothing runs in the background".i18n,
+            enableAutomaticBackup,
+            _setAutomatic,
+          ),
+          if (enableAutomaticBackup)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: SegmentedPill<BackupFrequency>(
+                options: {
+                  BackupFrequency.daily: "Every day".i18n,
+                  BackupFrequency.weekly: "Every week".i18n,
+                  BackupFrequency.monthly: "Every month".i18n,
+                },
+                selected: frequency,
+                onSelected: (value) async {
+                  await prefs.setInt(
+                      PreferencesKeys.backupFrequencyIndex, value.index);
+                  if (mounted) setState(fetchAllThePreferences);
+                },
+              ),
+            ),
+        ]),
+        SettingsGroup(children: [
+          if (BackupDirectoryService.isSupported)
+            SettingsItem(
+              icon: const Icon(Icons.folder_outlined),
+              title: "Destination folder".i18n,
+              subtitle: backupFolderPath,
+              onPressed: changeBackupFolder,
+            ),
+          if (BackupDirectoryService.isSupported && hasCustomBackupFolder)
+            SettingsItem(
+              icon: const Icon(Icons.undo),
+              title: "Reset to the default folder".i18n,
+              subtitle: defaultDirectory,
+              onPressed: resetBackupFolder,
+            ),
+          SettingsItem(
+            icon: const Icon(Icons.auto_delete_outlined),
+            title: "Automatic backup retention".i18n,
+            subtitle: _retentionLabel(retention),
+            onPressed: _pickRetention,
+          ),
+          _switch(
+            "Backup encryption".i18n,
+            "Enable if you want to have encrypted backups".i18n,
+            enableEncryptedBackup,
+            _setEncryption,
+          ),
+        ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          child: SizedBox(
+            height: 52,
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _storing
+                  ? null
+                  : () async {
+                      setState(() => _storing = true);
+                      await storeBackupFile(context);
+                      if (mounted) setState(() => _storing = false);
+                    },
+              child: Text('Back up now'.i18n),
+            ),
+          ),
+        ),
+        SettingsGroup(children: [
+          SettingsItem(
+            icon: const Icon(Icons.settings_backup_restore),
+            title: 'Restore Backup'.i18n,
+            subtitle: "Restore data from a backup file".i18n,
+            onPressed: () => BackupRestoreDialog.importFromBackupFile(context),
+          ),
+          SettingsItem(
+            icon: const Icon(Icons.ios_share),
+            title: 'Export Backup'.i18n,
+            subtitle: "Share the backup file".i18n,
+            onPressed: createAndShareBackupFile,
+          ),
+          SettingsItem(
+            icon: const Icon(Icons.history),
+            title: 'Export a restore point'.i18n,
+            subtitle: 'A copy of your data from before a restore'.i18n,
+            onPressed: _exportRestorePoint,
+          ),
+        ]),
+        SettingsGroup(children: [
+          ExpansionTile(
+            maintainState: true,
+            shape: const Border(),
+            title: Text("Database".i18n, style: titleTextStyle),
+            subtitle: Text(
+              "Raw database file for advanced use. Not a backup, and it cannot be encrypted."
+                  .i18n,
+              style: subtitleTextStyle,
+            ),
+            children: _databaseItems(),
+          ),
+        ]),
+      ];
+
+  List<Widget> _databaseItems() => [
+        _switch(
+          "Include version and date in the name".i18n,
+          "File will have a unique name".i18n,
+          enableVersionAndDateInBackupName,
+          (value) async {
+            await prefs.setBool(
+                PreferencesKeys.enableVersionAndDateInBackupName, value);
+            if (mounted) setState(fetchAllThePreferences);
+          },
+        ),
+        SettingsItem(
+          icon: const Icon(Icons.dataset_outlined),
+          title: 'Export Database'.i18n,
+          subtitle: "Share the database file".i18n,
+          onPressed: shareDatabase,
+        ),
+        SettingsItem(
+          icon: const Icon(Icons.storage),
+          title: 'Store the database on disk'.i18n,
+          subtitle: "Last database copy: ".i18n + lastDatabaseCopyDataStr,
+          onPressed: () => storeDatabaseFile(context),
+        ),
+        if (BackupDirectoryService.isSupported)
+          SettingsItem(
+            icon: const Icon(Icons.folder_outlined),
+            title: "Destination folder".i18n,
+            subtitle: databaseCopyFolderPath,
+            onPressed: changeDatabaseCopyFolder,
+          ),
+        if (BackupDirectoryService.isSupported && hasCustomDatabaseCopyFolder)
+          SettingsItem(
+            icon: const Icon(Icons.undo),
+            title: "Follow the backup destination".i18n,
+            subtitle: backupFolderPath,
+            onPressed: resetDatabaseCopyFolder,
+          ),
+        _switch(
+          "Save database automatically".i18n,
+          "Automatically keep a fresh copy in the storage folder".i18n,
+          includeDatabaseCopy,
+          (value) async {
+            await prefs.setBool(PreferencesKeys.backupIncludeDatabase, value);
+            if (mounted) setState(fetchAllThePreferences);
+          },
+        ),
+      ];
+
+  bool _storing = false;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text("Backup".i18n)),
         body: FutureBuilder(
           future: _preferencesFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.done) {
-              return SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    SettingSeparator(title: "Backup".i18n),
-                    _buildExplainer(
-                        "Complete snapshots of your data, encrypted and restorable anytime."
-                            .i18n),
-                    SettingsItem(
-                        icon: Icon(Icons.backup, color: Colors.white),
-                        iconBackgroundColor: Colors.orange.shade600,
-                        title: 'Export Backup'.i18n,
-                        subtitle: "Share the backup file".i18n,
-                        onPressed: () async =>
-                            await createAndShareBackupFile()),
-                    SettingsItem(
-                        icon: Icon(Icons.save_alt, color: Colors.white),
-                        iconBackgroundColor: Colors.lightBlue.shade600,
-                        title: 'Store the Backup on disk'.i18n,
-                        onPressed: () async => await storeBackupFile(context)),
-                    SettingsItem(
-                      icon: const Icon(Icons.restore, color: Colors.white),
-                      iconBackgroundColor: Colors.blueGrey.shade600,
-                      title: 'Export a restore point'.i18n,
-                      subtitle: 'A copy of your data from before a restore'.i18n,
-                      onPressed: _exportRestorePoint,
-                    ),
-                    Visibility(
-                      visible: BackupDirectoryService.isSupported,
-                      child: Column(
-                        children: [
-                          ClickableCustomizationItem(
-                              title: "Destination folder".i18n,
-                              subtitle: backupFolderPath,
-                              enabled: true,
-                              onTap: () async => await changeBackupFolder()),
-                          if (hasCustomBackupFolder)
-                            ClickableCustomizationItem(
-                                title: "Reset to the default folder".i18n,
-                                subtitle: defaultDirectory,
-                                enabled: true,
-                                onTap: resetBackupFolder),
-                        ],
-                      ),
-                    ),
-                    SwitchCustomizationItem(
-                      title: "Backup encryption".i18n,
-                      subtitle:
-                          "Enable if you want to have encrypted backups".i18n,
-                      switchValue: enableEncryptedBackup,
-                      sharedConfigKey: PreferencesKeys.enableEncryptedBackup,
-                      onChanged: (value) async {
-                        if (value) {
-                          String? password =
-                              await showPasswordInputDialog(context);
-                          if (password != null) {
-                            setPasswordInPreferences(password);
-                          } else {
-                            resetEnableEncryptedBackup();
-                          }
-                          _textController.clear();
-                        }
-                      },
-                    ),
-                    SwitchCustomizationItem(
-                      title: "Include version and date in the name".i18n,
-                      subtitle: "File will have a unique name".i18n,
-                      switchValue: enableVersionAndDateInBackupName,
-                      sharedConfigKey:
-                          PreferencesKeys.enableVersionAndDateInBackupName,
-                      onChanged: (value) => {
-                        setState(() {
-                          fetchAllThePreferences();
-                        })
-                      },
-                    ),
-                    SwitchCustomizationItem(
-                      title: "Enable automatic backup".i18n,
-                      enabled: ServiceConfig.isPremium,
-                      subtitle: !ServiceConfig.isPremium
-                          ? "Available on Oinkoin Pro".i18n
-                          : "Enable to automatically backup at every access"
-                              .i18n,
-                      switchValue: enableAutomaticBackup,
-                      sharedConfigKey: PreferencesKeys.enableAutomaticBackup,
-                      onChanged: (value) {
-                        if (!value) {
-                          prefs.remove(
-                              PreferencesKeys.backupRetentionIntervalIndex);
-                        }
-                        setState(() {
-                          fetchAllThePreferences();
-                        });
-                      },
-                    ),
-                    Visibility(
-                      visible: enableAutomaticBackup,
-                      child: Column(
-                        children: [
-                          Visibility(
-                            visible: enableVersionAndDateInBackupName,
-                            child: DropdownCustomizationItem(
-                              title: "Automatic backup retention".i18n,
-                              subtitle:
-                                  "How long do you want to keep backups".i18n,
-                              dropdownValues: backupRetentionPeriodsValues,
-                              selectedDropdownKey: backupRetentionPeriodValue,
-                              sharedConfigKey: "backupRetentionIntervalIndex",
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Center(
-                        child: Padding(
-                            padding: const EdgeInsets.only(bottom: 12.0),
-                            child: Text(
-                                "Last backup: ".i18n + lastBackupDataStr))),
-                    ExpansionTile(
-                      initiallyExpanded: false,
-                      maintainState: true,
-                      tilePadding:
-                          const EdgeInsets.symmetric(horizontal: 16.0),
-                      childrenPadding: EdgeInsets.zero,
-                      title: Text(
-                        "Database".i18n,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.secondary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      subtitle: Text(
-                        "Raw database file for advanced use. Not a backup, and it cannot be encrypted."
-                            .i18n,
-                        style: subtitleTextStyle,
-                      ),
-                      children: [
-                        SettingsItem(
-                            icon: Icon(Icons.dataset, color: Colors.white),
-                            iconBackgroundColor: Colors.blueGrey.shade600,
-                            title: 'Export Database'.i18n,
-                            subtitle: "Share the database file".i18n,
-                            onPressed: () async => await shareDatabase()),
-                        SettingsItem(
-                            icon: Icon(Icons.storage, color: Colors.white),
-                            iconBackgroundColor: Colors.brown.shade600,
-                            title: 'Store the database on disk'.i18n,
-                            onPressed: () async =>
-                                await storeDatabaseFile(context)),
-                        Visibility(
-                          visible: BackupDirectoryService.isSupported,
-                          child: Column(
-                            children: [
-                              ClickableCustomizationItem(
-                                  title: "Destination folder".i18n,
-                                  subtitle: databaseCopyFolderPath,
-                                  enabled: true,
-                                  onTap: () async =>
-                                      await changeDatabaseCopyFolder()),
-                              if (hasCustomDatabaseCopyFolder)
-                                ClickableCustomizationItem(
-                                    title: "Follow the backup destination".i18n,
-                                    subtitle: backupFolderPath,
-                                    enabled: true,
-                                    onTap: resetDatabaseCopyFolder),
-                            ],
-                          ),
-                        ),
-                    SwitchCustomizationItem(
-                      title: "Save database automatically".i18n,
-                      enabled: ServiceConfig.isPremium,
-                      subtitle: !ServiceConfig.isPremium
-                          ? "Available on Oinkoin Pro".i18n
-                          : "Automatically keep a fresh copy in the storage folder"
-                              .i18n,
-                      switchValue: includeDatabaseCopy,
-                      sharedConfigKey:
-                          PreferencesKeys.backupIncludeDatabase,
-                      onChanged: (value) => {
-                        setState(() {
-                          fetchAllThePreferences();
-                        })
-                      },
-                    ),
-                    Center(
-                        child: Padding(
-                            padding: const EdgeInsets.only(bottom: 12.0),
-                            child: Text("Last database copy: ".i18n +
-                                lastDatabaseCopyDataStr)))
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            } else {
-              // Return a placeholder or loading indicator while waiting for initialization.
-              return Center(
-                child: CircularProgressIndicator(),
-              ); // Replace with your desired loading widget.
-            }
-          },
-        ));
-  }
+          builder: (context, snapshot) =>
+              snapshot.connectionState == ConnectionState.done
+                  ? ListView(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      children: _sections(),
+                    )
+                  : const Center(child: CircularProgressIndicator()),
+        ),
+      );
 }

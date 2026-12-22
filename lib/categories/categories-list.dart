@@ -1,7 +1,7 @@
 import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/models/category.dart';
-import 'package:piggybank/categories/edit-category-page.dart';
+import 'package:piggybank/categories/category-editor-page.dart';
 import 'package:piggybank/i18n.dart';
 
 import '../components/category_icon_circle.dart';
@@ -25,11 +25,11 @@ class CategoriesListState extends State<CategoriesList> {
     super.initState();
   }
 
-  final _biggerFont = const TextStyle(fontSize: 18.0);
+  final _biggerFont = const TextStyle(fontSize: 16.0);
 
   Widget _buildCategories() {
     return ListView.separated(
-      separatorBuilder: (context, index) => Divider(thickness: 0.5),
+      separatorBuilder: (context, index) => const Divider(height: 1),
       itemCount: widget.categories.length,
       // The page has an "add category" button: keep the last row above it.
       padding: withBottomBarClearance(
@@ -48,7 +48,7 @@ class CategoriesListState extends State<CategoriesList> {
         await Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => EditCategoryPage(passedCategory: category),
+            builder: (context) => CategoryEditorPage(category: category),
           ),
         );
         if (widget.callback != null) widget.callback!();
@@ -72,7 +72,8 @@ class CategoriesListState extends State<CategoriesList> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: EdgeInsets.all(15),
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      alignment: Alignment.topCenter,
       child: widget.categories.isEmpty
           ? Column(
               children: <Widget>[
@@ -80,7 +81,7 @@ class CategoriesListState extends State<CategoriesList> {
                 Text(
                   "No categories yet.".i18n,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 22.0),
+                  style: const TextStyle(fontSize: 17.0),
                 ),
               ],
             )

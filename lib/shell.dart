@@ -18,14 +18,15 @@ import 'package:piggybank/records/records-page.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/settings/constants/preferences-keys.dart';
 import 'package:piggybank/settings/preferences-utils.dart';
-import 'package:piggybank/settings/settings-page.dart';
 import 'package:piggybank/style.dart';
 import 'package:piggybank/budgets/budgets-page.dart';
-import 'package:piggybank/categories/categories-tab-page-view.dart';
+import 'package:piggybank/calendar/calendar-page.dart';
+import 'package:piggybank/models/category-type.dart';
+import 'package:piggybank/records/add-record-page.dart';
+import 'package:piggybank/services/logger.dart';
+import 'package:piggybank/statistics/insights-page.dart';
+import 'package:piggybank/theme/astra-colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'categories/categories-tab-page-edit.dart';
-import 'wallets/wallets-tab-page.dart';
 
 class Shell extends StatefulWidget {
   @override
@@ -90,7 +91,6 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
       ServiceConfig.floatingBottomBarNotifier,
       ServiceConfig.bottomBarLabelsModeNotifier,
       ServiceConfig.bottomBarStyleNotifier,
-      ServiceConfig.bottomBarStyleNotifier,
       ServiceConfig.navigationBarHapticsEnabledNotifier,
     ]) {
       listenable.addListener(_onNavBarSettingsChanged);
@@ -107,26 +107,39 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   /// Returns the current ShellState instance, if mounted.
   static ShellState? get instance => _instance;
 
-  int _currentIndex = 0;
-  final LocalAuthentication auth = LocalAuthentication();
-  Future<bool>? authFuture = null;
+  static final _logger = Logger.withContext('Shell');
 
+  /// Logical tabs. [_addTab] is not a tab: it opens the add-record page.
+  static const _homeTab = 0,
+      _calendarTab = 1,
+      _addTab = 2,
+      _insightsTab = 3,
+      _budgetsTab = 4;
+
+  int _currentIndex = _homeTab;
+  final LocalAuthentication auth = LocalAuthentication();
+  Future<bool>? authFuture;
+
+  /// How long the app may stay in the background before it locks again. Long
+  /// enough for the file picker and share sheet.
+  static const _relockAfter = Duration(minutes: 1);
+  DateTime? _backgroundedAt;
+
+  /// True from the first unlock until the app locks again.
+  bool _unlocked = false;
+  bool _lockScreenOpen = false;
+
+  /// Add action (launcher shortcut or widget) waiting for the unlock.
+  static CategoryType? _pendingAdd;
 
   final GlobalKey<TabRecordsState> _tabRecordsKey = GlobalKey();
-  final GlobalKey<TabCategoriesState> _tabCategoriesKey = GlobalKey();
-  final GlobalKey<WalletsTabPageState> _tabWalletsKey = GlobalKey();
+  final GlobalKey<CalendarPageState> _tabCalendarKey = GlobalKey();
+  final GlobalKey<InsightsPageState> _tabInsightsKey = GlobalKey();
   final GlobalKey<BudgetsPageState> _tabBudgetsKey = GlobalKey();
 
-  final GlobalKey<NavigatorState> _homeNavigatorKey =
-      GlobalKey<NavigatorState>();
-  final GlobalKey<NavigatorState> _categoriesNavigatorKey =
-      GlobalKey<NavigatorState>();
-  final GlobalKey<NavigatorState> _walletsNavigatorKey =
-      GlobalKey<NavigatorState>();
-  final GlobalKey<NavigatorState> _budgetsNavigatorKey =
-      GlobalKey<NavigatorState>();
-  final GlobalKey<NavigatorState> _settingsNavigatorKey =
-      GlobalKey<NavigatorState>();
+  final List<GlobalKey<NavigatorState>> _navigatorKeys = [
+    for (int i = 0; i < 5; i++) GlobalKey<NavigatorState>(),
+  ];
 
   Future<bool> _authenticate() async {
     // Skip biometric authentication on desktop platforms
@@ -147,7 +160,7 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
         );
         return authResult;
       } on LocalAuthException catch (e) {
-        print('Authentication error: ${e.code}');
+        _logger.warning('App lock authentication failed (${e.code})');
         return false;
       }
     }
@@ -159,6 +172,7 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     _instance = this;
     authFuture = _authenticate();
+    _listenToWidgetActions();
     // The in-app numeric keypad is drawn in an overlay above the shell, so the
     // floating bar hides itself while that keypad is open instead of sitting
     // behind it.
@@ -186,6 +200,7 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     for (final Listenable listenable in <Listenable>[
       ServiceConfig.floatingBottomBarNotifier,
       ServiceConfig.bottomBarLabelsModeNotifier,
+      ServiceConfig.bottomBarStyleNotifier,
       ServiceConfig.navigationBarHapticsEnabledNotifier,
     ]) {
       listenable.removeListener(_onNavBarSettingsChanged);
@@ -233,7 +248,8 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   /// is covering the bottom edge.
   bool get _currentTabHidesBar {
     final TabRouteTracker tracker = _tabRoutes[_currentIndex];
-    return tracker.hasModalSheet ||
+    // The docked bar sits below sheets already; only the floating one overlaps.
+    return (tracker.hasModalSheet && ServiceConfig.floatingBottomBar) ||
         (tracker.hasSubPage && !floatingBarKeepVisible.value);
   }
 
@@ -260,39 +276,100 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  /// Handles home screen widget quick-add taps (add expense/income). The
-  /// action arrives either pushed while running or stashed for cold starts;
-  /// both run only after authentication.
-  void _handleWidgetQuickAction() {
-    _widgetActionChannel.setMethodCallHandler((call) async {
-      if (call.method == 'openAddFlow') {
-        _openAddFlow(call.arguments as String?);
-      }
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      String? action;
-      try {
-        action =
-            await _widgetActionChannel.invokeMethod<String>('getInitialAction');
-      } catch (_) {
-        return;
-      }
-      if (action != null && mounted) _openAddFlow(action);
-    });
+  /// Opens the add-record page for [type] once the app is unlocked. Shortcuts
+  /// and widgets come through here so they can never skip the app lock.
+  static void requestAdd(CategoryType type) {
+    _pendingAdd = type;
+    _instance?._openPendingAdd();
   }
 
-  /// Opens the add-record flow on the expense (0) or income (1) tab.
-  void _openAddFlow(String? action) {
-    final tabIndex = action == 'add_income' ? 1 : 0;
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => CategoryTabPageView(
-          goToEditMovementPage: true,
-          initialTabIndex: tabIndex,
+  static CategoryType _typeOf(String? action) =>
+      action == 'add_income' ? CategoryType.income : CategoryType.expense;
+
+  /// Home screen widget taps arrive either pushed while running or stashed for
+  /// a cold start.
+  Future<void> _listenToWidgetActions() async {
+    _widgetActionChannel.setMethodCallHandler((call) async {
+      if (call.method == 'openAddFlow') {
+        requestAdd(_typeOf(call.arguments as String?));
+      }
+    });
+    try {
+      final action = await _widgetActionChannel.invokeMethod<String>(
+        'getInitialAction',
+      );
+      if (action != null) requestAdd(_typeOf(action));
+    } catch (_) {
+      // Only Android implements the channel.
+    }
+  }
+
+  void _openPendingAdd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final type = _pendingAdd;
+      if (!mounted || !_unlocked || _lockScreenOpen || type == null) return;
+      _pendingAdd = null;
+      _openAdd(type: type);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  bool _addOpen = false;
+
+  Future<void> _openAdd({
+    CategoryType type = CategoryType.expense,
+    DateTime? date,
+  }) async {
+    if (_addOpen) return;
+    _addOpen = true;
+    try {
+      await Navigator.of(context, rootNavigator: true).push<bool>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => AddRecordPage(type: type, initialDate: date),
         ),
+      );
+    } finally {
+      _addOpen = false;
+    }
+    if (mounted) await _refreshTab();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.paused) {
+      _backgroundedAt ??= DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      final since = _backgroundedAt;
+      _backgroundedAt = null;
+      if (since != null && DateTime.now().difference(since) >= _relockAfter) {
+        _relock();
+      }
+    }
+  }
+
+  /// Covers every open page with the lock screen after a long absence, keeping
+  /// what the user was doing underneath.
+  Future<void> _relock() async {
+    if (!_unlocked || _lockScreenOpen || !mounted) return;
+    final prefs = ServiceConfig.sharedPreferences;
+    final locks =
+        prefs != null &&
+        PreferencesUtils.getOrDefault<bool>(
+          prefs,
+          PreferencesKeys.enableAppLock,
+        )!;
+    if (!locks || !(Platform.isAndroid || Platform.isIOS)) return;
+    _lockScreenOpen = true;
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      PageRouteBuilder(
+        transitionDuration: Duration.zero,
+        pageBuilder: (_, __, ___) => _LockScreen(authenticate: _authenticate),
       ),
     );
+    _lockScreenOpen = false;
+    if (mounted) _openPendingAdd();
   }
 
   /// Refreshes the home tab's records list (e.g., after a quick action added a record).
@@ -300,98 +377,51 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     _tabRecordsKey.currentState?.onTabChange();
   }
 
-  /// Returns the fixed logical indexes currently represented in the
-  /// NavigationBar, preserving the indexes used by the tab navigators.
-  List<int> _visibleLogicalIndexes({
-    required bool walletsEnabled,
-    required bool budgetsEnabled,
-  }) {
-    return [
-      0,
-      if (walletsEnabled) 1,
-      2,
-      if (budgetsEnabled) 3,
-      4,
-    ];
-  }
-
-  /// Maps a logical tab index to the visual NavigationBar index.
-  int _visualIndex(
-    int logicalIndex,
-    bool walletsEnabled,
-    bool budgetsEnabled,
-  ) {
-    final index = _visibleLogicalIndexes(
-      walletsEnabled: walletsEnabled,
-      budgetsEnabled: budgetsEnabled,
-    ).indexOf(logicalIndex);
-    return index < 0 ? 0 : index;
-  }
-
-  /// Maps a visual NavigationBar index to the logical tab index.
-  int _logicalIndex(
-    int visualIndex,
-    bool walletsEnabled,
-    bool budgetsEnabled,
-  ) {
-    final indexes = _visibleLogicalIndexes(
-      walletsEnabled: walletsEnabled,
-      budgetsEnabled: budgetsEnabled,
-    );
-    final safeVisualIndex =
-        visualIndex.clamp(0, indexes.length - 1).toInt();
-    return indexes[safeVisualIndex];
-  }
-
-  /// The tabs the floating bar shows, in the same order as the tab navigators,
-  /// skipping the ones whose feature is disabled.
-  List<TabDestination> _bottomBarDestinations(
-    bool walletsEnabled,
-    bool budgetsEnabled,
-  ) {
+  /// The entries of the bottom bar, skipping the budgets when they are off.
+  List<TabDestination> _bottomBarDestinations(bool budgetsEnabled) {
     return <TabDestination>[
-      const TabDestination(
-        logicalIndex: 0,
+      TabDestination(
+        logicalIndex: _homeTab,
         semanticsIdentifier: 'home-tab',
-        label: "Home",
+        label: 'Home'.i18n,
         icon: Icons.home_outlined,
         selectedIcon: Icons.home,
         motion: NavigationIconMotion.bounce,
       ),
-      if (walletsEnabled)
-        const TabDestination(
-          logicalIndex: 1,
-          semanticsIdentifier: 'wallets-tab',
-          label: "Wallets",
-          icon: Icons.account_balance_wallet_outlined,
-          selectedIcon: Icons.account_balance_wallet,
-          motion: NavigationIconMotion.mirror,
-        ),
-      const TabDestination(
-        logicalIndex: 2,
-        semanticsIdentifier: 'categories-tab',
-        label: "Categories",
-        icon: Icons.category_outlined,
-        selectedIcon: Icons.category,
-        motion: NavigationIconMotion.rotateAndStay,
+      TabDestination(
+        logicalIndex: _calendarTab,
+        semanticsIdentifier: 'calendar-tab',
+        label: 'Calendar'.i18n,
+        icon: Icons.calendar_today_outlined,
+        selectedIcon: Icons.calendar_today,
+        motion: NavigationIconMotion.bounce,
+      ),
+      TabDestination(
+        logicalIndex: _addTab,
+        semanticsIdentifier: 'add-record',
+        label: 'Add a new record'.i18n,
+        icon: Icons.add,
+        selectedIcon: Icons.add,
+        motion: NavigationIconMotion.bounce,
+        isAction: true,
+      ),
+      TabDestination(
+        logicalIndex: _insightsTab,
+        semanticsIdentifier: 'insights-tab',
+        label: 'Insights'.i18n,
+        icon: Icons.bar_chart_outlined,
+        selectedIcon: Icons.bar_chart,
+        motion: NavigationIconMotion.bounce,
       ),
       if (budgetsEnabled)
-        const TabDestination(
-          logicalIndex: 3,
+        TabDestination(
+          logicalIndex: _budgetsTab,
           semanticsIdentifier: 'budgets-tab',
-          label: "Budgets",
+          label: 'Budgets'.i18n,
           icon: Icons.savings_outlined,
           selectedIcon: Icons.savings,
           motion: NavigationIconMotion.mirror,
         ),
-      const TabDestination(
-        logicalIndex: 4,
-        semanticsIdentifier: 'settings-tab',
-        label: "Settings",
-        icon: Icons.settings_outlined,
-        selectedIcon: Icons.settings,
-        motion: NavigationIconMotion.rotate,
-      ),
     ];
   }
 
@@ -404,35 +434,15 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
           // Show a loading spinner while authenticating
           return Scaffold(body: Center(child: CircularProgressIndicator()));
         } else if (snapshot.hasError || !(snapshot.data ?? false)) {
-          // Show lock icon with a retry button if authentication failed
-          return Scaffold(
-            body: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.lock, size: 80, color: Colors.grey),
-                  SizedBox(height: 20),
-                  Text(
-                    "Authentication Failed",
-                    style: TextStyle(fontSize: 16, color: Colors.grey),
-                  ),
-                  SizedBox(height: 20),
-                  ElevatedButton(
-                    onPressed: () {
-                      setState(() {
-                        // Trigger a new authentication attempt
-                        authFuture = _authenticate();
-                      });
-                    },
-                    child: Text("Retry"),
-                  ),
-                ],
-              ),
-            ),
+          return _LockScreen(
+            onRetry: () => setState(() => authFuture = _authenticate()),
           );
         } else {
           // Authentication successful, build the main UI
-          _handleWidgetQuickAction();
+          if (!_unlocked) {
+            _unlocked = true;
+            _openPendingAdd();
+          }
           return _buildMainUI(context);
         }
       },
@@ -477,100 +487,95 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
         }
       },
       child: ValueListenableBuilder<bool>(
-        valueListenable: ServiceConfig.walletsEnabledNotifier,
-        builder: (context, walletsEnabled, _) {
-          return ValueListenableBuilder<bool>(
-            valueListenable: ServiceConfig.budgetsEnabledNotifier,
-            builder: (context, budgetsEnabled, _) {
-              // Defensively reset to the Home tab if the currently selected
-              // tab no longer exists after a feature is disabled.
-              if ((!walletsEnabled && _currentIndex == 1) ||
-                  (!budgetsEnabled && _currentIndex == 3)) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted) setState(() => _currentIndex = 0);
-                });
-              }
+        valueListenable: ServiceConfig.budgetsEnabledNotifier,
+        builder: (context, budgetsEnabled, _) {
+          // Back to the Home tab if the selected one was just disabled.
+          if (!budgetsEnabled && _currentIndex == _budgetsTab) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) setState(() => _currentIndex = _homeTab);
+            });
+          }
 
-              final List<TabDestination> destinations =
-                  _bottomBarDestinations(walletsEnabled, budgetsEnabled);
-              // Rebuilt on every settings change (see _listenToNavBarSettings).
-              final bool floatingBar =
-                  ServiceConfig.floatingBottomBarNotifier.value;
-              final FloatingBarLabels labelsMode =
-                  FloatingBarLabels.fromIndex(
-                    ServiceConfig.bottomBarLabelsModeNotifier.value,
-                  );
+          final List<TabDestination> destinations = _bottomBarDestinations(
+            budgetsEnabled,
+          );
+          final int selected = destinations.indexWhere(
+            (destination) => destination.logicalIndex == _currentIndex,
+          );
+          final int selectedIndex = selected < 0 ? 0 : selected;
+          void onSelected(int index) =>
+              _selectDestination(destinations[index].logicalIndex);
+          // Rebuilt on every settings change (see _listenToNavBarSettings).
+          final bool floatingBar = ServiceConfig.floatingBottomBarNotifier.value;
+          final FloatingBarLabels labelsMode = FloatingBarLabels.fromIndex(
+            ServiceConfig.bottomBarLabelsModeNotifier.value,
+          );
 
-              if (!floatingBar) {
+          if (!floatingBar) {
+            return ValueListenableBuilder<bool>(
+              valueListenable: _barHidden,
+              child: _buildTabStack(),
+              builder: (context, hidden, tabs) {
+                final media = MediaQuery.of(context);
                 return Scaffold(
-                  // The classic bar already reserves its own space, so pages
+                  resizeToAvoidBottomInset: false,
+                  // The docked bar already reserves its own space, so pages
                   // get no bottom clearance to add on top of it.
                   body: MediaQuery(
-                    data: MediaQuery.of(
-                      context,
-                    ).copyWith(padding: MediaQuery.of(context).padding.copyWith(bottom: 0)),
+                    data: media.copyWith(
+                      padding: media.padding.copyWith(bottom: 0),
+                    ),
                     child: SafeArea(
                       // In landscape the system navigation bar (3-button mode)
                       // sits on the side of the screen. Pad horizontally so
                       // body content never extends behind it.
                       top: false,
                       bottom: false,
-                      child: _buildTabStack(),
-                    ),
-                  ),
-                  bottomNavigationBar: ClassicNavigationBar(
-                    destinations: destinations,
-                    selectedIndex: _visualIndex(
-                      _currentIndex,
-                      walletsEnabled,
-                      budgetsEnabled,
-                    ),
-                    onSelected: (visualIndex) => _selectDestination(
-                      visualIndex,
-                      walletsEnabled,
-                      budgetsEnabled,
-                    ),
-                    theme: themeData,
-                  ),
-                );
-              }
-
-              return Scaffold(
-                body: ValueListenableBuilder<bool>(
-                  valueListenable: _barCompact,
-                  builder: (context, scrolledDown, _) =>
-                      ValueListenableBuilder<bool>(
-                        valueListenable: _barHidden,
-                        builder: (context, hidden, _) =>
-                            FloatingBottomNavigationBar(
-                              controller: _bottomBarController,
-                              body: _buildTabStack(),
-                              destinations: destinations,
-                              selectedIndex: _visualIndex(
-                                _currentIndex,
-                                walletsEnabled,
-                                budgetsEnabled,
-                              ),
-                              onSelected: (visualIndex) => _selectDestination(
-                                visualIndex,
-                                walletsEnabled,
-                                budgetsEnabled,
-                              ),
-                              onScroll: _handleShellScroll,
-                              compact: labelsMode.hidesLabels(
-                                scrolledDown: scrolledDown,
-                              ),
-                              insetHidden: hidden,
-                              tuning: _barTuning,
-                              theme: themeData,
-                              hapticsEnabled: ServiceConfig
-                                  .navigationBarHapticsEnabledNotifier
-                                  .value,
-                            ),
+                      // Without the bar, the system inset is left to clear.
+                      minimum: EdgeInsets.only(
+                        bottom: hidden ? media.padding.bottom : 0,
                       ),
-                ),
-              );
-            },
+                      child: tabs!,
+                    ),
+                  ),
+                  bottomNavigationBar: hidden
+                      ? null
+                      : ClassicNavigationBar(
+                          destinations: destinations,
+                          selectedIndex: selectedIndex,
+                          onSelected: onSelected,
+                        ),
+                );
+              },
+            );
+          }
+
+          return Scaffold(
+            body: ValueListenableBuilder<bool>(
+              valueListenable: _barCompact,
+              builder: (context, scrolledDown, _) =>
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _barHidden,
+                    builder: (context, hidden, _) =>
+                        FloatingBottomNavigationBar(
+                          controller: _bottomBarController,
+                          body: _buildTabStack(),
+                          destinations: destinations,
+                          selectedIndex: selectedIndex,
+                          onSelected: onSelected,
+                          onScroll: _handleShellScroll,
+                          compact: labelsMode.hidesLabels(
+                            scrolledDown: scrolledDown,
+                          ),
+                          insetHidden: hidden,
+                          tuning: _barTuning,
+                          theme: themeData,
+                          hapticsEnabled: ServiceConfig
+                              .navigationBarHapticsEnabledNotifier
+                              .value,
+                        ),
+                  ),
+            ),
           );
         },
       ),
@@ -578,78 +583,151 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 
   /// The navigator of the tab the user is looking at.
-  NavigatorState? get _currentNavigator {
-    final GlobalKey<NavigatorState> key = switch (_currentIndex) {
-      1 => _walletsNavigatorKey,
-      2 => _categoriesNavigatorKey,
-      3 => _budgetsNavigatorKey,
-      4 => _settingsNavigatorKey,
-      _ => _homeNavigatorKey,
-    };
-    return key.currentState;
-  }
+  NavigatorState? get _currentNavigator =>
+      _navigatorKeys[_currentIndex].currentState;
 
-  /// The five tab navigators, kept alive so each tab keeps its scroll and
+  /// Tabs opened so far. The others are not built until the user goes there,
+  /// so a cold start only loads the home page.
+  final Set<int> _opened = {_homeTab};
+
+  /// The tab navigators, kept alive so each tab keeps its scroll and
   /// navigation state. Only the current one is painted and ticked, and each one
-  /// reports its route depth so the floating bar knows when to step aside.
+  /// reports its route depth so the bar knows when to step aside.
   Widget _buildTabStack() {
+    _opened.add(_currentIndex);
     return Stack(
       children: <Widget>[
-        _tab(0, _homeNavigatorKey, TabRecords(key: _tabRecordsKey)),
-        _tab(1, _walletsNavigatorKey, WalletsTabPage(key: _tabWalletsKey)),
-        _tab(2, _categoriesNavigatorKey, TabCategories(key: _tabCategoriesKey)),
-        _tab(3, _budgetsNavigatorKey, BudgetsPage(key: _tabBudgetsKey)),
-        _tab(4, _settingsNavigatorKey, TabSettings()),
+        _tab(
+          _homeTab,
+          () => TabRecords(
+            key: _tabRecordsKey,
+            onAdd: (date) => _openAdd(date: date),
+            onOpenBudgets: () => _selectDestination(_budgetsTab),
+          ),
+        ),
+        _tab(
+          _calendarTab,
+          () => CalendarPage(
+            key: _tabCalendarKey,
+            onAdd: (date) => _openAdd(date: date),
+          ),
+        ),
+        _tab(_insightsTab, () => InsightsPage(key: _tabInsightsKey)),
+        _tab(_budgetsTab, () => BudgetsPage(key: _tabBudgetsKey)),
       ],
     );
   }
 
   /// One tab of [_buildTabStack].
-  Widget _tab(int index, GlobalKey<NavigatorState> navigatorKey, Widget page) {
+  Widget _tab(int index, Widget Function() page) {
+    if (!_opened.contains(index)) return const SizedBox.shrink();
     return Offstage(
       offstage: _currentIndex != index,
       child: TickerMode(
         enabled: _currentIndex == index,
         child: Navigator(
-          key: navigatorKey,
+          key: _navigatorKeys[index],
           observers: <NavigatorObserver>[_tabRoutes[index]],
           onGenerateRoute: (settings) =>
-              MaterialPageRoute(builder: (_) => page),
+              MaterialPageRoute(builder: (_) => page()),
         ),
       ),
     );
   }
 
   /// Switches the visible tab, refreshes its data and expands the floating
-  /// bar, so a freshly opened tab starts with its labels.
-  Future<void> _selectDestination(
-    int visualIndex,
-    bool walletsEnabled,
-    bool budgetsEnabled,
-  ) async {
-    setState(() {
-      _currentIndex = _logicalIndex(
-        visualIndex,
-        walletsEnabled,
-        budgetsEnabled,
-      );
-    });
+  /// bar, so a freshly opened tab starts with its labels. Tapping the current
+  /// tab again returns to its first page.
+  Future<void> _selectDestination(int logicalIndex) async {
+    if (logicalIndex == _addTab) {
+      final day = _currentIndex == _calendarTab
+          ? _tabCalendarKey.currentState?.selectedDay
+          : null;
+      return _openAdd(date: day);
+    }
+    if (logicalIndex == _currentIndex) {
+      _currentNavigator?.popUntil((route) => route.isFirst);
+    }
+    setState(() => _currentIndex = logicalIndex);
     _setBarCompact(false);
     _updateBarVisibility();
-    // refresh data whenever changing the tab
-    if (_currentIndex == 0) {
-      await _tabRecordsKey.currentState?.onTabChange();
-    }
-    if (_currentIndex == 1) {
-      await _tabWalletsKey.currentState?.onTabChange();
-    }
-    if (_currentIndex == 2) {
-      await _tabCategoriesKey.currentState?.onTabChange();
-    }
-    if (_currentIndex == 3) {
-      await _tabBudgetsKey.currentState?.onTabChange();
+    await _refreshTab();
+  }
+
+  /// Reloads the visible tab after its data may have changed elsewhere.
+  Future<void> _refreshTab() async {
+    switch (_currentIndex) {
+      case _homeTab:
+        await _tabRecordsKey.currentState?.onTabChange();
+      case _calendarTab:
+        await _tabCalendarKey.currentState?.reload();
+      case _insightsTab:
+        await _tabInsightsKey.currentState?.reload();
+      case _budgetsTab:
+        await _tabBudgetsKey.currentState?.onTabChange();
     }
   }
 }
 
+/// Shown while the app is locked. With [authenticate] it asks by itself and
+/// closes on success; with [onRetry] the caller owns the attempt.
+class _LockScreen extends StatefulWidget {
+  const _LockScreen({this.authenticate, this.onRetry});
 
+  final Future<bool> Function()? authenticate;
+  final VoidCallback? onRetry;
+
+  @override
+  State<_LockScreen> createState() => _LockScreenState();
+}
+
+class _LockScreenState extends State<_LockScreen> {
+  bool _asking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.authenticate != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _ask());
+    }
+  }
+
+  Future<void> _ask() async {
+    final authenticate = widget.authenticate;
+    if (authenticate == null) return widget.onRetry?.call();
+    if (_asking || !mounted) return;
+    setState(() => _asking = true);
+    final unlocked = await authenticate();
+    if (!mounted) return;
+    setState(() => _asking = false);
+    if (unlocked) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AstraColors.of(context);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) SystemNavigator.pop();
+      },
+      child: Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.lock_outline, size: 64, color: colors.muted),
+              const SizedBox(height: 16),
+              Text('The app is locked'.i18n),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: _asking ? null : _ask,
+                child: Text('Unlock'.i18n),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,26 +1,29 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:piggybank/categories/categories-tab-page-edit.dart';
+import 'package:piggybank/components/astra-controls.dart';
 import 'package:piggybank/helpers/alert-dialog-builder.dart';
 import 'package:piggybank/i18n.dart';
-import 'package:piggybank/premium/splash-screen.dart';
-import 'package:piggybank/premium/util-widgets.dart';
+import 'package:piggybank/main.dart';
+import 'package:piggybank/profiles/profiles-page.dart';
 import 'package:piggybank/recurrent_record_patterns/patterns-page-view.dart';
 import 'package:piggybank/services/backup-service.dart';
 import 'package:piggybank/services/database/database-interface.dart';
-import 'package:piggybank/services/logger.dart';
 import 'package:piggybank/services/home-widget-service.dart';
+import 'package:piggybank/services/logger.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/settings/backup-page.dart';
-import 'package:piggybank/settings/backup-restore-dialogs.dart';
-// import 'package:piggybank/settings/csv_import/csv_import_page.dart';
+import 'package:piggybank/settings/constants/preferences-keys.dart';
+import 'package:piggybank/settings/constants/preferences-options.dart';
 import 'package:piggybank/settings/customization-page.dart';
 import 'package:piggybank/settings/home-widgets-page.dart';
+import 'package:piggybank/settings/preferences-utils.dart';
 import 'package:piggybank/settings/settings-item.dart';
 import 'package:piggybank/tags/tags-page-view.dart';
+import 'package:piggybank/wallets/wallets-tab-page.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-// import 'contributors-page.dart';
 import 'csv_import/csv_import_page.dart';
 import 'currencies-page.dart';
 
@@ -31,9 +34,6 @@ import 'currencies-page.dart';
 class TabSettings extends StatelessWidget {
   static final _logger = Logger.withClass(TabSettings);
 
-  static const double kSettingsItemsExtent = 75.0;
-  static const double kSettingsItemsIconPadding = 8.0;
-  static const double kSettingsItemsIconElevation = 2.0;
   final DatabaseInterface database = ServiceConfig.database;
 
   deleteAllData(BuildContext context) async {
@@ -72,61 +72,24 @@ class TabSettings extends StatelessWidget {
     }
   }
 
-  goToPremiumSplashScreen(BuildContext context) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => PremiumSplashScreen()),
-    );
-  }
+  Future<void> _open(BuildContext context, Widget page) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => page));
 
-  goToRecurrentRecordPage(BuildContext context) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => PatternsPageView()),
-    );
-  }
-
-  goToTagsPage(BuildContext context) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => TagsPageView()),
-    );
-  }
-
-  goToCustomizationPage(BuildContext context) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => CustomizationPage()),
-    );
-  }
-
-  goToHomeWidgetsPage(BuildContext context) async {
-    if (!HomeWidgetService.isSupported) return;
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const HomeWidgetsPage()),
-    );
-  }
-
-  goToCurrenciesPage(BuildContext context) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => CurrenciesPage()),
-    );
-  }
-
-  goToBackupPage(BuildContext context) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => BackupPage()),
-    );
-  }
-
-  goToLogs(BuildContext context) async {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (context) => const LogScreen(),
-    ));
-  }
+  void _showAbout(BuildContext context) => showAboutDialog(
+        context: context,
+        applicationName: 'Astra Ledger',
+        applicationVersion: ServiceConfig.version,
+        applicationLegalese:
+            'Based on Oinkoin by Emanuele Viglianisi and contributors. GPL-3.0.',
+        children: [
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: () =>
+                _launchURL(context, 'https://github.com/emavgl/oinkoin'),
+            child: const Text('github.com/emavgl/oinkoin'),
+          ),
+        ],
+      );
 
   Future<void> _launchURL(BuildContext context, String url) async {
     _logger.info('Attempting to launch URL: $url');
@@ -212,181 +175,143 @@ class TabSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-        child: Scaffold(
-      appBar: AppBar(
-        title: Text('Settings'.i18n),
-      ),
+    return Scaffold(
+      appBar: AppBar(title: Text('Settings'.i18n)),
       body: ListView(
+        padding: const EdgeInsets.only(top: 8, bottom: 16),
         children: <Widget>[
-          SettingsItem(
-              icon: Icon(
-                Icons.wallpaper,
-                color: Colors.white,
-              ),
-              iconBackgroundColor: Colors.blue.shade600,
-              title: 'Customization'.i18n,
-              subtitle: "Visual settings and more".i18n,
-              onPressed: () async => await goToCustomizationPage(context)),
-          if (HomeWidgetService.isSupported)
-            SettingsItem(
-                icon: Icon(
-                  Icons.widgets,
-                  color: Colors.white,
-                ),
-                iconBackgroundColor: Colors.teal.shade600,
-                title: 'Home screen widgets'.i18n,
-                subtitle: "Pin totals and budgets to your home screen".i18n,
-                onPressed: () async => await goToHomeWidgetsPage(context)),
-          Divider(),
-          Stack(
+          SettingsGroup(
+            title: 'Records'.i18n,
             children: [
               SettingsItem(
-                  icon: Icon(
-                    Icons.currency_exchange,
-                    color: Colors.white,
-                  ),
-                  iconBackgroundColor: Colors.green.shade700,
-                  title: 'Currencies'.i18n,
-                  subtitle: "Manage your currencies and conversion rates".i18n,
-                  onPressed: ServiceConfig.isPremium
-                      ? () async => await goToCurrenciesPage(context)
-                      : () async {
-                          await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (context) => PremiumSplashScreen()),
-                          );
-                        }),
-              !ServiceConfig.isPremium
-                  ? Container(
-                      margin: EdgeInsets.fromLTRB(8, 8, 0, 0),
-                      child: getProLabel(labelFontSize: 10.0),
-                    )
-                  : Container()
+                icon: const Icon(Icons.category_outlined),
+                title: 'Categories'.i18n,
+                onPressed: () => _open(context, TabCategories()),
+              ),
+              SettingsItem(
+                icon: const Icon(Icons.repeat),
+                title: 'Recurrent Records'.i18n,
+                subtitle: "View or delete recurrent records".i18n,
+                onPressed: () => _open(context, PatternsPageView()),
+              ),
+              SettingsItem(
+                icon: const Icon(Icons.tag),
+                title: 'Tags'.i18n,
+                onPressed: () => _open(context, TagsPageView()),
+              ),
+              SettingsItem(
+                icon: const Icon(Icons.currency_exchange),
+                title: 'Currencies'.i18n,
+                subtitle: "Manage your currencies and conversion rates".i18n,
+                onPressed: () => _open(context, CurrenciesPage()),
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: ServiceConfig.walletsEnabledNotifier,
+                builder: (context, enabled, _) => !enabled
+                    ? const SizedBox.shrink()
+                    : SettingsItem(
+                        icon: const Icon(Icons.account_balance_wallet_outlined),
+                        title: 'Wallets'.i18n,
+                        onPressed: () => _open(context, WalletsTabPage()),
+                      ),
+              ),
             ],
           ),
-          SettingsItem(
-              icon: Icon(
-                Icons.repeat,
-                color: Colors.white,
+          SettingsGroup(
+            title: 'Appearance'.i18n,
+            children: [
+              const _ThemeStylePicker(),
+              SettingsItem(
+                icon: const Icon(Icons.tune),
+                title: 'Customization'.i18n,
+                subtitle: "Visual settings and more".i18n,
+                onPressed: () => _open(context, CustomizationPage()),
               ),
-              iconBackgroundColor: Colors.pink.shade600,
-              title: 'Recurrent Records'.i18n,
-              subtitle: "View or delete recurrent records".i18n,
-              onPressed: () async => await goToRecurrentRecordPage(context)),
-          SettingsItem(
-              icon: Icon(
-                Icons.tag,
-                color: Colors.white,
-              ),
-              iconBackgroundColor: Colors.amber.shade600,
-              title: 'Tags'.i18n,
-              subtitle: "Manage your existing tags".i18n,
-              onPressed: () async => await goToTagsPage(context)),
-          Divider(),
-          SettingsItem(
-              icon: Icon(
-                Icons.backup,
-                color: Colors.white,
-              ),
-              iconBackgroundColor: Colors.orange.shade600,
-              title: 'Backup'.i18n,
-              subtitle: "Create backup and change settings".i18n,
-              onPressed: () async => await goToBackupPage(context)),
-          Stack(
+              if (HomeWidgetService.isSupported)
+                SettingsItem(
+                  icon: const Icon(Icons.widgets_outlined),
+                  title: 'Home screen widgets'.i18n,
+                  onPressed: () => _open(context, const HomeWidgetsPage()),
+                ),
+            ],
+          ),
+          SettingsGroup(
+            title: 'Data'.i18n,
             children: [
               SettingsItem(
-                icon: Icon(
-                  Icons.restore_page,
-                  color: Colors.white,
-                ),
-                iconBackgroundColor: Colors.teal,
-                title: 'Restore Backup'.i18n,
-                subtitle: "Restore data from a backup file".i18n,
-                onPressed: ServiceConfig.isPremium
-                    ? () async =>
-                        await BackupRestoreDialog.importFromBackupFile(context)
-                    : () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (context) => PremiumSplashScreen()),
-                        );
-                      },
+                icon: const Icon(Icons.save_outlined),
+                title: 'Backup'.i18n,
+                subtitle: "Automatic backup and restore".i18n,
+                onPressed: () => _open(context, BackupPage()),
               ),
-              !ServiceConfig.isPremium
-                  ? Container(
-                      margin: EdgeInsets.fromLTRB(8, 8, 0, 0),
-                      child: getProLabel(labelFontSize: 10.0),
-                    )
-                  : Container()
+              SettingsItem(
+                icon: const Icon(Icons.file_upload_outlined),
+                title: 'Import from CSV'.i18n,
+                subtitle: "Import records from a CSV file or clipboard".i18n,
+                onPressed: () => _open(context, const CsvImportPage()),
+              ),
+              SettingsItem(
+                icon: const Icon(Icons.people_outline),
+                title: 'Profiles'.i18n,
+                onPressed: () => _open(context, const ProfilesPage()),
+              ),
+              SettingsItem(
+                icon: const Icon(Icons.delete_outline),
+                title: 'Delete all the data'.i18n,
+                onPressed: () => deleteAllData(context),
+              ),
             ],
           ),
-          // CSV import feature — free for all users
-          SettingsItem(
-            icon: Icon(
-              Icons.file_upload,
-              color: Colors.white,
-            ),
-            iconBackgroundColor: Colors.indigo.shade600,
-            title: 'Import from CSV'.i18n,
-            subtitle: "Import records from a CSV file or clipboard".i18n,
-            onPressed: () async => await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => const CsvImportPage()),
-                    )
-          ),
-          SettingsItem(
-            icon: Icon(
-              Icons.delete_outline,
-              color: Colors.white,
-            ),
-            iconBackgroundColor: Colors.teal,
-            title: 'Delete'.i18n,
-            subtitle: 'Delete all the data'.i18n,
-            onPressed: () async => await deleteAllData(context),
-          ),
-          Divider(),
-          SettingsItem(
-            icon: Icon(
-              Icons.info_outline,
-              color: Colors.white,
-            ),
-            iconBackgroundColor: Colors.tealAccent.shade700,
-            title: 'Info'.i18n,
-            subtitle: 'Privacy policy and credits'.i18n,
-            onPressed: () async => await _launchURL(context,
-                "https://oinkoin.com/privacy"),
-          ),
-          // SettingsItem(
-          //   icon: Icon(
-          //     Icons.people_outline,
-          //     color: Colors.white,
-          //   ),
-          //   iconBackgroundColor: Colors.deepPurple.shade400,
-          //   title: 'Contributors'.i18n,
-          //   subtitle: 'The people who built Oinkoin'.i18n,
-          //   onPressed: () async {
-          //     await Navigator.push(
-          //       context,
-          //       MaterialPageRoute(builder: (context) => ContributorsPage()),
-          //     );
-          //   },
-          // ),
-          SettingsItem(
-            icon: Icon(
-              Icons.receipt_long,
-              color: Colors.white,
-            ),
-            iconBackgroundColor: Colors.grey.shade700,
-            title: 'Logs'.i18n,
-            subtitle: "Got problems? Check out the logs".i18n,
-            onPressed: () async => await goToLogs(context),
+          SettingsGroup(
+            children: [
+              SettingsItem(
+                icon: const Icon(Icons.info_outline),
+                title: 'Info'.i18n,
+                onPressed: () => _showAbout(context),
+              ),
+              SettingsItem(
+                icon: const Icon(Icons.receipt_long_outlined),
+                title: 'Logs'.i18n,
+                subtitle: "Got problems? Check out the logs".i18n,
+                onPressed: () => _open(context, const LogScreen()),
+              ),
+            ],
           ),
         ],
       ),
-    ));
+    );
   }
+}
+
+/// Light, dark, black or following the system, applied at once.
+class _ThemeStylePicker extends StatefulWidget {
+  const _ThemeStylePicker();
+
+  @override
+  State<_ThemeStylePicker> createState() => _ThemeStylePickerState();
+}
+
+class _ThemeStylePickerState extends State<_ThemeStylePicker> {
+  final _prefs = ServiceConfig.sharedPreferences!;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(12),
+    child: SegmentedPill<int>(
+      options: {
+        for (final MapEntry(:key, :value)
+            in PreferencesOptions.themeStyleDropdown.entries)
+          value: key,
+      },
+      selected: PreferencesUtils.getOrDefault<int>(
+        _prefs,
+        PreferencesKeys.themeMode,
+      )!,
+      onSelected: (mode) async {
+        await _prefs.setInt(PreferencesKeys.themeMode, mode);
+        if (mounted) setState(() {});
+        await MyApp.reloadTheme();
+      },
+    ),
+  );
 }

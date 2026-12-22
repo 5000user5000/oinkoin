@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:piggybank/components/animated-navigation-icon.dart';
 import 'package:piggybank/components/tab-destination.dart';
-import 'package:piggybank/i18n.dart';
 
 import 'floating-bar-body.dart';
 import 'floating-bar-items.dart';
@@ -119,7 +118,7 @@ class FloatingBottomNavigationBar extends StatelessWidget {
           // One line, like the bar's own labels: the fold wrapper is not a
           // plain Text, so the single-line ellipsis has to be explicit.
           child: Text(
-            destination.label.i18n,
+            destination.label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,

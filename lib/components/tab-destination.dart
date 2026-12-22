@@ -16,6 +16,7 @@ class TabDestination {
     required this.icon,
     required this.selectedIcon,
     required this.motion,
+    this.isAction = false,
   });
 
   /// Index of the tab in the shell's own tab list, before disabled tabs are
@@ -26,7 +27,7 @@ class TabDestination {
   /// while it is the current tab.
   final String semanticsIdentifier;
 
-  /// English key, translated where it is shown.
+  /// Translated name.
   final String label;
 
   final IconData icon;
@@ -34,4 +35,7 @@ class TabDestination {
 
   /// How the icon morphs from [icon] to [selectedIcon].
   final NavigationIconMotion motion;
+
+  /// True for an entry that opens a page instead of switching tabs.
+  final bool isAction;
 }

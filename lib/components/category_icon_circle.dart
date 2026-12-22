@@ -2,6 +2,8 @@ import 'dart:core';
 
 import 'package:flutter/material.dart';
 import 'package:piggybank/services/csv-category-style.dart';
+import 'package:piggybank/services/sticker-catalog.dart';
+import 'package:piggybank/theme/astra-colors.dart';
 
 class CategoryIconCircle extends StatelessWidget {
   final String? categoryName;
@@ -33,10 +35,16 @@ class CategoryIconCircle extends StatelessWidget {
   // Helper function to build the main icon container
   Widget _buildMainIcon(
       BuildContext context, Color? iconColor, Color backgroundColor) {
-    final sticker = CsvCategoryStyle.stickerFor(categoryName, iconDataFromDefaultIconSet, this.backgroundColor, iconEmoji);
-    if (sticker != null) {
-      return Image.asset(sticker, width: circleSize, height: circleSize,
-          filterQuality: FilterQuality.medium, excludeFromSemantics: true);
+    final chosen = StickerCatalog.parseSticker(iconEmoji);
+    final sticker = chosen != null
+        ? StickerCatalog.assetFor(chosen)
+        : CsvCategoryStyle.stickerFor(categoryName, iconDataFromDefaultIconSet,
+            this.backgroundColor, iconEmoji);
+    if (sticker != null) return StickerImage(asset: sticker, size: circleSize);
+    final badge = StickerCatalog.parseBadge(iconEmoji);
+    if (badge != null) {
+      return BadgeImage(
+          color: Color(badge.color), text: badge.text, size: circleSize);
     }
     return Container(
       width: circleSize,
@@ -150,5 +158,76 @@ class CategoryIconCircle extends StatelessWidget {
   Widget build(BuildContext context) {
     return _buildLeadingIcon(context,
         overlayIcon: overlayIcon, topOverlayIcon: topOverlayIcon);
+  }
+}
+
+/// One of the built-in pictures. Decoded at display size to keep long lists
+/// and the picker light on memory.
+class StickerImage extends StatelessWidget {
+  final String asset;
+  final double size;
+
+  const StickerImage({super.key, required this.asset, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final plate = AstraColors.of(context).iconPlate;
+    final pixels =
+        (size * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(1, 192);
+    return Container(
+      width: size,
+      height: size,
+      padding: plate.a == 0 ? null : EdgeInsets.all(size * .07),
+      decoration: BoxDecoration(
+        color: plate,
+        borderRadius: BorderRadius.circular(size * .26),
+      ),
+      child: Image.asset(
+        asset,
+        cacheWidth: pixels,
+        filterQuality: FilterQuality.medium,
+        excludeFromSemantics: true,
+        errorBuilder: (_, __, ___) => Icon(Icons.category, size: size * .6),
+      ),
+    );
+  }
+}
+
+/// A character or emoji on a colored tile, for names without a picture.
+class BadgeImage extends StatelessWidget {
+  final Color color;
+  final String text;
+  final double size;
+
+  const BadgeImage(
+      {super.key, required this.color, required this.text, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    const outline = Color(0xFF624A42);
+    return ExcludeSemantics(
+      child: Container(
+        width: size * .86,
+        height: size * .86,
+        margin: EdgeInsets.all(size * .07),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(size * .24),
+          border: Border.all(color: outline, width: size * .045),
+        ),
+        child: Text(
+          text,
+          maxLines: 1,
+          textScaler: TextScaler.noScaling,
+          style: TextStyle(
+            color: outline,
+            fontSize: size * (text.length > 1 ? .32 : .42),
+            height: 1.1,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
   }
 }

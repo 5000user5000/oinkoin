@@ -7,19 +7,49 @@
       "verified": "Context researched and documented",
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
-    "last_updated": "2026-12-17",
-    "total_keys": 708
+    "last_updated": "2026-12-22",
+    "total_keys": 740
   },
   "keys": {
-    " and all its records, wallets and recurrent patterns?": {
-      "key": " and all its records, wallets and recurrent patterns?",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
+    "%s days": {
+      "key": "%s days",
+      "context": "Retention option on: Settings > Backup",
+      "file": "lib/settings/backup-page.dart:333",
+      "page": "Settings > Backup",
+      "component": "retention option",
+      "meaning": "How many days backups are kept",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s days left, about %s a day": {
+      "key": "%s days left, about %s a day",
+      "context": "Subtitle on: Home > Monthly budget card",
+      "file": "lib/budgets/monthly-budget-card.dart:61",
+      "page": "Home > Monthly budget card",
+      "component": "subtitle",
+      "meaning": "Days left this month, then the amount that can be spent per day",
+      "notes": "Keep the %s placeholders in the same order",
+      "status": "verified"
+    },
+    "%s less": {
+      "key": "%s less",
+      "context": "Category row note on: Insights",
+      "file": "lib/statistics/insights-page.dart:419",
+      "page": "Insights",
+      "component": "category row note",
+      "meaning": "Spent this much less in the category than in the compared period",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "%s more": {
+      "key": "%s more",
+      "context": "Category row note on: Insights",
+      "file": "lib/statistics/insights-page.dart:418",
+      "page": "Insights",
+      "component": "category row note",
+      "meaning": "Spent this much more in the category than in the compared period",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
     },
     "%s Wallets": {
       "key": "%s Wallets",
@@ -51,6 +81,46 @@
       "notes": "Universal/technical term - keep in English across all locales",
       "status": "skip"
     },
+    "6 months": {
+      "key": "6 months",
+      "context": "Segmented control option on: Insights",
+      "file": "lib/statistics/insights-page.dart:261",
+      "page": "Insights",
+      "component": "segmented control option",
+      "meaning": "Look at the last six months",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "About %s a day": {
+      "key": "About %s a day",
+      "context": "Helper text on: Monthly budget sheet",
+      "file": "lib/budgets/monthly-budget-card.dart:299",
+      "page": "Monthly budget sheet",
+      "component": "helper text",
+      "meaning": "Daily amount the chosen budget allows",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "Add a category first": {
+      "key": "Add a category first",
+      "context": "Snackbar on: Add record",
+      "file": "lib/records/add-record-page.dart:191",
+      "page": "Add record",
+      "component": "snackbar",
+      "meaning": "A record cannot be saved without a category",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Add and use": {
+      "key": "Add and use",
+      "context": "Save button on: Category editor",
+      "file": "lib/categories/category-editor-page.dart:257",
+      "page": "Category editor",
+      "component": "save button",
+      "meaning": "Create the category and select it for the record being entered",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
     "Add Currency": {
       "key": "Add Currency",
       "context": null,
@@ -80,16 +150,6 @@
       "meaning": "Creates a new expense or saving budget",
       "notes": "Use the financial-planning meaning of budget.",
       "status": "verified"
-    },
-    "Add a new category": {
-      "key": "Add a new category",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
     },
     "Add a new record": {
       "key": "Add a new record",
@@ -150,16 +210,6 @@
       "meaning": "A quick action button on the device home screen that opens the app to add a new income",
       "notes": "Short text for a home screen quick action icon. Keep concise.",
       "status": "verified"
-    },
-    "Add recurrent expenses": {
-      "key": "Add recurrent expenses",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
     },
     "Add selected tags (%s)": {
       "key": "Add selected tags (%s)",
@@ -301,6 +351,16 @@
       "notes": null,
       "status": "verified"
     },
+    "All of %s": {
+      "key": "All of %s",
+      "context": "Button on: Home > Period panel",
+      "file": "lib/records/components/period-panel.dart:373",
+      "page": "Home > Period panel",
+      "component": "button",
+      "meaning": "Show the whole year; the placeholder is the year",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "All records": {
       "key": "All records",
       "context": null,
@@ -360,6 +420,26 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Always hidden": {
+      "key": "Always hidden",
+      "context": "dropdown option on: Settings > Navigation",
+      "file": "lib/settings/constants/preferences-options.dart",
+      "page": "Settings > Navigation",
+      "component": "dropdown option",
+      "meaning": "Tab labels are never shown",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Always shown": {
+      "key": "Always shown",
+      "context": "dropdown option on: Settings > Navigation",
+      "file": "lib/settings/constants/preferences-options.dart",
+      "page": "Settings > Navigation",
+      "component": "dropdown option",
+      "meaning": "Tab labels are always shown",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
     },
     "Always the latest value": {
       "key": "Always the latest value",
@@ -430,26 +510,6 @@
       "notes": "Keep technical terms Amount, Category, Date/Time consistent with field labels",
       "status": "verified"
     },
-    "And many more...": {
-      "key": "And many more...",
-      "context": "Final item in the Pro feature list on the paywall",
-      "file": "lib/premium/splash-screen.dart",
-      "page": "Premium splash screen",
-      "component": "Feature list bullet point",
-      "meaning": "Indicates that the listed Pro features are only examples and that the app includes additional Pro functionality",
-      "notes": "Keep concise and preserve the ellipsis",
-      "status": "verified"
-    },
-    "Announcements": {
-      "key": "Announcements",
-      "context": "Settings page list item title that opens the announcements/communications page",
-      "file": "lib/settings/settings-page.dart",
-      "page": "Settings (main list)",
-      "component": "SettingsItem title (navigates to AnnouncementsPage)",
-      "meaning": "Section name for recent news and communications from the developer",
-      "notes": "Noun, plural. Keep short so it fits the list item.",
-      "status": "verified"
-    },
     "App protected by PIN or biometric check": {
       "key": "App protected by PIN or biometric check",
       "context": null,
@@ -510,6 +570,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Archived budgets": {
+      "key": "Archived budgets",
+      "context": "Page title on: Budgets",
+      "file": "lib/budgets/budgets-page.dart:354",
+      "page": "Budgets",
+      "component": "page title",
+      "meaning": "Budgets that were archived",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
     "Archived Categories": {
       "key": "Archived Categories",
       "context": null,
@@ -519,6 +589,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Archived wallets": {
+      "key": "Archived wallets",
+      "context": "Page title on: Wallets",
+      "file": "lib/wallets/wallets-tab-page.dart:482",
+      "page": "Wallets",
+      "component": "page title",
+      "meaning": "Wallets that were archived",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
     },
     "Archiving the category you will NOT remove the associated records": {
       "key": "Archiving the category you will NOT remove the associated records",
@@ -600,6 +680,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Auto": {
+      "key": "Auto",
+      "context": "dropdown option on: Settings > Navigation",
+      "file": "lib/settings/constants/preferences-options.dart",
+      "page": "Settings > Navigation",
+      "component": "dropdown option",
+      "meaning": "The app decides whether tab labels fit",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
     "Auto decimal input": {
       "key": "Auto decimal input",
       "context": null,
@@ -609,6 +699,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Automatic backup and restore": {
+      "key": "Automatic backup and restore",
+      "context": "Settings row subtitle on: Settings",
+      "file": "lib/settings/settings-page.dart:244",
+      "page": "Settings",
+      "component": "settings row subtitle",
+      "meaning": "What the backup page offers",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
     },
     "Automatic backup retention": {
       "key": "Automatic backup retention",
@@ -632,16 +732,6 @@
     },
     "Available Tags": {
       "key": "Available Tags",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
-    "Available on Oinkoin Pro": {
-      "key": "Available on Oinkoin Pro",
       "context": null,
       "file": null,
       "page": null,
@@ -700,6 +790,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Back up now": {
+      "key": "Back up now",
+      "context": "Button on: Settings > Backup",
+      "file": "lib/settings/backup-page.dart:579",
+      "page": "Settings > Backup",
+      "component": "button",
+      "meaning": "Create a backup immediately",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
     "Background color": {
       "key": "Background color",
       "context": "Dropdown title for choosing the in-app keyboard's background color",
@@ -725,16 +825,6 @@
     },
     "Backup encryption": {
       "key": "Backup encryption",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
-    "Backup/Restore the application data": {
-      "key": "Backup/Restore the application data",
       "context": null,
       "file": null,
       "page": null,
@@ -793,6 +883,26 @@
       "notes": "Simple color name, translate as the standard word for black. In the theme picker it names a theme style, placed next to System/Light/Dark.",
       "status": "verified"
     },
+    "Bonus": {
+      "key": "Bonus",
+      "context": "Category name on: Add record > Starter categories",
+      "file": "lib/services/sticker-catalog.dart:531",
+      "page": "Add record > Starter categories",
+      "component": "category name",
+      "meaning": "Extra pay from work",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Bottom bar labels": {
+      "key": "Bottom bar labels",
+      "context": "setting title on: Settings > Navigation",
+      "file": "lib/settings/floating-bottom-bar-page.dart",
+      "page": "Settings > Navigation",
+      "component": "setting title",
+      "meaning": "Whether the tabs show their names",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
     "Budget": {
       "key": "Budget",
       "context": "Pin row for the per-budget widget type",
@@ -809,6 +919,16 @@
         "it",
         "vec-IT"
       ]
+    },
+    "Budget %s": {
+      "key": "Budget %s",
+      "context": "Link on: Home > Monthly budget card",
+      "file": "lib/budgets/monthly-budget-card.dart:96",
+      "page": "Home > Monthly budget card",
+      "component": "link",
+      "meaning": "The monthly budget amount",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
     },
     "Budget name": {
       "key": "Budget name",
@@ -864,6 +984,106 @@
       "notes": null,
       "status": "verified"
     },
+    "Calendar": {
+      "key": "Calendar",
+      "context": "Tab label on: Navigation bar",
+      "file": "lib/shell.dart:394",
+      "page": "Navigation bar",
+      "component": "tab label",
+      "meaning": "Calendar tab",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Character or emoji to show": {
+      "key": "Character or emoji to show",
+      "context": "Text field label on: Category editor",
+      "file": "lib/categories/category-editor-page.dart:452",
+      "page": "Category editor",
+      "component": "text field label",
+      "meaning": "Letter or emoji used in place of an icon",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Checked when you open the app, nothing runs in the background": {
+      "key": "Checked when you open the app, nothing runs in the background",
+      "context": "Switch subtitle on: Settings > Backup",
+      "file": "lib/settings/backup-page.dart:516",
+      "page": "Settings > Backup",
+      "component": "switch subtitle",
+      "meaning": "Backups are made on opening the app; no background job uses power",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Compared with %s: earned %s less": {
+      "key": "Compared with %s: earned %s less",
+      "context": "Headline on: Insights",
+      "file": "lib/statistics/insights-page.dart:349",
+      "page": "Insights",
+      "component": "headline",
+      "meaning": "First placeholder is the compared period, second the amount",
+      "notes": "Keep the %s placeholders in the same order",
+      "status": "verified"
+    },
+    "Compared with %s: earned %s more": {
+      "key": "Compared with %s: earned %s more",
+      "context": "Headline on: Insights",
+      "file": "lib/statistics/insights-page.dart:348",
+      "page": "Insights",
+      "component": "headline",
+      "meaning": "First placeholder is the compared period, second the amount",
+      "notes": "Keep the %s placeholders in the same order",
+      "status": "verified"
+    },
+    "Compared with %s: saved %s less": {
+      "key": "Compared with %s: saved %s less",
+      "context": "Headline on: Insights",
+      "file": "lib/statistics/insights-page.dart:351",
+      "page": "Insights",
+      "component": "headline",
+      "meaning": "First placeholder is the compared period, second the amount left over",
+      "notes": "Keep the %s placeholders in the same order",
+      "status": "verified"
+    },
+    "Compared with %s: saved %s more": {
+      "key": "Compared with %s: saved %s more",
+      "context": "Headline on: Insights",
+      "file": "lib/statistics/insights-page.dart:350",
+      "page": "Insights",
+      "component": "headline",
+      "meaning": "First placeholder is the compared period, second the amount left over",
+      "notes": "Keep the %s placeholders in the same order",
+      "status": "verified"
+    },
+    "Compared with %s: spent %s less": {
+      "key": "Compared with %s: spent %s less",
+      "context": "Headline on: Insights",
+      "file": "lib/statistics/insights-page.dart:347",
+      "page": "Insights",
+      "component": "headline",
+      "meaning": "First placeholder is the compared period, second the amount",
+      "notes": "Keep the %s placeholders in the same order",
+      "status": "verified"
+    },
+    "Compared with %s: spent %s more": {
+      "key": "Compared with %s: spent %s more",
+      "context": "Headline on: Insights",
+      "file": "lib/statistics/insights-page.dart:346",
+      "page": "Insights",
+      "component": "headline",
+      "meaning": "First placeholder is the compared period, second the amount",
+      "notes": "Keep the %s placeholders in the same order",
+      "status": "verified"
+    },
+    "Could not save": {
+      "key": "Could not save",
+      "context": "Error message on: Add record, Category editor",
+      "file": "lib/categories/category-editor-page.dart:136, lib/records/add-record-page.dart:249",
+      "page": "Add record, Category editor",
+      "component": "error message",
+      "meaning": "Writing to the database failed; nothing was stored",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
     "CSV Preview": {
       "context": "Section header showing a preview of parsed CSV data before mapping",
       "file": "lib/settings/csv_import/csv_import_page.dart",
@@ -872,16 +1092,6 @@
       "meaning": "Preview of CSV file contents (first few rows in a table)",
       "notes": "CSV is a technical term — keep as-is in most languages",
       "status": "verified"
-    },
-    "Can't decrypt without a password": {
-      "key": "Can't decrypt without a password",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
     },
     "Cancel": {
       "key": "Cancel",
@@ -1012,16 +1222,6 @@
       "notes": "Companion to 'Customize Transfer Icon'; keep the wording consistent with that label",
       "status": "verified"
     },
-    "Changelog": {
-      "key": "Changelog",
-      "context": "Title of the 1.13.0 startup announcement dialog",
-      "file": "lib/comms/announcement-dialog.dart",
-      "page": "Startup dialog + Settings > Announcements",
-      "component": "Dialog title / list item title",
-      "meaning": "Release notes heading",
-      "notes": "Keep in English in all locales by explicit request.",
-      "status": "skip"
-    },
     "Changing the currency does not convert existing record amounts. Are you sure?": {
       "key": "Changing the currency does not convert existing record amounts. Are you sure?",
       "context": null,
@@ -1050,16 +1250,6 @@
       "component": "ListTile subtitle",
       "meaning": "Explains the monthly banner feature",
       "notes": null,
-      "status": "verified"
-    },
-    "Choose how you'd like to get in touch or support the project.": {
-      "key": "Choose how you'd like to get in touch or support the project.",
-      "context": "Subtitle on the support page, below the heading",
-      "file": "lib/settings/feedback-page.dart",
-      "page": "Settings > Support",
-      "component": "page subtitle",
-      "meaning": "Describes the available options: contact or contribute",
-      "notes": "Longer explanatory text",
       "status": "verified"
     },
     "Choose the main currency": {
@@ -1198,16 +1388,6 @@
       ],
       "status": "verified"
     },
-    "Complete snapshots of your data, encrypted and restorable anytime.": {
-      "key": "Complete snapshots of your data, encrypted and restorable anytime.",
-      "context": "Explainer under the Backup section header",
-      "file": "lib/settings/backup-page.dart",
-      "page": "Settings > Backup",
-      "component": "Explanatory body text",
-      "meaning": "Backups are full, encrypted, restorable snapshots",
-      "notes": "One-line reassurance for non-expert users.",
-      "status": "verified"
-    },
     "Continue": {
       "context": "Button label to proceed from mapping screen to import summary",
       "file": "lib/settings/csv_import/csv_mapping_screen.dart",
@@ -1276,16 +1456,6 @@
       "meaning": "Error when the pin request fails",
       "notes": "Rare: launcher denied the request."
     },
-    "Could not load this announcement": {
-      "key": "Could not load this announcement",
-      "context": "Error placeholder shown when the localized markdown body of a communication fails to load",
-      "file": "lib/comms/announcement-dialog.dart, lib/comms/communication-detail-page.dart",
-      "page": "Startup announcement dialog + Settings > Announcements > detail page",
-      "component": "Error message text replacing the body content",
-      "meaning": "The announcement content could not be loaded/displayed",
-      "notes": null,
-      "status": "verified"
-    },
     "Could not move the database to the selected folder": {
       "key": "Could not move the database to the selected folder",
       "context": "Error when the database copy fails",
@@ -1295,16 +1465,6 @@
       "component": "SnackBar message",
       "meaning": "Error when the database copy fails",
       "notes": "Copy failure, e.g. permissions or disk space."
-    },
-    "Could not open link": {
-      "key": "Could not open link",
-      "context": "Snackbar error message when a URL cannot be opened",
-      "file": "lib/settings/feedback-page.dart",
-      "page": "Settings > Support",
-      "component": "error snackbar",
-      "meaning": "Tells the user the link could not be opened",
-      "notes": "Brief error message",
-      "status": "verified"
     },
     "Could not parse CSV": {
       "context": "Error message when CSV file content cannot be parsed",
@@ -1323,26 +1483,6 @@
       "component": "SnackBar message",
       "meaning": "Snapshot creation or storage failed",
       "notes": "Generic failure message.",
-      "status": "verified"
-    },
-    "Create backup and change settings": {
-      "key": "Create backup and change settings",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
-    "Create wallets and budgets": {
-      "key": "Create wallets and budgets",
-      "context": "Premium feature bullet on the paywall, combining the wallet creation and budget management features into one line",
-      "file": "lib/premium/splash-screen.dart",
-      "page": "Premium splash screen (paywall)",
-      "component": "Feature list bullet point",
-      "meaning": "Users can create multiple wallets and set up budgets in the Pro version",
-      "notes": "Keep concise as a short feature label; translate both verbs naturally",
       "status": "verified"
     },
     "Creator & maintainer": {
@@ -1485,16 +1625,6 @@
       "notes": "Translate as an action label; Transfer is the fixed localized name shown in the editor",
       "status": "verified"
     },
-    "Danger zone": {
-      "key": "Danger zone",
-      "context": "Danger zone subsection header grouping database location settings",
-      "file": "lib/settings/customization-page.dart",
-      "page": "Settings > Customization > Danger zone",
-      "status": "verified",
-      "component": "Section header",
-      "meaning": "Danger zone subsection header grouping database location settings",
-      "notes": "High-risk settings area; translate with caution tone."
-    },
     "Dark": {
       "key": "Dark",
       "context": null,
@@ -1513,6 +1643,16 @@
       "component": "inAppKeyboardButtonColorOptions dropdown option",
       "meaning": "A dark shade of grey used as a fixed button color choice",
       "notes": "Pairs with 'Light grey' - keep both distinguishable",
+      "status": "verified"
+    },
+    "Data": {
+      "key": "Data",
+      "context": "Group title on: Settings",
+      "file": "lib/settings/settings-page.dart:239",
+      "page": "Settings",
+      "component": "group title",
+      "meaning": "Settings about backup, import and export",
+      "notes": "Short label; keep it brief",
       "status": "verified"
     },
     "Data is deleted": {
@@ -1610,6 +1750,16 @@
       "component": "DropdownMenuItem label",
       "meaning": "The custom recurrence interval is measured in days.",
       "notes": "Always plural, used together with a numeric field, e.g. '6' + 'Days'.",
+      "status": "verified"
+    },
+    "Decide whether the tabs show their labels": {
+      "key": "Decide whether the tabs show their labels",
+      "context": "setting subtitle on: Settings > Navigation",
+      "file": "lib/settings/floating-bottom-bar-page.dart",
+      "page": "Settings > Navigation",
+      "component": "setting subtitle",
+      "meaning": "Explains the label setting",
+      "notes": "Short label; keep it brief",
       "status": "verified"
     },
     "Decimal digits": {
@@ -1732,6 +1882,16 @@
       "notes": "Bug fixed: see notes on \"Cancel\". Delete must use the same delete-action term already established for \"Delete Profile\"/\"Delete Wallet\"/\"Delete currency\" (it: Elimina), distinct from Cancel (it: Annulla).",
       "status": "verified"
     },
+    "Delete \"%s\" and all its records, wallets and recurrent patterns?": {
+      "key": "Delete \"%s\" and all its records, wallets and recurrent patterns?",
+      "context": "Dialog text on: Settings > Profiles",
+      "file": "lib/profiles/edit-profile-page.dart:73",
+      "page": "Settings > Profiles",
+      "component": "dialog text",
+      "meaning": "Confirms deleting a profile; the placeholder is its name",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
     "Delete Profile": {
       "key": "Delete Profile",
       "context": null,
@@ -1822,14 +1982,14 @@
       "notes": null,
       "status": "pending"
     },
-    "Demo mode: purchases are not available in this build.": {
-      "key": "Demo mode: purchases are not available in this build.",
-      "context": "Notice shown on the Pro upsell screen in debug/demo builds when no products are configured in the store",
-      "file": "lib/premium/splash-screen.dart",
-      "page": "Premium splash screen",
-      "component": "inline notice",
-      "meaning": "Explains that the offers shown are placeholders and cannot be purchased in this build",
-      "notes": "Debug/demo-only notice; keep it short",
+    "Deselect all": {
+      "key": "Deselect all",
+      "context": "Button on: Wallet picker",
+      "file": "lib/wallets/wallet-picker-page.dart:212",
+      "page": "Wallet picker",
+      "component": "button",
+      "meaning": "Clear the selection",
+      "notes": "Short label; keep it brief",
       "status": "verified"
     },
     "Destination folder": {
@@ -1841,6 +2001,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Digital": {
+      "key": "Digital",
+      "context": "Icon group title on: Category editor > Icon groups",
+      "file": "lib/services/sticker-catalog.dart",
+      "page": "Category editor > Icon groups",
+      "component": "icon group title",
+      "meaning": "Apps, devices, AI and subscriptions",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
     },
     "Display the currency symbol next to amounts": {
       "context": "Subtitle/description for the show currency symbol toggle",
@@ -1870,6 +2040,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Dividends": {
+      "key": "Dividends",
+      "context": "Category name on: Add record > Starter categories",
+      "file": "lib/services/sticker-catalog.dart:532",
+      "page": "Add record > Starter categories",
+      "component": "category name",
+      "meaning": "Income from shares",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
     },
     "Do you really want to archive the category?": {
       "key": "Do you really want to archive the category?",
@@ -1960,6 +2140,16 @@
       "notes": "Standard completion button label",
       "status": "verified"
     },
+    "Drinks": {
+      "key": "Drinks",
+      "context": "Category name on: Add record > Starter categories",
+      "file": "lib/services/sticker-catalog.dart:521",
+      "page": "Add record > Starter categories",
+      "component": "category name",
+      "meaning": "Tea, coffee and other drinks bought out",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
     "Duplicate": {
       "key": "Duplicate",
       "context": null,
@@ -1980,6 +2170,136 @@
       "notes": null,
       "status": "verified"
     },
+    "Eating out": {
+      "key": "Eating out",
+      "context": "Category name on: Add record > Starter categories",
+      "file": "lib/services/sticker-catalog.dart:520",
+      "page": "Add record > Starter categories",
+      "component": "category name",
+      "meaning": "Meals bought outside",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Empty uses the first character of the name": {
+      "key": "Empty uses the first character of the name",
+      "context": "Text field helper on: Category editor",
+      "file": "lib/categories/category-editor-page.dart:453",
+      "page": "Category editor",
+      "component": "text field helper",
+      "meaning": "What is shown when the field is left empty",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "End date": {
+      "key": "End date",
+      "context": "Row title on: Budget editor",
+      "file": "lib/budgets/budgets-page.dart:1350",
+      "page": "Budget editor",
+      "component": "row title",
+      "meaning": "Last day of the budget",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Enter an amount": {
+      "key": "Enter an amount",
+      "context": "Snackbar on: Add record",
+      "file": "lib/records/add-record-page.dart:191",
+      "page": "Add record",
+      "component": "snackbar",
+      "meaning": "The amount is still zero",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Family": {
+      "key": "Family",
+      "context": "Icon group title on: Category editor > Icon groups",
+      "file": "lib/services/sticker-catalog.dart",
+      "page": "Category editor > Icon groups",
+      "component": "icon group title",
+      "meaning": "Family, children and pets",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "File stored in %s": {
+      "key": "File stored in %s",
+      "context": "Snackbar on: Settings > Backup",
+      "file": "lib/settings/backup-page.dart:192",
+      "page": "Settings > Backup",
+      "component": "snackbar",
+      "meaning": "The placeholder is a file path",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "Fits “%s”": {
+      "key": "Fits “%s”",
+      "context": "Section title on: Category editor",
+      "file": "lib/categories/category-editor-page.dart:362",
+      "page": "Category editor",
+      "component": "section title",
+      "meaning": "Icons that match the typed category name",
+      "notes": "Keep the %s placeholder",
+      "status": "verified"
+    },
+    "Floating bottom bar": {
+      "key": "Floating bottom bar",
+      "context": "switch title on: Settings > Navigation",
+      "file": "lib/settings/customization-page.dart, lib/settings/floating-bottom-bar-page.dart",
+      "page": "Settings > Navigation",
+      "component": "switch title",
+      "meaning": "Use a floating bar at the bottom",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Food and drink": {
+      "key": "Food and drink",
+      "context": "Icon group title on: Category editor > Icon groups",
+      "file": "lib/services/sticker-catalog.dart",
+      "page": "Category editor > Icon groups",
+      "component": "icon group title",
+      "meaning": "Food icons",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "General": {
+      "key": "General",
+      "context": "Icon group title on: Category editor > Icon groups",
+      "file": "lib/services/sticker-catalog.dart",
+      "page": "Category editor > Icon groups",
+      "component": "icon group title",
+      "meaning": "Icons for anything",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Groceries": {
+      "key": "Groceries",
+      "context": "Category name on: Add record > Starter categories",
+      "file": "lib/services/sticker-catalog.dart:522",
+      "page": "Add record > Starter categories",
+      "component": "category name",
+      "meaning": "Food and supplies for home",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Health": {
+      "key": "Health",
+      "context": "Icon group title on: Category editor > Icon groups",
+      "file": "lib/services/sticker-catalog.dart",
+      "page": "Category editor > Icon groups",
+      "component": "icon group title",
+      "meaning": "Medicine, sport and care",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Home life": {
+      "key": "Home life",
+      "context": "Icon group title on: Category editor > Icon groups",
+      "file": "lib/services/sticker-catalog.dart",
+      "page": "Category editor > Icon groups",
+      "component": "icon group title",
+      "meaning": "House and household icons",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
     "Import again": {
       "key": "Import again",
       "context": "CSV import confirmation and validation",
@@ -1990,6 +2310,16 @@
       "notes": null,
       "status": "verified"
     },
+    "Import Complete": {
+      "key": "Import Complete",
+      "context": "Title on: Settings > Import CSV > Summary",
+      "file": "lib/settings/csv_import/csv_import_summary_screen.dart:425",
+      "page": "Settings > Import CSV > Summary",
+      "component": "title",
+      "meaning": "The import succeeded",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
     "Importing again will create new transactions.": {
       "key": "Importing again will create new transactions.",
       "context": "CSV import confirmation and validation",
@@ -1998,6 +2328,16 @@
       "component": "CSV import summary or confirmation dialog",
       "meaning": "Confirmation explains that an explicit repeat adds another copy of the imported transactions.",
       "notes": null,
+      "status": "verified"
+    },
+    "Insights": {
+      "key": "Insights",
+      "context": "Tab label on: Navigation bar",
+      "file": "lib/shell.dart:411",
+      "page": "Navigation bar",
+      "component": "tab label",
+      "meaning": "Tab with spending analysis",
+      "notes": "Short label; keep it brief",
       "status": "verified"
     },
     "Invalid amount": {
@@ -2020,6 +2360,96 @@
       "notes": null,
       "status": "verified"
     },
+    "last month": {
+      "key": "last month",
+      "context": "Period name inside a sentence on: Insights",
+      "file": "lib/statistics/insights-page.dart:320",
+      "page": "Insights",
+      "component": "period name inside a sentence",
+      "meaning": "Same days of the previous month; used in \"Compared with %s: ...\"",
+      "notes": "Lower case in English because it sits inside a sentence",
+      "status": "verified"
+    },
+    "last year": {
+      "key": "last year",
+      "context": "Period name inside a sentence on: Insights",
+      "file": "lib/statistics/insights-page.dart:322",
+      "page": "Insights",
+      "component": "period name inside a sentence",
+      "meaning": "Same days of the previous year; used in \"Compared with %s: ...\"",
+      "notes": "Lower case in English because it sits inside a sentence",
+      "status": "verified"
+    },
+    "Left to spend this month": {
+      "key": "Left to spend this month",
+      "context": "Title on: Home > Monthly budget card",
+      "file": "lib/budgets/monthly-budget-card.dart:46",
+      "page": "Home > Monthly budget card",
+      "component": "title",
+      "meaning": "Budget minus spending of the month",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Leisure": {
+      "key": "Leisure",
+      "context": "Icon group title on: Category editor > Icon groups",
+      "file": "lib/services/sticker-catalog.dart",
+      "page": "Category editor > Icon groups",
+      "component": "icon group title",
+      "meaning": "Fun and hobbies",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Less": {
+      "key": "Less",
+      "context": "Button tooltip on: Monthly budget sheet",
+      "file": "lib/budgets/monthly-budget-card.dart:264",
+      "page": "Monthly budget sheet",
+      "component": "button tooltip",
+      "meaning": "Lower the budget by one step",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Matched to the name, tap another to change": {
+      "key": "Matched to the name, tap another to change",
+      "context": "Helper text on: Category editor",
+      "file": "lib/categories/category-editor-page.dart:320",
+      "page": "Category editor",
+      "component": "helper text",
+      "meaning": "The icon was chosen from the name",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Money": {
+      "key": "Money",
+      "context": "Icon group title on: Category editor > Icon groups",
+      "file": "lib/services/sticker-catalog.dart",
+      "page": "Category editor > Icon groups",
+      "component": "icon group title",
+      "meaning": "Bank, salary, investment icons",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Monthly budget": {
+      "key": "Monthly budget",
+      "context": "Title and budget name on: Monthly budget sheet",
+      "file": "lib/budgets/monthly-budget-card.dart:256, lib/budgets/monthly-budget.dart:122",
+      "page": "Monthly budget sheet",
+      "component": "title and budget name",
+      "meaning": "Total spending limit of a month",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "More": {
+      "key": "More",
+      "context": "Button tooltip on: Monthly budget sheet",
+      "file": "lib/budgets/monthly-budget-card.dart:288",
+      "page": "Monthly budget sheet",
+      "component": "button tooltip",
+      "meaning": "Raise the budget by one step",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
     "Net total": {
       "key": "Net total",
       "context": "CSV import confirmation and validation",
@@ -2028,6 +2458,336 @@
       "component": "CSV import summary or confirmation dialog",
       "meaning": "Net of positive amounts minus expense magnitude before committing a CSV import.",
       "notes": null,
+      "status": "verified"
+    },
+    "New budget": {
+      "key": "New budget",
+      "context": "Page title on: Budget editor",
+      "file": "lib/budgets/budgets-page.dart:1456",
+      "page": "Budget editor",
+      "component": "page title",
+      "meaning": "Create a budget",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "New category": {
+      "key": "New category",
+      "context": "Button and page title on: Add record, Categories",
+      "file": "lib/categories/categories-tab-page-edit.dart:413, lib/categories/category-editor-page.dart:219, lib/records/add-record-page.dart:487",
+      "page": "Add record, Categories",
+      "component": "button and page title",
+      "meaning": "Create a category",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "New Wallet": {
+      "key": "New Wallet",
+      "context": "Page title on: Wallet editor",
+      "file": "lib/wallets/edit-wallet-page.dart:313",
+      "page": "Wallet editor",
+      "component": "page title",
+      "meaning": "Create a wallet",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "No change": {
+      "key": "No change",
+      "context": "Category row note on: Insights",
+      "file": "lib/statistics/insights-page.dart:416",
+      "page": "Insights",
+      "component": "category row note",
+      "meaning": "Same amount as in the compared period",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Other income": {
+      "key": "Other income",
+      "context": "Category name on: Add record > Starter categories",
+      "file": "lib/services/sticker-catalog.dart:533",
+      "page": "Add record > Starter categories",
+      "component": "category name",
+      "meaning": "Income without its own category",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Over budget this month": {
+      "key": "Over budget this month",
+      "context": "Title on: Home > Monthly budget card",
+      "file": "lib/budgets/monthly-budget-card.dart:45",
+      "page": "Home > Monthly budget card",
+      "component": "title",
+      "meaning": "More was spent than budgeted; the amount follows",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Rent": {
+      "key": "Rent",
+      "context": "Category name on: Add record > Starter categories",
+      "file": "lib/services/sticker-catalog.dart:525",
+      "page": "Add record > Starter categories",
+      "component": "category name",
+      "meaning": "Monthly rent",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Repeat": {
+      "key": "Repeat",
+      "context": "Chip on: Add record",
+      "file": "lib/records/add-record-page.dart:620",
+      "page": "Add record",
+      "component": "chip",
+      "meaning": "Make the record repeat on a schedule",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Save and add another": {
+      "key": "Save and add another",
+      "context": "Button on: Add record",
+      "file": "lib/records/add-record-page.dart:316",
+      "page": "Add record",
+      "component": "button",
+      "meaning": "Store the record and stay on the page",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Saved. Ready for the next one.": {
+      "key": "Saved. Ready for the next one.",
+      "context": "Snackbar on: Add record",
+      "file": "lib/records/add-record-page.dart:246",
+      "page": "Add record",
+      "component": "snackbar",
+      "meaning": "Shown after saving while the page stays open",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Saving...": {
+      "key": "Saving...",
+      "context": "Button label while saving on: Budget editor",
+      "file": "lib/budgets/budgets-page.dart:1478",
+      "page": "Budget editor",
+      "component": "button label while saving",
+      "meaning": "Saving is in progress",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Set a monthly budget": {
+      "key": "Set a monthly budget",
+      "context": "Link on: Home > Monthly budget card",
+      "file": "lib/budgets/monthly-budget-card.dart:97",
+      "page": "Home > Monthly budget card",
+      "component": "link",
+      "meaning": "Opens the sheet that sets the budget",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Shopping": {
+      "key": "Shopping",
+      "context": "Category name on: Add record > Starter categories",
+      "file": "lib/services/sticker-catalog.dart:524",
+      "page": "Add record > Starter categories",
+      "component": "category name",
+      "meaning": "Clothes and other purchases",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Show all": {
+      "key": "Show all",
+      "context": "Button on: Insights",
+      "file": "lib/statistics/insights-page.dart:539",
+      "page": "Insights",
+      "component": "button",
+      "meaning": "Show every category",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Show less": {
+      "key": "Show less",
+      "context": "Button on: Insights",
+      "file": "lib/statistics/insights-page.dart:539",
+      "page": "Insights",
+      "component": "button",
+      "meaning": "Show only the largest categories",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Something went wrong": {
+      "key": "Something went wrong",
+      "context": "Error message on: Several pages",
+      "file": "lib/budgets/monthly-budget-card.dart:214, lib/services/records-export.dart:106, lib/statistics/insights-page.dart:270",
+      "page": "Several pages",
+      "component": "error message",
+      "meaning": "An action failed for an unexpected reason",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Spent %s (%s)": {
+      "key": "Spent %s (%s)",
+      "context": "Label on: Home > Monthly budget card",
+      "file": "lib/budgets/monthly-budget-card.dart:85",
+      "page": "Home > Monthly budget card",
+      "component": "label",
+      "meaning": "Amount spent, then the share of the budget in percent",
+      "notes": "Keep the %s placeholders in the same order",
+      "status": "verified"
+    },
+    "Spent this month": {
+      "key": "Spent this month",
+      "context": "Title on: Home > Monthly budget card",
+      "file": "lib/budgets/monthly-budget-card.dart:43",
+      "page": "Home > Monthly budget card",
+      "component": "title",
+      "meaning": "Total spending when no budget is set",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Tap the ones you use to add them": {
+      "key": "Tap the ones you use to add them",
+      "context": "Hint on: Add record",
+      "file": "lib/records/add-record-page.dart:479",
+      "page": "Add record",
+      "component": "hint",
+      "meaning": "Suggested categories for a new user",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Text": {
+      "key": "Text",
+      "context": "Icon group option on: Category editor",
+      "file": "lib/categories/category-editor-page.dart:339",
+      "page": "Category editor",
+      "component": "icon group option",
+      "meaning": "Use a letter or emoji as the icon",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "The app is locked": {
+      "key": "The app is locked",
+      "context": "Message on: Lock screen",
+      "file": "lib/shell.dart:721",
+      "page": "Lock screen",
+      "component": "message",
+      "meaning": "Authentication is needed",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "the period before": {
+      "key": "the period before",
+      "context": "Period name inside a sentence on: Insights",
+      "file": "lib/statistics/insights-page.dart:323",
+      "page": "Insights",
+      "component": "period name inside a sentence",
+      "meaning": "The equally long period before the chosen one",
+      "notes": "Lower case in English because it sits inside a sentence",
+      "status": "verified"
+    },
+    "the previous six months": {
+      "key": "the previous six months",
+      "context": "Period name inside a sentence on: Insights",
+      "file": "lib/statistics/insights-page.dart:321",
+      "page": "Insights",
+      "component": "period name inside a sentence",
+      "meaning": "The six months before the shown ones",
+      "notes": "Lower case in English because it sits inside a sentence",
+      "status": "verified"
+    },
+    "This category already exists": {
+      "key": "This category already exists",
+      "context": "Error message on: Category editor",
+      "file": "lib/categories/category-editor-page.dart:111",
+      "page": "Category editor",
+      "component": "error message",
+      "meaning": "Name already used by a category of the same kind",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Today": {
+      "key": "Today",
+      "context": "Date label on: Add record, Home",
+      "file": "lib/records/add-record-page.dart:644, lib/records/components/records-per-day-card.dart:447",
+      "page": "Add record, Home",
+      "component": "date label",
+      "meaning": "The current day",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Unlock": {
+      "key": "Unlock",
+      "context": "Button on: Lock screen",
+      "file": "lib/shell.dart:725",
+      "page": "Lock screen",
+      "component": "button",
+      "meaning": "Authenticate to open the app",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Use the floating bar instead of the classic navigation bar": {
+      "key": "Use the floating bar instead of the classic navigation bar",
+      "context": "switch subtitle on: Settings > Navigation",
+      "file": "lib/settings/customization-page.dart, lib/settings/floating-bottom-bar-page.dart",
+      "page": "Settings > Navigation",
+      "component": "switch subtitle",
+      "meaning": "Explains the floating bar switch",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Utilities": {
+      "key": "Utilities",
+      "context": "Category name on: Add record > Starter categories",
+      "file": "lib/services/sticker-catalog.dart:526",
+      "page": "Add record > Starter categories",
+      "component": "category name",
+      "meaning": "Water, electricity, gas and internet bills",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "View record": {
+      "key": "View record",
+      "context": "Page title on: Record details",
+      "file": "lib/records/edit-record-page.dart:1621",
+      "page": "Record details",
+      "component": "page title",
+      "meaning": "Read-only view of a record",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Wear": {
+      "key": "Wear",
+      "context": "Icon group title on: Category editor > Icon groups",
+      "file": "lib/services/sticker-catalog.dart",
+      "page": "Category editor > Icon groups",
+      "component": "icon group title",
+      "meaning": "Clothes, shoes and accessories",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Work and study": {
+      "key": "Work and study",
+      "context": "Icon group title on: Category editor > Icon groups",
+      "file": "lib/services/sticker-catalog.dart",
+      "page": "Category editor > Icon groups",
+      "component": "icon group title",
+      "meaning": "Work and education icons",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "Yesterday": {
+      "key": "Yesterday",
+      "context": "Date label on: Add record, Home",
+      "file": "lib/records/add-record-page.dart:646, lib/records/components/records-per-day-card.dart:449",
+      "page": "Add record, Home",
+      "component": "date label",
+      "meaning": "The previous day",
+      "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "You usually spend %s a month": {
+      "key": "You usually spend %s a month",
+      "context": "Helper text on: Monthly budget sheet",
+      "file": "lib/budgets/monthly-budget-card.dart:307",
+      "page": "Monthly budget sheet",
+      "component": "helper text",
+      "meaning": "Average of recent full months",
+      "notes": "Keep the %s placeholder",
       "status": "verified"
     },
     "Zero-amount records": {
@@ -2152,16 +2912,6 @@
     },
     "Enable record's name suggestions": {
       "key": "Enable record's name suggestions",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
-    "Enable to automatically backup at every access": {
-      "key": "Enable to automatically backup at every access",
       "context": null,
       "file": null,
       "page": null,
@@ -2490,16 +3240,6 @@
       "page": "Settings > Backup > Database",
       "status": "verified"
     },
-    "Food": {
-      "key": "Food",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
     "Forecast": {
       "key": "Forecast",
       "context": "Caption under the statistics bar chart showing the estimated amount for the bins that have not happened yet (future weeks/months of the displayed period)",
@@ -2539,36 +3279,6 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
-    },
-    "Get Lifetime Pro for %s": {
-      "key": "Get Lifetime Pro for %s",
-      "context": "CTA button label on the Pro upsell screen",
-      "file": "lib/premium/splash-screen.dart",
-      "page": "Premium splash screen",
-      "component": "button label",
-      "meaning": "Button text: buy Lifetime Pro for the displayed one-time price (%s)",
-      "notes": "Keep the %s placeholder for the store price",
-      "status": "verified"
-    },
-    "Get help, give feedback, or contribute": {
-      "key": "Get help, give feedback, or contribute",
-      "context": "Subtitle for the Support entry in the Settings list",
-      "file": "lib/settings/settings-page.dart",
-      "page": "Settings",
-      "component": "settings list item subtitle",
-      "meaning": "Brief description of what the Support page offers",
-      "notes": "Short and descriptive for a settings subtitle",
-      "status": "verified"
-    },
-    "Got it": {
-      "key": "Got it",
-      "context": "Confirmation button that closes the startup announcement dialog; dismissing permanently silences it",
-      "file": "lib/comms/announcement-dialog.dart",
-      "page": "Startup announcement dialog",
-      "component": "TextButton label in AlertDialog actions",
-      "meaning": "Acknowledgement: user has read the announcement and wants to close the dialog",
-      "notes": "Casual but polite acknowledgement; common app convention.",
-      "status": "verified"
     },
     "Got problems? Check out the logs": {
       "key": "Got problems? Check out the logs",
@@ -2652,16 +3362,6 @@
     },
     "Homepage time interval": {
       "key": "Homepage time interval",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
-    "House": {
-      "key": "House",
       "context": null,
       "file": null,
       "page": null,
@@ -3000,16 +3700,6 @@
       "notes": "Debug/diagnostic logs viewer",
       "status": "verified"
     },
-    "Love Oinkoin? Leave a review on Google Play": {
-      "key": "Love Oinkoin? Leave a review on Google Play",
-      "context": "Card subtitle on the support page for the rating option",
-      "file": "lib/settings/feedback-page.dart",
-      "page": "Settings > Support",
-      "component": "action card subtitle",
-      "meaning": "Encourages users to leave a positive review on Google Play",
-      "notes": "Keep 'Google Play' as-is in most languages",
-      "status": "verified"
-    },
     "Main": {
       "key": "Main",
       "context": null,
@@ -3060,27 +3750,8 @@
       "notes": null,
       "status": "pending"
     },
-    "Manage multiple currencies": {
-      "context": "Premium feature - manage different currencies in wallets",
-      "file": "lib/premium/splash-screen.dart:237",
-      "page": "Premium/Upgrade Screen",
-      "component": "Feature list bullet point",
-      "meaning": "Support for multiple currencies with conversion rates",
-      "notes": "Part of premium feature promotion - complements currency settings",
-      "status": "verified"
-    },
     "Manage your currencies and conversion rates": {
       "key": "Manage your currencies and conversion rates",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
-    "Manage your existing tags": {
-      "key": "Manage your existing tags",
       "context": null,
       "file": null,
       "page": null,
@@ -3386,26 +4057,6 @@
       ],
       "status": "verified"
     },
-    "No Category is set yet.": {
-      "key": "No Category is set yet.",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
-    "No announcements": {
-      "key": "No announcements",
-      "context": "Empty-state message shown on the announcements page when there is nothing to display",
-      "file": "lib/comms/announcements-page.dart",
-      "page": "Settings > Announcements",
-      "component": "Centered placeholder text",
-      "meaning": "There are currently no communications to show",
-      "notes": null,
-      "status": "verified"
-    },
     "No categories yet.": {
       "key": "No categories yet.",
       "context": null,
@@ -3485,16 +4136,6 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
-    },
-    "No purchases to restore": {
-      "key": "No purchases to restore",
-      "context": "Result toast after pressing Restore purchases",
-      "file": "lib/premium/splash-screen.dart",
-      "page": "Paywall",
-      "component": "Snackbar message",
-      "meaning": "Result toast after pressing Restore purchases",
-      "notes": "Shown when the store has no purchases to restore",
-      "status": "verified"
     },
     "No records to export": {
       "key": "No records to export",
@@ -3665,16 +4306,6 @@
       "notes": "Universal/technical term - keep in English across all locales",
       "status": "skip"
     },
-    "Oinkoin Pro": {
-      "key": "Oinkoin Pro",
-      "context": "Product/brand name",
-      "file": "Multiple locations",
-      "page": "Multiple",
-      "component": "Text/label",
-      "meaning": "The premium version of Oinkoin app",
-      "notes": "Universal/technical term - keep in English across all locales",
-      "status": "skip"
-    },
     "Oinkoin is built by volunteers from around the world. Thank you!": {
       "key": "Oinkoin is built by volunteers from around the world. Thank you!",
       "context": "Intro text at the top of the Contributors page",
@@ -3842,16 +4473,6 @@
       "component": "List row subtitle",
       "meaning": "Hint under the Budget pin row",
       "notes": "Assignment happens post-pin via the instance list."
-    },
-    "Pin totals and budgets to your home screen": {
-      "key": "Pin totals and budgets to your home screen",
-      "context": "Subtitle of the settings entry",
-      "file": "lib/settings/home-widgets-page.dart",
-      "page": "Settings > Home screen widgets",
-      "status": "verified",
-      "component": "SettingsItem subtitle",
-      "meaning": "Subtitle of the settings entry",
-      "notes": "Short feature summary."
     },
     "Pin widgets showing your totals. They follow the homepage time interval and refresh when you open the app.": {
       "key": "Pin widgets showing your totals. They follow the homepage time interval and refresh when you open the app.",
@@ -4065,16 +4686,6 @@
       "notes": "'Mode' = app display state, not a phone OS mode.",
       "status": "verified"
     },
-    "Privacy policy and credits": {
-      "key": "Privacy policy and credits",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
     "Profile name": {
       "key": "Profile name",
       "context": null,
@@ -4105,26 +4716,6 @@
       "notes": null,
       "status": "pending"
     },
-    "Purchases restored": {
-      "key": "Purchases restored",
-      "context": "Result toast after pressing Restore purchases",
-      "file": "lib/premium/splash-screen.dart",
-      "page": "Paywall",
-      "component": "Snackbar message",
-      "meaning": "Result toast after pressing Restore purchases",
-      "notes": "Shown when previous purchases were successfully restored",
-      "status": "verified"
-    },
-    "Rate the app": {
-      "key": "Rate the app",
-      "context": "Card title on the support page for the Play Store rating option",
-      "file": "lib/settings/feedback-page.dart",
-      "page": "Settings > Support",
-      "component": "action card title",
-      "meaning": "Button that opens the Play Store to leave a review",
-      "notes": "Short action label, only shown for Play Store installs or alpha builds",
-      "status": "verified"
-    },
     "Raw database file for advanced use. Not a backup, and it cannot be encrypted.": {
       "key": "Raw database file for advanced use. Not a backup, and it cannot be encrypted.",
       "context": "Explainer under the Database section header",
@@ -4133,16 +4724,6 @@
       "component": "Explanatory body text",
       "meaning": "The database file is raw SQLite for advanced use, distinct from encrypted backups",
       "notes": "Must prevent mistaking it for a restorable encrypted backup.",
-      "status": "verified"
-    },
-    "Recent news and communications": {
-      "key": "Recent news and communications",
-      "context": "Subtitle of the 'Announcements' settings item describing what the page contains",
-      "file": "lib/settings/settings-page.dart",
-      "page": "Settings (main list)",
-      "component": "SettingsItem subtitle under 'Announcements'",
-      "meaning": "The page lists recent news and messages from the developer",
-      "notes": null,
       "status": "verified"
     },
     "Record name": {
@@ -4273,16 +4854,6 @@
       "notes": "Noun meaning a generated document/overview. Used in document metadata too.",
       "status": "verified"
     },
-    "Reset to default dates": {
-      "key": "Reset to default dates",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
     "Reset to the default folder": {
       "key": "Reset to the default folder",
       "context": "Action to discard the user-picked custom backup destination folder",
@@ -4333,16 +4904,6 @@
       "notes": null,
       "status": "pending"
     },
-    "Restore failed. Please try again.": {
-      "key": "Restore failed. Please try again.",
-      "context": "Result toast when restoring purchases fails",
-      "file": "lib/premium/splash-screen.dart",
-      "page": "Paywall",
-      "component": "Snackbar message",
-      "meaning": "Result toast when restoring purchases fails",
-      "notes": "Shown when the store could not be reached during restore",
-      "status": "verified"
-    },
     "Restore original transfer icon": {
       "key": "Restore original transfer icon",
       "context": "Overflow menu option in the app bar of the Customize Transfer Icon page",
@@ -4351,16 +4912,6 @@
       "component": "Popup menu item",
       "meaning": "Reset the transfer icon to its default appearance: grey circle with the swap arrows icon and no emoji",
       "notes": "Action verb 'Restore'; refers to the original/default transfer icon aspect (color and icon)",
-      "status": "verified"
-    },
-    "Restore purchases": {
-      "key": "Restore purchases",
-      "context": "Button that restores previously bought subscriptions",
-      "file": "lib/premium/splash-screen.dart",
-      "page": "Paywall",
-      "component": "TextButton label",
-      "meaning": "Button that restores previously bought subscriptions",
-      "notes": "Re-syncs purchases from the store after reinstall or device change",
       "status": "verified"
     },
     "Restore successful": {
@@ -4392,16 +4943,6 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
-    },
-    "Retry": {
-      "key": "Retry",
-      "context": "Button to retry loading the paywall products",
-      "file": "lib/premium/splash-screen.dart",
-      "page": "Paywall",
-      "component": "Offline state button",
-      "meaning": "Button to retry loading the paywall products",
-      "notes": "Re-queries the store when the previous attempt failed",
-      "status": "verified"
     },
     "Right": {
       "key": "Right",
@@ -4821,16 +5362,6 @@
       "notes": null,
       "status": "pending"
     },
-    "Send an Email": {
-      "key": "Send an Email",
-      "context": "Card title on the support page for the email option",
-      "file": "lib/settings/feedback-page.dart",
-      "page": "Settings > Support",
-      "component": "action card title",
-      "meaning": "Button/card that opens the email client to write to the developer",
-      "notes": "Short action label",
-      "status": "verified"
-    },
     "Set as predefined for app start": {
       "key": "Set as predefined for app start",
       "context": null,
@@ -5207,16 +5738,6 @@
       "notes": null,
       "status": "pending"
     },
-    "Store the Backup on disk": {
-      "key": "Store the Backup on disk",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
     "Store the database on disk": {
       "key": "Store the database on disk",
       "context": "Action storing a database snapshot into the destination folder",
@@ -5246,39 +5767,6 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
-    },
-    "Support": {
-      "key": "Support",
-      "context": "Settings menu entry and page title for help & support",
-      "file": "lib/settings/settings-page.dart, lib/settings/feedback-page.dart",
-      "page": "Settings > Support",
-      "component": "settings list item title, app bar title",
-      "meaning": "Navigation entry to access help, email, and app rating options",
-      "notes": "Short menu item - keep concise",
-      "same_as_english_locales": [
-        "da"
-      ],
-      "status": "verified"
-    },
-    "Support & Contribute": {
-      "key": "Support & Contribute",
-      "context": "Card title on the support page linking to the website support page",
-      "file": "lib/settings/feedback-page.dart",
-      "page": "Settings > Support",
-      "component": "action card title",
-      "meaning": "Link to the website support page that has help info and contribution options",
-      "notes": "Conveys both getting help and contributing to the project",
-      "status": "verified"
-    },
-    "Support the project": {
-      "key": "Support the project",
-      "context": "Heading on the support page, above the action cards",
-      "file": "lib/settings/feedback-page.dart",
-      "page": "Settings > Support",
-      "component": "page heading",
-      "meaning": "Main heading encouraging users to support the open-source project",
-      "notes": "Warm, inviting tone",
-      "status": "verified"
     },
     "Switch to bar chart": {
       "key": "Switch to bar chart",
@@ -5450,16 +5938,6 @@
       "meaning": "Warning when the target folder already holds a database",
       "notes": "Must convey: existing data wins, restart needed, no simultaneous access (corruption risk)."
     },
-    "The people who built Oinkoin": {
-      "key": "The people who built Oinkoin",
-      "context": "Subtitle for a Contributors settings menu item (currently commented out/unused in settings-page.dart, but the string is still extracted since it's used elsewhere or reserved)",
-      "file": "lib/settings/settings-page.dart:347",
-      "page": "Settings",
-      "component": "Settings menu item subtitle",
-      "meaning": "Short description of the Contributors page shown as a settings list item subtitle",
-      "notes": "Currently only appears in a commented-out block; translate normally since it may be re-enabled",
-      "status": "verified"
-    },
     "The selected folder is not writable. Please choose another one.": {
       "key": "The selected folder is not writable. Please choose another one.",
       "context": "Error snackbar shown when the picked backup folder fails the write probe",
@@ -5549,16 +6027,6 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
-    },
-    "Time period": {
-      "key": "Time period",
-      "context": "Header/title of the date-filter dialog on the Records tab, above the Month/Year/Date Range/All Time options",
-      "file": "lib/records/components/tab_records_date_picker.dart:32",
-      "page": "Records tab > date filter dialog",
-      "component": "SimpleDialog title",
-      "meaning": "Standalone header label (not a sentence stub) - the options listed below it (Month, Year, Date Range, All Time) are read as a list under this heading, not as a grammatical continuation of it. Previously was 'Shows records per' which forced every option to read as 'Shows records per <X>'; changed because that broke down for 'All Time'.",
-      "notes": "When translating, do NOT phrase this as 'Show records per/by ___' - it must work as a standalone label so any option below it (translated independently) reads naturally underneath it, not as a sentence completion.",
-      "status": "verified"
     },
     "Title": {
       "key": "Title",
@@ -5680,16 +6148,6 @@
       "notes": null,
       "status": "pending"
     },
-    "Unable to connect to the store. Check your connection and try again.": {
-      "key": "Unable to connect to the store. Check your connection and try again.",
-      "context": "Offline error on the paywall",
-      "file": "lib/premium/splash-screen.dart",
-      "page": "Paywall",
-      "component": "Error message",
-      "meaning": "Offline error on the paywall",
-      "notes": "Shown when the app cannot reach Google Play / App Store to load plans",
-      "status": "verified"
-    },
     "Unable to create a backup: please, delete manually the old backup": {
       "key": "Unable to create a backup: please, delete manually the old backup",
       "context": null,
@@ -5699,16 +6157,6 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
-    },
-    "Unable to start the purchase. Please try again.": {
-      "key": "Unable to start the purchase. Please try again.",
-      "context": "Error toast when launching the billing flow fails",
-      "file": "lib/premium/splash-screen.dart",
-      "page": "Paywall",
-      "component": "Snackbar message",
-      "meaning": "Error toast when launching the billing flow fails",
-      "notes": "Shown when the store could not start the purchase",
-      "status": "verified"
     },
     "Unarchive": {
       "key": "Unarchive",
@@ -5757,16 +6205,6 @@
       "notes": "Used defensively when walletMap lacks an id.",
       "status": "verified"
     },
-    "Unlock every feature of Oinkoin": {
-      "key": "Unlock every feature of Oinkoin",
-      "context": "Paywall subtitle",
-      "file": "lib/premium/splash-screen.dart",
-      "page": "Paywall",
-      "component": "Subheading text",
-      "meaning": "Paywall subtitle",
-      "notes": "Value proposition under the paywall title",
-      "status": "verified"
-    },
     "Unparseable rows": {
       "context": "Summary row showing how many CSV rows could not be parsed",
       "file": "lib/settings/csv_import/csv_import_summary_screen.dart",
@@ -5775,16 +6213,6 @@
       "meaning": "Rows that failed to parse and will be skipped",
       "notes": "Keep concise. Shown with a warning/error color.",
       "status": "verified"
-    },
-    "Upgrade to": {
-      "key": "Upgrade to",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
     },
     "Use Category Colors in Pie Chart": {
       "key": "Use Category Colors in Pie Chart",
@@ -5876,16 +6304,6 @@
       "notes": "Short section header above the Hidden switch; translate as the noun 'visibility', not 'privacy'",
       "status": "verified"
     },
-    "Visit our support page with ways to contribute": {
-      "key": "Visit our support page with ways to contribute",
-      "context": "Card subtitle on the support page for the web support option",
-      "file": "lib/settings/feedback-page.dart",
-      "page": "Settings > Support",
-      "component": "action card subtitle",
-      "meaning": "Describes that the web page has both help information and contribution options",
-      "notes": "Replaces 'donation' language with 'contribute'",
-      "status": "verified"
-    },
     "Visual settings and more": {
       "key": "Visual settings and more",
       "context": null,
@@ -5973,16 +6391,6 @@
       "component": "DropdownMenuItem label",
       "meaning": "The custom recurrence interval is measured in weeks.",
       "notes": "Always plural, used together with a numeric field, e.g. '3' + 'Weeks'.",
-      "status": "verified"
-    },
-    "Welcome to Oinkoin Pro!": {
-      "key": "Welcome to Oinkoin Pro!",
-      "context": "Success toast after a purchase completes",
-      "file": "lib/premium/splash-screen.dart",
-      "page": "Paywall",
-      "component": "Snackbar message",
-      "meaning": "Success toast after a purchase completes",
-      "notes": "Shown when the user becomes Pro and the paywall closes",
       "status": "verified"
     },
     "What should happen to the records in this wallet? Transfer records involving this wallet will always be deleted.": {
@@ -6085,16 +6493,6 @@
       "notes": null,
       "status": "pending"
     },
-    "Write us directly — we read every message": {
-      "key": "Write us directly — we read every message",
-      "context": "Card subtitle on the support page for the email option",
-      "file": "lib/settings/feedback-page.dart",
-      "page": "Settings > Support",
-      "component": "action card subtitle",
-      "meaning": "Encourages users to email, assuring them their feedback is valued",
-      "notes": "Friendly tone, keep the em dash",
-      "status": "verified"
-    },
     "Year": {
       "key": "Year",
       "context": null,
@@ -6127,16 +6525,6 @@
     },
     "You have wallets with different currencies. Set up conversion rates.": {
       "key": "You have wallets with different currencies. Set up conversion rates.",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
-    "You need to set a category first. Go to Category tab and add a new category.": {
-      "key": "You need to set a category first. Go to Category tab and add a new category.",
       "context": null,
       "file": null,
       "page": null,
@@ -6233,26 +6621,6 @@
       "component": "Text representation",
       "meaning": "The underscore character (_) used in strings",
       "notes": "Used for customizing string separators - translate as the actual character name",
-      "status": "verified"
-    },
-    "Haptic feedback": {
-      "key": "Haptic feedback",
-      "context": "Toggle for the tactile feedback (short vibration) played when a tab of the floating bottom bar is tapped",
-      "file": "lib/settings/customization-page.dart",
-      "page": "Settings > Customization > Appearance",
-      "component": "SwitchCustomizationItem",
-      "meaning": "Controls whether tapping a tab in the bottom navigation bar makes the phone vibrate briefly",
-      "notes": "Enabled by default. Use the platform term for haptic/tactile feedback (e.g. 'Feedback aptico', 'Haptisches Feedback', 'Retour haptique'). It is a short selection click, not a notification vibration.",
-      "status": "verified"
-    },
-    "Vibrate briefly when tapping a navigation tab": {
-      "key": "Vibrate briefly when tapping a navigation tab",
-      "context": "Subtitle of the 'Haptic feedback' switch in the customization page, explaining what the setting does",
-      "file": "lib/settings/customization-page.dart",
-      "page": "Settings > Customization > Appearance",
-      "component": "SwitchCustomizationItem subtitle",
-      "meaning": "Describes a short vibration when the user taps a bottom navigation tab",
-      "notes": "Keep 'navigation tab' consistent with the existing translations of 'Animate navigation bar' / 'Play animations when selecting navigation tabs' in each locale (e.g. 'scheda', 'separador', 'Gezinme çubuğu', '导航标签').",
       "status": "verified"
     },
     "Floating bar shape": {
@@ -6578,16 +6946,6 @@
       "notes": "Short label for a diagram node",
       "status": "verified"
     },
-    "Uses the currently filtered records and period. Transfers are excluded.": {
-      "key": "Uses the currently filtered records and period. Transfers are excluded.",
-      "context": "Help text on the Sankey export page for compositions that do not route through wallets (transfers are skipped)",
-      "file": "lib/records/sankey-export-page.dart",
-      "page": "Export Sankey",
-      "component": "explanatory text",
-      "meaning": "The export uses the same filtered records/period as the records page, and skips transfers",
-      "notes": null,
-      "status": "verified"
-    },
     "Composition": {
       "key": "Composition",
       "context": "Section heading above the Sankey composition dropdowns (income grouping, middle layer, expenses grouping, after expenses)",
@@ -6774,16 +7132,6 @@
       "meaning": "Split expenses by record title in a final column",
       "notes": null,
       "status": "verified"
-    },
-    "Ready for the end of the year? You can now create a Sankey from Oinkoin.": {
-      "key": "Ready for the end of the year? You can now create a Sankey from Oinkoin.",
-      "context": "Title of the startup announcement dialog announcing Sankey export, and entry in Settings > Announcements",
-      "file": "assets/docs/announcements/manifest.json",
-      "page": "Startup dialog + Settings > Announcements",
-      "component": "Dialog title / list item title",
-      "meaning": "Announcement that users can now create and export a Sankey diagram",
-      "notes": "English-only announcement by decision.",
-      "status": "skip"
     },
     "Backup checksum verified.": {
       "key": "Backup checksum verified.",
@@ -7077,36 +7425,6 @@
     },
     "This month": {
       "key": "This month",
-      "context": "Home summary and period selection",
-      "file": "lib/records/components/tab_records_date_picker.dart",
-      "page": "Records",
-      "component": "Date picker",
-      "meaning": "Show records for the selected period",
-      "notes": "Short label",
-      "status": "verified"
-    },
-    "Last month": {
-      "key": "Last month",
-      "context": "Home summary and period selection",
-      "file": "lib/records/components/tab_records_date_picker.dart",
-      "page": "Records",
-      "component": "Date picker",
-      "meaning": "Show records for the selected period",
-      "notes": "Short label",
-      "status": "verified"
-    },
-    "This year": {
-      "key": "This year",
-      "context": "Home summary and period selection",
-      "file": "lib/records/components/tab_records_date_picker.dart",
-      "page": "Records",
-      "component": "Date picker",
-      "meaning": "Show records for the selected period",
-      "notes": "Short label",
-      "status": "verified"
-    },
-    "Select year": {
-      "key": "Select year",
       "context": "Home summary and period selection",
       "file": "lib/records/components/tab_records_date_picker.dart",
       "page": "Records",

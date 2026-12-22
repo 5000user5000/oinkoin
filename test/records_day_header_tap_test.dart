@@ -52,7 +52,7 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.text('15'));
+    await tester.tap(find.textContaining('Jun 15'));
     await tester.pump();
 
     expect(tapped, isNotNull);
@@ -81,10 +81,10 @@ void main() {
     await tester.pump();
 
     // Renders fine; the header has no tap handler so nothing can fire.
-    expect(find.text('15'), findsOneWidget);
+    expect(find.textContaining('Jun 15'), findsOneWidget);
     expect(
       find.ancestor(
-        of: find.text('15'),
+        of: find.textContaining('Jun 15'),
         matching: find.byWidgetPredicate(
           (w) => w is InkWell && w.onTap != null,
         ),

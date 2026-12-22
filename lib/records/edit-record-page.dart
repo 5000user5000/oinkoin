@@ -9,6 +9,7 @@ import 'package:piggybank/components/tag_chip.dart';
 import 'package:piggybank/helpers/alert-dialog-builder.dart';
 import 'package:piggybank/helpers/amount-input-utils.dart';
 import 'package:piggybank/helpers/datetime-utility-functions.dart';
+import 'package:piggybank/helpers/new-record-wallet.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/models/category-type.dart';
@@ -24,6 +25,7 @@ import 'package:piggybank/services/profile-service.dart';
 import 'package:piggybank/services/logger.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/services/transfer-exchange-rate-service.dart';
+import 'package:piggybank/theme/astra-colors.dart';
 
 import '../components/category_icon_circle.dart';
 import '../helpers/date_picker_utils.dart';
@@ -353,7 +355,7 @@ class EditRecordPageState extends State<EditRecordPage> {
                       hintText: "Add a note".i18n,
                       border: InputBorder.none,
                       contentPadding: EdgeInsets.fromLTRB(20, 10, 10, 10),
-                      label: Text("Note"))),
+                      label: Text("Note".i18n))),
             ),
           ),
         ],
@@ -627,11 +629,15 @@ class EditRecordPageState extends State<EditRecordPage> {
                       if (result != null) {
                         setState(() {
                           localDisplayDate = result;
-                          _hasTime = false;
-                          _selectedTime = null;
-                          record!.utcDateTime =
-                              DateTime(result.year, result.month, result.day)
-                                  .toUtc();
+                          // Moving a record to another day keeps its time.
+                          final time = _hasTime ? _selectedTime : null;
+                          record!.utcDateTime = DateTime(
+                                  result.year,
+                                  result.month,
+                                  result.day,
+                                  time?.hour ?? 0,
+                                  time?.minute ?? 0)
+                              .toUtc();
                           record!.timeZoneName = ServiceConfig.localTimezone;
                         });
                       }
@@ -1069,7 +1075,7 @@ class EditRecordPageState extends State<EditRecordPage> {
         passedRecurrentRecordPattern == null;
 
     return Container(
-      color: Theme.of(context).colorScheme.secondaryContainer,
+      color: AstraColors.of(context).card,
       child: IntrinsicHeight(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1448,49 +1454,8 @@ class EditRecordPageState extends State<EditRecordPage> {
           await database.getPredefinedWalletForProfile(activeProfileId) ??
           await database.getDefaultWalletForProfile(activeProfileId);
     } else {
-      // When enabled, prefer the wallet used for the last recorded entry;
-      // otherwise (or when that wallet is gone/hidden/archived) fall back to
-      // the predefined wallet below.
-      final prefs = ServiceConfig.sharedPreferences;
-      final rememberLastUsed = prefs != null &&
-          PreferencesUtils.getOrDefault<bool>(
-              prefs, PreferencesKeys.rememberLastUsedWallet)!;
-      if (rememberLastUsed && activeProfileId != null) {
-        final lastUsedId =
-            prefs.getInt(PreferencesKeys.lastUsedWalletId(activeProfileId));
-        if (lastUsedId != null) {
-          final lastUsed = await database.getWalletById(lastUsedId);
-          if (lastUsed != null &&
-              !lastUsed.isHidden &&
-              !lastUsed.isArchived) {
-            walletToSelect = lastUsed;
-          }
-        }
-      }
-
-      // Start with the predefined wallet for new records, but skip hidden
-      // ones: a hidden wallet is out of the spending picture, so a new
-      // record should not silently land on it while visible wallets exist.
-      final predefined =
-          await database.getPredefinedWalletForProfile(activeProfileId);
-      if (walletToSelect == null && predefined != null && !predefined.isHidden) {
-        walletToSelect = predefined;
-      }
-      if (walletToSelect == null && visibleWallets.length == 1) {
-        walletToSelect = visibleWallets.first;
-      }
-      if (walletToSelect == null) {
-        final defaultWallet =
-            await database.getDefaultWalletForProfile(activeProfileId);
-        if (defaultWallet != null && !defaultWallet.isHidden) {
-          walletToSelect = defaultWallet;
-        } else if (visibleWallets.isNotEmpty) {
-          walletToSelect = visibleWallets.first;
-        } else {
-          // Every wallet is hidden: keep the user's configured preference.
-          walletToSelect = predefined ?? defaultWallet;
-        }
-      }
+      walletToSelect =
+          await initialWalletForNewRecord(database, visibleWallets);
     }
 
     if (mounted) {
@@ -1650,14 +1615,15 @@ class EditRecordPageState extends State<EditRecordPage> {
   }
 
   AppBar _getAppBar() {
-    final bgColor = Theme.of(context).colorScheme.secondaryContainer;
-    final fgColor = Theme.of(context).colorScheme.onSecondaryContainer;
     return AppBar(
-        backgroundColor: bgColor,
-        foregroundColor: fgColor,
         leading: BackButton(onPressed: () => Navigator.pop(context)),
         title: Text(
-          readOnly ? 'View record'.i18n : 'Edit record'.i18n,
+          readOnly
+              ? 'View record'.i18n
+              : widget.passedRecord == null &&
+                      widget.passedRecurrentRecordPattern == null
+                  ? 'Add a new record'.i18n
+                  : 'Edit record'.i18n,
         ),
         actions: <Widget>[
           Visibility(
@@ -1682,12 +1648,13 @@ class EditRecordPageState extends State<EditRecordPage> {
                           "Do you really want to delete this recurrent record?"
                               .i18n);
                     }
-                    var continueDelete = await showDialog(
+                    // Null when the dialog is dismissed by tapping outside.
+                    final bool? continueDelete = await showDialog(
                         context: context,
                         builder: (BuildContext context) {
                           return deleteDialog.build(context);
                         });
-                    if (continueDelete) {
+                    if (continueDelete == true) {
                       if (widget.passedRecord != null) {
                         await database.deleteRecordById(record!.id);
                         final restoreAmount =

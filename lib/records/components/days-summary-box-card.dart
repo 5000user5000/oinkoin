@@ -6,6 +6,7 @@ import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/services/service-config.dart';
+import 'package:piggybank/theme/astra-colors.dart';
 import 'package:piggybank/i18n.dart';
 
 class DaysSummaryBox extends StatefulWidget {
@@ -150,11 +151,8 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
       widget.walletCurrencyMap,
       isAbsValue: true,
     );
-    final ink = brightness == Brightness.light
-        ? const Color(0xFF624A42)
-        : Colors.white;
-    const blue = Color(0xFF56B9E9);
-    const yellow = Color(0xFFFFCB63);
+    final colors = AstraColors.of(context);
+    final ink = colors.ink;
     Widget stat(
       String label,
       Color? dot,
@@ -164,7 +162,9 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
     ) {
       return FittedBox(
         fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(
@@ -174,7 +174,7 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
                   Icon(Icons.circle, size: 10, color: dot),
                   const SizedBox(width: 6),
                 ],
-                Text(label, style: _subtitleFont.copyWith(color: ink)),
+                Text(label, style: _subtitleFont.copyWith(color: colors.muted)),
               ],
             ),
             const SizedBox(height: 3),
@@ -194,9 +194,7 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
     }
 
     return Material(
-      color: brightness == Brightness.light
-          ? Colors.white
-          : Theme.of(context).colorScheme.surface,
+      color: Colors.transparent,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -262,114 +260,44 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
                 child: Text(widget.periodLabel!, style: _subtitleFont),
               ),
             ),
-          Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: togglePrivacy,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final height = constraints.maxHeight;
-                  final expanded = height >= 128;
-                  final diameter = math.min(174.0, height - 12);
-                  final expense = stat(
-                    "Expenses".i18n,
-                    yellow,
-                    _expenseRecords,
-                    expenses,
-                    20,
-                  );
-                  final earned = stat(
-                    "Income".i18n,
-                    blue,
-                    _incomeRecords,
-                    income,
-                    20,
-                  );
-                  final balance = stat(
-                    "Net balance".i18n,
-                    null,
-                    _balanceRecords,
-                    balanceResult,
-                    expanded ? 29 : 20,
-                  );
-                  if (!expanded) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        key: const ValueKey("compact-summary"),
-                        children: [
-                          for (final item in [expense, earned, balance])
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                ),
-                                child: item,
-                              ),
-                            ),
-                        ],
-                      ),
-                    );
-                  }
-                  final stacked =
-                      constraints.maxWidth < 355 ||
-                      MediaQuery.textScalerOf(context).scale(14) > 18 ||
-                      (!hidden &&
-                          constraints.maxWidth < 440 &&
-                          (formatRecordsTotalResult(income).length > 10 ||
-                              formatRecordsTotalResult(expenses).length > 10));
-                  final ring = SizedBox.square(
-                    dimension: stacked ? diameter * .74 : diameter,
-                    child: CustomPaint(
-                      painter: _FlowRing(
-                        hidden ? 0 : income.total.abs(),
-                        hidden ? 0 : expenses.total.abs(),
-                        blue,
-                        yellow,
-                        Theme.of(context).colorScheme.surfaceContainerHighest,
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.all(
-                          diameter * (stacked ? .12 : .16),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: togglePrivacy,
+            child: SizedBox(
+              height: 66,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
+                child: Row(
+                  key: const ValueKey("compact-summary"),
+                  children: [
+                    SizedBox.square(
+                      dimension: 46,
+                      child: CustomPaint(
+                        painter: _FlowRing(
+                          hidden ? 0 : income.total.abs(),
+                          hidden ? 0 : expenses.total.abs(),
+                          colors.accentMid,
+                          colors.accent,
+                          colors.track,
                         ),
-                        child: balance,
                       ),
                     ),
-                  );
-                  if (stacked) {
-                    return Column(
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Expanded(child: expense),
-                              Expanded(child: earned),
-                            ],
+                    for (final (label, dot, rows, total) in [
+                      ("Income".i18n, colors.accentMid, _incomeRecords, income),
+                      ("Expenses".i18n, colors.accent, _expenseRecords, expenses),
+                      ("Net balance".i18n, null, _balanceRecords, balanceResult),
+                    ])
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 12),
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: stat(label, dot, rows, total, 17),
                           ),
                         ),
-                        ring,
-                        const SizedBox(height: 4),
-                      ],
-                    );
-                  }
-                  return Row(
-                    children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: expense,
-                        ),
                       ),
-                      ring,
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: earned,
-                        ),
-                      ),
-                    ],
-                  );
-                },
+                  ],
+                ),
               ),
             ),
           ),
@@ -379,33 +307,13 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
   }
 }
 
-class SummaryHeader extends SliverPersistentHeaderDelegate {
-  final DaysSummaryBox child;
-  final bool showWallet;
-  SummaryHeader({required this.child, required this.showWallet});
-  double get _extra =>
-      (showWallet ? 49.0 : 0.0) + (child.periodLabel == null ? 0 : 20);
-  @override
-  double get minExtent => 66 + _extra;
-  @override
-  double get maxExtent => 192 + _extra;
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) => SizedBox.expand(child: child);
-  @override
-  bool shouldRebuild(SummaryHeader oldDelegate) => child != oldDelegate.child;
-}
-
 class _FlowRing extends CustomPainter {
   final double income, expense;
   final Color blue, yellow, empty;
   _FlowRing(this.income, this.expense, this.blue, this.yellow, this.empty);
   @override
   void paint(Canvas canvas, Size size) {
-    final width = size.width * .095;
+    final width = size.width * .24;
     final rect = (Offset.zero & size).deflate(width / 2);
     final paint = Paint()
       ..style = PaintingStyle.stroke
@@ -424,8 +332,7 @@ class _FlowRing extends CustomPainter {
     }
     const full = math.pi * 2;
     final angle = full * income / (income + expense);
-    final gap = math.min(.26, math.min(angle, full - angle) * .35);
-    paint.strokeCap = gap >= .25 ? StrokeCap.round : StrokeCap.butt;
+    final gap = math.min(.12, math.min(angle, full - angle) * .35);
     canvas.drawArc(
       rect,
       -math.pi / 2 + gap / 2,

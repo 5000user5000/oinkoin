@@ -117,7 +117,7 @@ void main() {
     expect(find.text('All accounts'), findsNothing);
     expect(find.byType(InkWell), findsNothing);
     // The stats row still fills the card, as it did before the change.
-    expect(tester.getSize(find.byKey(const ValueKey("compact-summary"))).height, 75.0 - 12.0);
+    expect(tester.getSize(find.byKey(const ValueKey("compact-summary"))).height, 66.0 - 16.0);
     expect(tester.takeException(), isNull);
   });
 }

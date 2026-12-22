@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:piggybank/i18n.dart';
-import 'package:piggybank/records/components/styled_popup_menu_button.dart';
+import 'package:piggybank/services/records-export.dart';
 
 import '../controllers/tab_records_controller.dart';
+import 'period-panel.dart';
 import 'styled_action_buttons.dart';
 
 class TabRecordsSearchAppBar extends StatelessWidget
@@ -11,7 +12,7 @@ class TabRecordsSearchAppBar extends StatelessWidget
   final VoidCallback onBackPressed;
   final VoidCallback onDatePickerPressed;
   final VoidCallback onStatisticsPressed;
-  final Function(int) onMenuItemSelected;
+  final Future<void> Function(RecordsExport) onExport;
   final VoidCallback onFilterPressed;
   final bool hasActiveFilters; // Add this property
 
@@ -21,7 +22,7 @@ class TabRecordsSearchAppBar extends StatelessWidget
     required this.onBackPressed,
     required this.onDatePickerPressed,
     required this.onStatisticsPressed,
-    required this.onMenuItemSelected,
+    required this.onExport,
     required this.onFilterPressed,
     this.hasActiveFilters = false, // Default to false
   }) : super(key: key);
@@ -32,32 +33,26 @@ class TabRecordsSearchAppBar extends StatelessWidget
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      backgroundColor: Theme.of(context).primaryColor,
-      leading: _buildBackButton(),
-      title: InkWell(
-        onTap: onDatePickerPressed,
-        child: Text(
-          controller.header,
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: controller.getHeaderFontSize(),
-          ),
-        ),
-      ),
-      actions: _buildActions(),
+      centerTitle: false,
+      leading: _buildBackButton(context),
+      title: PeriodTitle(label: controller.header, onTap: onDatePickerPressed),
+      actions: _buildActions(context),
       bottom: _buildSearchTextField(context),
     );
   }
 
-  Widget _buildBackButton() {
+  Widget _buildBackButton(BuildContext context) {
     return StyledActionButton(
+      foreground: Theme.of(context).colorScheme.onSurface,
+      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
       icon: Icons.arrow_back,
       onPressed: onBackPressed,
       scaleFactor: 1.0,
     );
   }
 
-  List<Widget> _buildActions() {
+  List<Widget> _buildActions(BuildContext context) {
+    final ink = Theme.of(context).colorScheme.onSurface;
     const double actionButtonScale = 1.0;
 
     return <Widget>[
@@ -65,22 +60,24 @@ class TabRecordsSearchAppBar extends StatelessWidget
         icon: Icons.calendar_today,
         onPressed: onDatePickerPressed,
         semanticsId: 'select-date',
+        tooltip: 'Date Range'.i18n,
         scaleFactor: actionButtonScale,
+        foreground: ink,
       ),
       StyledActionButton(
         icon: Icons.donut_small,
         onPressed: onStatisticsPressed,
         semanticsId: 'statistics',
+        tooltip: 'Statistics'.i18n,
         scaleFactor: actionButtonScale,
+        foreground: ink,
       ),
-      StyledPopupMenuButton(
-        onSelected: onMenuItemSelected,
-        scaleFactor: actionButtonScale,
-      ),
+      ExportMenuButton(onSelected: onExport),
     ];
   }
 
   PreferredSize _buildSearchTextField(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     const double scaleFactor = 1.0;
 
     final double baseIconSize = 24.0 * scaleFactor;
@@ -103,18 +100,18 @@ class TabRecordsSearchAppBar extends StatelessWidget
             Expanded(
               child: TextField(
                 controller: controller.searchController,
-                cursorColor: Colors.white,
+                cursorColor: colors.onSurface,
                 cursorWidth: cursorWidth,
                 cursorHeight: cursorHeight,
                 decoration: InputDecoration(
                   hintText: 'Search records...'.i18n,
                   hintStyle: TextStyle(
-                    color: Colors.white70,
+                    color: colors.onSurfaceVariant,
                     fontSize: fontSize,
                   ),
                   prefixIcon: Icon(
                     Icons.search,
-                    color: Colors.white,
+                    color: colors.onSurface,
                     size: baseIconSize,
                   ),
                   prefixIconConstraints: BoxConstraints(
@@ -123,9 +120,10 @@ class TabRecordsSearchAppBar extends StatelessWidget
                   ),
                   suffixIcon: controller.searchController.text.isNotEmpty
                       ? IconButton(
+                          tooltip: 'Cancel'.i18n,
                           icon: Icon(
                             Icons.clear,
-                            color: Colors.white,
+                            color: colors.onSurface,
                             size: baseIconSize,
                           ),
                           onPressed: () {
@@ -145,7 +143,7 @@ class TabRecordsSearchAppBar extends StatelessWidget
                   isDense: true,
                 ),
                 style: TextStyle(
-                  color: Colors.white,
+                  color: colors.onSurface,
                   fontSize: fontSize,
                   height: 1.2,
                 ),
@@ -165,6 +163,7 @@ class TabRecordsSearchAppBar extends StatelessWidget
       icon: Icons.filter_list,
       onPressed: onFilterPressed,
       tooltip: 'Filter records'.i18n,
+      foreground: Theme.of(context).colorScheme.onSurface,
       scaleFactor: scaleFactor,
     );
 
@@ -184,10 +183,10 @@ class TabRecordsSearchAppBar extends StatelessWidget
             width: 12,
             height: 12,
             decoration: BoxDecoration(
-              color: Colors.red,
+              color: Theme.of(context).colorScheme.error,
               shape: BoxShape.circle,
               border: Border.all(
-                color: Theme.of(context).primaryColor,
+                color: Theme.of(context).colorScheme.surface,
                 width: 1,
               ),
             ),

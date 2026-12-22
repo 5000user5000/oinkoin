@@ -1,15 +1,11 @@
 import 'dart:developer';
-import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:piggybank/utils/constants.dart';
 import 'package:piggybank/statistics/statistics-page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../categories/categories-tab-page-view.dart';
-import '../../helpers/alert-dialog-builder.dart';
 import '../../helpers/datetime-utility-functions.dart';
 import '../../helpers/records-utility-functions.dart';
 import '../../i18n.dart';
@@ -17,14 +13,11 @@ import '../../models/category.dart';
 import '../../models/record.dart';
 import '../../models/tag-logic.dart';
 import '../../models/wallet.dart';
-import '../../premium/splash-screen.dart';
 import '../../wallets/wallet-picker-page.dart';
 import '../../services/backup-service.dart';
-import '../../services/csv-service.dart';
 import '../../services/database/database-interface.dart';
-import '../../services/pdf-service.dart';
-import '../../services/platform-file-service.dart';
 import '../../services/profile-service.dart';
+import '../../services/records-export.dart';
 import '../../services/recurrent-record-service.dart';
 import '../../services/service-config.dart';
 import '../../settings/constants/homepage-time-interval.dart';
@@ -32,15 +25,11 @@ import '../../settings/constants/overview-time-interval.dart';
 import '../../settings/constants/preferences-keys.dart';
 import '../../settings/preferences-utils.dart';
 import '../components/filter_modal_content.dart';
-import '../components/pdf_export_sections_dialog.dart';
-import '../sankey-export-page.dart';
 
 class TabRecordsController {
   final VoidCallback onStateChanged;
   final DatabaseInterface _database = ServiceConfig.database;
   final TextEditingController _searchController = TextEditingController();
-  final GlobalKey<CategoryTabPageViewState> _categoryTabPageViewStateKey =
-      GlobalKey();
 
   // State variables
   List<Record?> records = [];
@@ -85,7 +74,9 @@ class TabRecordsController {
   DateTime? customIntervalFrom;
   DateTime? customIntervalTo;
   bool isSearchingEnabled = false;
-  bool _isNavigating = false;
+
+  /// Counts finished reloads, so dependent cards know when to load again.
+  int revision = 0;
 
   TabRecordsController({required this.onStateChanged}) {
     _searchController.addListener(_onSearchChanged);
@@ -160,7 +151,6 @@ class TabRecordsController {
   Future<void> onTabChange() async {
     await updateRecurrentRecordsAndFetchRecords();
     await _loadWallets();
-    await _categoryTabPageViewStateKey.currentState?.refreshCategories();
   }
 
   void dispose() {
@@ -496,6 +486,7 @@ class TabRecordsController {
     await _loadWallets();
     _refreshOverviewRecords();
 
+    revision++;
     onStateChanged();
   }
 
@@ -701,37 +692,6 @@ class TabRecordsController {
     }
   }
 
-  // Navigation methods
-  Future<void> navigateToAddNewRecord(BuildContext context,
-      {DateTime? initialDate}) async {
-    if (_isNavigating) return;
-    _isNavigating = true;
-    try {
-      var categoryIsSet = await _isThereSomeCategory();
-      // Transfers do not require a category, but they do require the wallets
-      // feature to be available. Let the add flow open when wallets exist even
-      // if the user has not created any categories yet.
-      if (categoryIsSet || ServiceConfig.walletsEnabled) {
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => CategoryTabPageView(
-              goToEditMovementPage: true,
-              key: _categoryTabPageViewStateKey,
-              initialDate: initialDate,
-            ),
-          ),
-        );
-        await updateRecurrentRecordsAndFetchRecords();
-        await _loadWallets();
-      } else {
-        await _showNoCategoryDialog(context);
-      }
-    } finally {
-      _isNavigating = false;
-    }
-  }
-
   Future<void> navigateToStatisticsPage(BuildContext context) async {
     final currencyMap = walletCurrencyMap;
     final wallets = walletMap;
@@ -794,15 +754,17 @@ class TabRecordsController {
     }
   }
 
-  // Menu and modal actions
-  Future<void> handleMenuAction(BuildContext context, int index) async {
-    if (index == 1) {
-      await _exportToCSV();
-    } else if (index == 2) {
-      await _exportToPDF(context);
-    } else if (index == 3) {
-      await _exportToSankey(context);
-    }
+  /// Exports what the page shows, filters included.
+  Future<void> export(BuildContext context, RecordsExport format) async {
+    final range = await _currentExportRange();
+    if (!context.mounted) return;
+    await exportRecords(
+      context,
+      format,
+      records: filteredRecords,
+      from: range.start,
+      to: range.end,
+    );
   }
 
   /// The date range currently shown by the records page, shared by exports.
@@ -850,129 +812,6 @@ class TabRecordsController {
     );
   }
 
-  // Helper methods
-  Future<bool> _isThereSomeCategory() async {
-    var categories = await _database.getAllCategories();
-    return categories.isNotEmpty;
-  }
-
-  Future<void> _showNoCategoryDialog(BuildContext context) async {
-    AlertDialogBuilder noCategoryDialog = AlertDialogBuilder(
-            "No Category is set yet.".i18n)
-        .addTrueButtonName("OK")
-        .addSubtitle(
-            "You need to set a category first. Go to Category tab and add a new category."
-                .i18n);
-
-    await showDialog(
-      context: context,
-      builder: (context) => noCategoryDialog.build(context),
-    );
-  }
-
-  Future<void> _exportToCSV() async {
-    // Build wallet name lookup: ID → name
-    final allWallets = await _database.getAllWallets(
-        profileId: ProfileService.instance.activeProfileId);
-    final walletNames = <int, String>{};
-    for (final w in allWallets) {
-      walletNames[w.id!] = w.name;
-    }
-
-    var csvStr = CSVExporter.createCSVFromRecordList(
-      filteredRecords,
-      walletNames: walletNames,
-    );
-    final path = await getApplicationDocumentsDirectory();
-    var csvFile = File(path.path + "/records.csv");
-    await csvFile.writeAsString(csvStr);
-
-    // Use platform-aware service (share on mobile, save-as on desktop)
-    await PlatformFileService.shareOrSaveFile(
-      filePath: csvFile.path,
-      suggestedName: 'oinkoin_records.csv',
-    );
-  }
-
-  Future<void> _exportToPDF(BuildContext context) async {
-    // PDF export is a Pro feature.
-    if (!ServiceConfig.isPremium) {
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => PremiumSplashScreen()),
-      );
-      return;
-    }
-
-    // Let the user pick which sections to include before generating.
-    final sections = await showDialog<Set<PdfSection>>(
-      context: context,
-      builder: (context) => const PdfExportSectionsDialog(),
-    );
-    if (sections == null || sections.isEmpty) {
-      return;
-    }
-
-    // Build wallet lookups: ID → name and ID → currency
-    final allWallets = await _database.getAllWallets(
-        profileId: ProfileService.instance.activeProfileId);
-    final walletNames = <int, String>{};
-    for (final w in allWallets) {
-      walletNames[w.id!] = w.name;
-    }
-
-    // Determine the currently viewed date range, mirroring the statistics page
-    final range = await _currentExportRange();
-    final from = range.start;
-    final to = range.end;
-
-    final bytes = await PDFExporter.createPdfFromRecordList(
-      filteredRecords,
-      from: from,
-      to: to,
-      walletNames: walletNames,
-      walletCurrencyMap: walletCurrencyMap,
-      sections: sections,
-    );
-    final path = await getApplicationDocumentsDirectory();
-    var pdfFile = File(path.path + "/records.pdf");
-    await pdfFile.writeAsBytes(bytes);
-
-    // Use platform-aware service (share on mobile, save-as on desktop)
-    await PlatformFileService.shareOrSaveFile(
-      filePath: pdfFile.path,
-      suggestedName: 'oinkoin_records.pdf',
-    );
-  }
-
-  Future<void> _exportToSankey(BuildContext context) async {
-    // Sankey export is a Pro feature.
-    if (!ServiceConfig.isPremium) {
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => PremiumSplashScreen()),
-      );
-      return;
-    }
-
-    final range = await _currentExportRange();
-    final allWallets = await _database
-        .getAllWallets(profileId: ProfileService.instance.activeProfileId);
-
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => SankeyExportPage(
-          records: filteredRecords,
-          wallets: allWallets,
-          from: range.start,
-          to: range.end,
-          walletsEnabled: ServiceConfig.walletsEnabled,
-        ),
-      ),
-    );
-  }
-
   void runAutomaticBackup(BuildContext? context) {
     log("Checking if automatic backup should be fired!");
     Future.wait([
@@ -1004,7 +843,59 @@ class TabRecordsController {
     await _saveTimePeriod();
   }
 
-  /// TODO Resets the homepage navigation to the default "Current" view.
+  /// Shows the month cycle that starts in [month].
+  Future<void> showMonth(DateTime month) {
+    final startDay = getHomepageRecordsMonthStartDay();
+    final dates = calculateMonthCycle(
+        DateTime(month.year, month.month + 1, 0), startDay);
+    return _showInterval(
+        dates.first,
+        dates.last,
+        startDay == 1
+            ? getMonthStr(dates.first)
+            : getDateRangeStr(dates.first, dates.last),
+        HomepageTimeInterval.CurrentMonth);
+  }
+
+  Future<void> showYear(int year) {
+    final dates =
+        calculateInterval(HomepageTimeInterval.CurrentYear, DateTime(year));
+    return _showInterval(dates.first, dates.last, getYearStr(dates.first),
+        HomepageTimeInterval.CurrentYear);
+  }
+
+  Future<void> showRange(DateTime from, DateTime to) => _showInterval(
+      DateTime(from.year, from.month, from.day),
+      DateTime(to.year, to.month, to.day, 23, 59, 59, 999),
+      getDateRangeStr(from, to),
+      HomepageTimeInterval.All);
+
+  Future<void> showAllTime() async {
+    final now = DateTime.now();
+    // Without records the range collapses to "nothing to show".
+    final first = await getDateTimeFirstRecord(_database) ?? now;
+    return _showInterval(first, getEndOfMonth(now.year, now.month),
+        "All records".i18n, HomepageTimeInterval.All);
+  }
+
+  Future<void> _showInterval(DateTime from, DateTime to, String header,
+      HomepageTimeInterval period) async {
+    backgroundImageIndex =
+        period == HomepageTimeInterval.CurrentMonth ? from.month : to.month;
+    await updateCustomInterval(from, to, header, period: period);
+    await updateRecurrentRecordsAndFetchRecords();
+  }
+
+  /// Whether the page shows the month that contains today.
+  bool get isCurrentMonth {
+    if (activePeriod != HomepageTimeInterval.CurrentMonth) return false;
+    final from = customIntervalFrom;
+    if (from == null) return true;
+    return !DateTime.now().isBefore(from) &&
+        !DateTime.now().isAfter(customIntervalTo!);
+  }
+
+  /// Resets the homepage navigation to the default "Current" view.
   /// Call this whenever preferences (like Start Day or Interval) are changed.
   Future<void> resetHomepageInterval() async {
     _selectedPeriod = null;
