@@ -1,118 +1,84 @@
-# Oinkoin - Money Tracker 
+# Astra Ledger
 
-## Astra Ledger 開發文件
+離線、清爽、為日常設計的個人記帳 App。以新台幣為預設，資料只留在你的手機裡。
 
-Astra Ledger 是基於 Oinkoin 的離線優先個人記帳專案，目前進行 Phase 1 的可靠匯入與本機復原。以下保留原本的 Oinkoin 專案說明與發布資訊。
+<p align="center">
+  <img src="docs/images/demo.gif" alt="操作示範：記一筆午餐、切換月份、查看分析" width="270">
+</p>
 
-- [開發指引](AGENTS.md) · [路線圖](docs/ROADMAP.md) · [變更紀錄](CHANGELOG.md)
-- [架構](docs/ARCHITECTURE.md) · [資料庫](docs/DATABASE.md) · [功能與差距](docs/FEATURES.md) · [財務規則](docs/FINANCIAL_RULES.md) · [技術決策](docs/DECISIONS.md)
-- [匯入匯出](docs/IMPORT_EXPORT.md) · [備份](docs/BACKUP.md) · [復原](docs/RECOVERY.md) · [安全](docs/SECURITY.md) · [威脅模型](docs/THREAT_MODEL.md)
-- [Android 本機建置](docs/BUILD.md) · [測試基線](docs/TESTING.md)
+> 畫面中的資料都是虛構的。
 
-完整規格 `PROJECT_SPEC.md` 與個人帳務資料 `data/` 存放在本機。
+## 畫面
 
-<div align="center">
-  <img src="https://play-lh.googleusercontent.com/LHL_KxBCAr-Ee5grPRGyudqiME6g0fAfHTP5m1TyadDIyFoRfd2vr-vAzkfuAbCJjud5=w480-h960" alt="Image" style="border-radius: 50%; width: 150px; height: 150px;"></br>
+| 首頁 | 記一筆 | 分析 | 深色模式 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/images/home.png" width="200" alt="首頁，顯示本月還能花多少"> | <img src="docs/images/add.png" width="200" alt="記一筆畫面，金額、分類與數字鍵盤在同一頁"> | <img src="docs/images/insights.png" width="200" alt="分析頁，圓餅圖與同期比較"> | <img src="docs/images/home_dark.png" width="200" alt="深色模式的首頁"> |
 
-</div><br>
+| 新增分類 | 選擇月份 | 日曆 | 每月預算 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/images/category.png" width="200" alt="新增分類，內建圖示依用途分組"> | <img src="docs/images/period.png" width="200" alt="展開整年的月份按鈕"> | <img src="docs/images/calendar.png" width="200" alt="日曆，顯示每天的支出"> | <img src="docs/images/budget.png" width="200" alt="用拉桿調整每月預算"> |
 
-> **Warning:** Oinkoin is not associated with any token or cryptocurrency project.
+## 功能
 
+**記帳**
+- 金額、分類、日期、備註都在同一頁，可以連續記好幾筆。
+- 記到一半可以直接新增分類。
+- 內建 154 個圖示，輸入「衣服」就會先挑好上衣。也能用一個字或表情符號。
+- 常記的項目點一下就填好，另有加減計算、標籤與固定週期。
 
-Oinkoin Money Manager makes managing personal finances easy and secure. It is light and easy to use. You need just few taps to keep track of your expenses. Simplicity and Security are our two main drivers: Oinkoin is an offline and ad-free app.
+**看錢花去哪**
+- 首頁直接告訴你這個月還能花多少，每天大約多少。
+- 分析可看月、近六個月、年或自訂範圍，附圓餅圖和趨勢。
+- 和上個月比較時只比同樣的天數，月初也看得準。
+- 日曆顯示每天的支出。
 
-* **Privacy Caring**
-We believe you should be the only person in control of your data. Oinkoin cares about your privacy, therefore it works completely offline and without any ads! No special permissions are required.
+**預算**
+- 用拉桿調整每月預算，旁邊會列出你平常一個月花多少。
+- 也可以替個別分類設定預算。
 
-* **Save your battery**
-The app only consumes battery when you use it, no power consuming operations are performed in background.
+**資料是你的**
+- 匯入 CSV：先預覽、檢查錯誤列，重複的檔案會提醒。
+- 固定存檔：每天、每週或每月存到你選的資料夾，可加密。
+- 還原前先看差異，並自動留下可以回去的復原點。
+- 匯出 CSV、PDF 和收支流向圖。
 
-* **Statistics**
-Understandable and clean statistics and charts!
+**其他**
+- 淺色與深色模式、隱藏金額、App 鎖、桌面小工具。
 
-| Screenshot 1 | Screenshot 2 | Screenshot 3 | Screenshot 4 | Screenshot 5 |
-| :---: | :---: | :---: | :---: | :---: |
-| ![1](https://raw.githubusercontent.com/emavgl/oinkoin/master/metadata/en-US/images/phoneScreenshots/image1.png) | ![2](https://raw.githubusercontent.com/emavgl/oinkoin/master/metadata/en-US/images/phoneScreenshots/image2.png) | ![3](https://raw.githubusercontent.com/emavgl/oinkoin/master/metadata/en-US/images/phoneScreenshots/image3.png) | ![4](https://raw.githubusercontent.com/emavgl/oinkoin/master/metadata/en-US/images/phoneScreenshots/image4.png) | ![5](https://raw.githubusercontent.com/emavgl/oinkoin/master/metadata/en-US/images/phoneScreenshots/image5.png) |
+完整清單見[功能清單](docs/FEATURES.md)，接下來要做的事見[路線圖](docs/ROADMAP.md)。
 
-## Download
+## 安全與私隱
 
-Oinkoin is available for Android, Linux, and Windows.
+- 正式版沒有網路權限，沒有廣告、追蹤或帳號。
+- 不在背景執行。備份只在你打開 App 時檢查，加到桌面的小工具每三小時更新一次。
+- 自動清理只刪除 App 自己產生的舊備份，最新一份永遠保留。
+- 帳本不會進入 Android 的雲端備份。換手機時請用 App 的備份與還原。
 
-### Oinkoin
+細節與尚未驗證的項目見[安全](docs/SECURITY.md)和[威脅模型](docs/THREAT_MODEL.md)。
 
-<a href='https://play.google.com/store/apps/details?id=com.github.emavgl.piggybank&pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png' width='150'></a>
+## 安裝
 
-### Oinkoin PRO
+目前沒有上架，需要自行建置。先準備 Flutter 和 Android SDK，再執行：
 
-Oinkoin PRO is the separate app with every feature unlocked. All of those Pro
-features (backup restore, extra icons and colours, custom date ranges, recurrent
-records, tags, wallets, budgets, profiles, multiple currencies, PDF export and
-more) are currently free for everyone and included in Oinkoin. Paid features may
-be introduced again in the future. Oinkoin PRO is no longer listed on Google
-Play, but it keeps receiving updates for people who already have it.
+```sh
+git clone https://github.com/5000user5000/oinkoin.git
+cd oinkoin
+flutter pub get --enforce-lockfile
+flutter build apk --debug --flavor dev --target-platform android-arm64
+adb install -r build/app/outputs/flutter-apk/app-dev-debug.apk
+```
 
-<a href='https://f-droid.org/en/packages/com.github.emavgl.piggybankpro/'><img alt='Get it on F-Droid' src='https://fdroid.gitlab.io/artwork/badge/get-it-on.png' width='150'/></a>
+工具版本、簽章與常見問題見[建置說明](docs/BUILD.md)。
 
-Oinkoin PRO is also available *for free* via [F-Droid](https://f-droid.org/en/packages/com.github.emavgl.piggybankpro/). However, F-Droid can be very slow in updating the release to the latest available versions. If want the very last version, you can manually download the APK from [Github directly](https://github.com/emavgl/oinkoin/releases). You can add Oinkoin to [Obtainium](https://github.com/ImranR98/Obtainium) which will check and install the latest version from Github release directly.
+## 開發文件
 
-### Desktop
+- [設計與實作說明](docs/DESIGN.md)：為什麼這樣設計、怎麼做的
+- [架構](docs/ARCHITECTURE.md) · [資料庫](docs/DATABASE.md) · [財務規則](docs/FINANCIAL_RULES.md) · [技術決策](docs/DECISIONS.md)
+- [匯入匯出](docs/IMPORT_EXPORT.md) · [備份](docs/BACKUP.md) · [復原](docs/RECOVERY.md) · [測試](docs/TESTING.md)
+- [變更紀錄](CHANGELOG.md) · [開發指引](AGENTS.md)
 
-Oinkoin is also available for desktop as Linux packages and a Windows installer/portable version, all downloadable from the [GitHub releases page](https://github.com/emavgl/oinkoin/releases/latest).
+## 來源與授權
 
-<div align="center">
-  <a href='https://github.com/emavgl/oinkoin/releases/latest'><img alt='Get it for Linux' src='https://img.shields.io/badge/Linux-DEB%20%7C%20RPM%20%7C%20AppImage-blue'></a>
-  <a href='https://github.com/emavgl/oinkoin/releases/latest'><img alt='Get it for Windows' src='https://img.shields.io/badge/Windows-Installer%20%7C%20Portable-blue'></a>
-</div>
+Astra Ledger 改作自 [Oinkoin](https://github.com/emavgl/oinkoin)，原作者為 [emavgl](https://github.com/emavgl) 與[貢獻者](CONTRIBUTORS)。感謝他們打下的基礎，各語言的翻譯也來自 Oinkoin 社群。
 
-## Contribution
-
-Contributions are welcome! How can you contribute?
-
-- Report issues/bugs: We can only fix issues that we know about. Please check the issue tracker on Github and if it doesn't already exist, report it there.
-- Contribute code: Pull requests are always welcome. If you need any pointers on how to do something just let us know in the chat or in a Github discussion.
-- Do you have an idea? Open an Issue on Github. I am always open to new ideas.
-- Share the App with family and friends
-- Translate the strings in your language (see below)
-
-### Translation
-
-> **Important:** The Crowdin integration is no longer available. All translation updates and new language contributions must be submitted directly via **Pull Request** on GitHub.
-
-#### Translation Strategy
-To maintain high coverage across all features, strings are translated from time to time using **AI-assisted tools**.
-
-#### How to Contribute
-We all know however that AI does not produce always the best translations. For this, community contributions are always welcome.
-
-1. Fork the repository.
-2. Edit the JSON files located in `/assets/locales/`.
-3. Open a **Pull Request** with your changes.
-
-Oinkoin is currently available in the following languages:
-
-* **English**
-* **Italian**
-* **German** — thanks to [@DSiekmeier](https://github.com/DSiekmeier)
-* **French** — thanks to [@nizarus](https://github.com/nizarus)
-* **Arabic** — thanks to [@nizarus](https://github.com/nizarus)
-* **Spanish** — thanks to [@mockballed](https://github.com/mockballed)
-* **Portuguese (PT and BR)** — thanks to [@cubiquitous](https://github.com/cubiquitous)
-* **Russian** — thanks to [Irina (volnairina)](https://github.com/volnairina) and [@alexk700i](https://github.com/alexk700i)
-* **Chinese** — thanks to [@Chzy2018](https://github.com/chzy2018)
-* **Turkish** — thanks to [@bkrucarci](https://github.com/bkrucarci)
-* **Venetian** — thanks to AgGelmi
-* **Croatian** — thanks to ashune
-* **Polish** — thanks to [@Smuuuko](https://github.com/Smuuuko)
-* **Danish** — thanks to catsnote
-
-## Security & Scam Prevention
-
-Oinkoin is an independent open-source project and is not affiliated with any cryptocurrency, token, or airdrop. Be cautious of anyone claiming otherwise. Quick safety tips:
-
-- Never send money, tokens, or private keys to people claiming to represent Oinkoin.
-- Verify official binaries and releases on our GitHub releases page and the Play Store.
-- Do not follow unsolicited links promising giveaways; check domain names carefully.
-- If you suspect fraud, report it via our GitHub issues or the platform where the scam appeared.
-
-If you run the website locally or visit the hosted site, see the Safety & Scam Prevention page for more details.
-
+本專案是獨立的改作版本，與 Oinkoin 官方無關，問題請不要回報到上游。兩者都以 [GNU GPL v3](LICENSE) 授權，散布修改版時需要一併提供原始碼並沿用相同授權。

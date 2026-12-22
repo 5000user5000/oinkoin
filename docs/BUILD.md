@@ -22,6 +22,14 @@ adb install -r build/app/outputs/flutter-apk/app-dev-debug.apk
 
 第一次在 vivo 測試使用空白帳本與合成 CSV。ADB 裝置確認須在手機上完成。IDE 可設定 Flutter SDK，建置由 Flutter CLI 管理 SDK 路徑與 Android local.properties。參考 [Flutter 的 Android 發布指南](https://docs.flutter.dev/deployment/android)。
 
+### Windows
+
+套件快取在 C 槽、專案在其他磁碟時，Kotlin 的增量快取會因路徑不同而失敗（`Could not close incremental caches`）。[gradle.properties](../android/gradle.properties) 已關閉它。
+
+### 展示資料
+
+[demo_data.py](../scripts/demo_data.py) 會在空白資料庫產生虛構交易，供截圖與手動測試。已有交易的資料庫會被拒絕，不會改動。
+
 ## Flavor 與簽章
 
 | Flavor | App ID | 使用情境 |

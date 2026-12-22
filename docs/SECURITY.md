@@ -9,6 +9,17 @@
 - 既有選用加密經 `BackupService` 的舊檔序列化和密碼流程。備份頁保存會供自動備份使用的密碼衍生值於 SharedPreferences，故須視作敏感物件；它也不應進入系統備份。手動儲存、分享前建立的檔案與自動備份會套用既有加密設定。啟用加密但缺少密碼時會停止寫入。原始資料庫副本是明文。舊流程可保留為受控相容讀取，雲端加密、可攜復原與驗證應採附件規格所要求、經實測的流程。[備份頁](../lib/settings/backup-page.dart) · [備份服務](../lib/services/backup-service.dart)
 - 還原前的復原點存在 Android 的 App 私有 `noBackupFilesDir`。Android Auto Backup 排除該目錄，匯出時才依使用者當下的備份設定套用加密。原有 SQLite 與偏好設定的系統備份規則另有待驗收事項。[Android Auto Backup 檔案規則](https://developer.android.com/identity/data/autobackup#Files)
 
+## 改版後的狀態
+
+- 主 manifest 以 `tools:node="remove"` 移除 `INTERNET`，正式版沒有網路權限。已檢查 `dev` 與 `free` 正式版合併後的 manifest。debug 與 profile 為了 Flutter 開發工具保留。
+- 設定 `allowBackup="false"`、`fullBackupContent="false"`，並以 [data_extraction_rules.xml](../android/app/src/main/res/xml/data_extraction_rules.xml) 排除 Android 12 以上的雲端備份與裝置轉移。換手機請使用 App 的備份與還原。廠牌自有的換機工具仍待實機確認。
+- 資料庫、錢包與備份清理的日誌不記錄金額、名稱與標題。
+- 匯出檔放在暫存目錄 `astra_export`，下次匯出前清除上一次的檔案。
+- App 本身不排程背景工作，也不輪詢。合併後的 manifest 仍有 `WAKE_LOCK`、`RECEIVE_BOOT_COMPLETED`、`FOREGROUND_SERVICE` 和 `ACCESS_NETWORK_STATE`，來自桌面小工具套件使用的 WorkManager。
+- 固定存檔預設不加密，存在共用資料夾時，其他取得檔案權限的 App 可能讀得到。備份含完整帳務，建議開啟「備份加密」。
+
+以上各點說明程式碼現況，驗證範圍見 [TESTING](TESTING.md)。上面「Phase 0 現有行為」保留為改版前的紀錄。
+
 ## 後續安全驗收
 
 - 按 Android 版本覆蓋雲端 Auto Backup、裝置轉移和應用程式共用檔案。從系統備份、日誌、崩潰資訊、普通匯出與 Git 排除財務原檔、憑證、OAuth 資料、密碼衍生值、金鑰和復原秘密。設備選定的共用資料夾與 App 私有目錄需分別驗證。
