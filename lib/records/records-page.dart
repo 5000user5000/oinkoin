@@ -10,6 +10,7 @@ import 'package:piggybank/i18n.dart';
 import 'package:piggybank/settings/constants/homepage-time-interval.dart';
 import 'package:piggybank/services/home-widget-service.dart';
 import 'package:piggybank/services/logger.dart';
+import 'package:piggybank/start-screen.dart';
 
 import '../models/wallet.dart';
 import '../profiles/profiles-page.dart';
@@ -84,6 +85,7 @@ class TabRecordsState extends State<TabRecords> {
     } catch (e, st) {
       _logger.handle(e, st, 'Could not load the monthly budget');
     }
+    StartScreen.release();
   }
 
   Future<void> _editBudget() async {

@@ -20,6 +20,7 @@ import 'package:piggybank/services/product-defaults.dart';
 import 'package:piggybank/services/profile-service.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/shell.dart';
+import 'package:piggybank/start-screen.dart';
 import 'package:piggybank/style.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:quick_actions/quick_actions.dart';
@@ -177,6 +178,7 @@ main() async {
 
     logger.info('App initialization completed successfully');
 
+    StartScreen.hold();
     runApp(
       TalkerWrapper(
         talker: globalTalker,

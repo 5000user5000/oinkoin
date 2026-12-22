@@ -69,8 +69,8 @@ class PDFExporter {
 
       final document = pw.Document(
         theme: theme,
-        title: 'Oinkoin ${"Report".i18n}',
-        author: 'Oinkoin',
+        title: 'Astra Ledger ${"Report".i18n}',
+        author: 'Astra Ledger',
         subject: getDateRangeStr(from, to),
       );
 
@@ -142,7 +142,7 @@ class PDFExporter {
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
           pw.Text(
-            'Oinkoin',
+            'Astra Ledger',
             style: pw.TextStyle(
               fontSize: 16,
               fontWeight: pw.FontWeight.bold,

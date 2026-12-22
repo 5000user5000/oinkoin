@@ -26,6 +26,7 @@ import 'package:piggybank/records/add-record-page.dart';
 import 'package:piggybank/services/logger.dart';
 import 'package:piggybank/statistics/insights-page.dart';
 import 'package:piggybank/theme/astra-colors.dart';
+import 'package:piggybank/start-screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class Shell extends StatefulWidget {
@@ -687,6 +688,7 @@ class _LockScreenState extends State<_LockScreen> {
   @override
   void initState() {
     super.initState();
+    StartScreen.release();
     if (widget.authenticate != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _ask());
     }
