@@ -6,8 +6,11 @@ import json
 def extract_i18n_strings(file_path):
     i18n_strings = set()  # Use a set to avoid duplicate strings
 
-    # Regular expression to find strings ending with `.i18n`
-    i18n_pattern = re.compile(r"\$?.*(['\"])(.*?)(\1)[\n\s\t]*\.i18n", re.MULTILINE)
+    # A single or double quoted literal directly followed by `.i18n`. Every
+    # literal on a line counts, so `a ? 'One'.i18n : 'Two'.i18n` yields both.
+    i18n_pattern = re.compile(
+        r"""(?<![\w'"])r?(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)")\s*\.i18n"""
+    )
 
     # Open the file and read its content
     try:
@@ -16,7 +19,8 @@ def extract_i18n_strings(file_path):
             matches = i18n_pattern.findall(content)
             for match in matches:
                 # Append the full string that needs translation
-                i18n_strings.add(match[1])
+                text = re.sub(r"\\(.)", r"\1", match[0] or match[1])
+                i18n_strings.add(text)
     except Exception as e:
         print(f"Error reading file {file_path}: {e}")
 
