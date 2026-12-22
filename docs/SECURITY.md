@@ -11,7 +11,13 @@
 
 ## 改版後的狀態
 
-- 主 manifest 以 `tools:node="remove"` 移除 `INTERNET`，正式版沒有網路權限。已檢查 `dev` 與 `free` 正式版合併後的 manifest。debug 與 profile 為了 Flutter 開發工具保留。
+- 正式版宣告 `INTERNET`，唯一用途是使用者按下「更新股價」時下載收盤價。`usesCleartextTraffic="false"` 禁止未加密連線。
+- 股價下載的邊界（[stock-prices.dart](../lib/finance/stock-prices.dart)）：
+  - 只連到證交所 `openapi.twse.com.tw` 與櫃買中心 `www.tpex.org.tw` 的固定網址，使用系統憑證驗證，不跟隨轉址。
+  - 下載整份公開清單後在本機比對代號，請求不含持股、金額或識別資料。對方仍會知道這個 IP 位址下載過清單。
+  - 連線 15 秒、整體 30 秒逾時，內容上限 4 MB，在另一個 isolate 解析。
+  - 只採用格式正確的正數價格。任何錯誤都保留原本的價格。
+  - 沒有排程，也不會在開啟頁面時自動更新。一小時內重按不會再下載。
 - 設定 `allowBackup="false"`、`fullBackupContent="false"`，並以 [data_extraction_rules.xml](../android/app/src/main/res/xml/data_extraction_rules.xml) 排除 Android 12 以上的雲端備份與裝置轉移。換手機請使用 App 的備份與還原。廠牌自有的換機工具仍待實機確認。
 - 資料庫、錢包與備份清理的日誌不記錄金額、名稱與標題。
 - 匯出檔放在暫存目錄 `astra_export`，下次匯出前清除上一次的檔案。

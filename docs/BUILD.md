@@ -35,9 +35,9 @@ adb install -r build/app/outputs/flutter-apk/app-dev-debug.apk
 | Flavor | App ID | 使用情境 |
 | --- | --- | --- |
 | `dev` | `com.github.emavgl.piggybank.dev.pro` | 本機 debug，可與官方版本並存。 |
-| `free` | `com.github.emavgl.piggybank` | 上游一般版，主 manifest 有網路權限。 |
-| `pro`、`fdroid` | `com.github.emavgl.piggybankpro` | 共用 ID，來源合併設定移除網路權限。 |
-| `alpha` | `com.github.emavgl.piggybank.alpha.pro` | Alpha ID，來源合併設定移除網路權限。 |
+| `free` | `com.github.emavgl.piggybank` | 一般版。 |
+| `pro`、`fdroid` | `com.github.emavgl.piggybankpro` | 共用 ID，移除 Google Play 付款權限。 |
+| `alpha` | `com.github.emavgl.piggybank.alpha.pro` | Alpha ID，圖示底色不同，移除 Google Play 付款權限。 |
 
 Release 按 [Gradle 設定](../android/app/build.gradle) 從本機 `android/key.properties` 讀取 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`。金鑰與密碼保存在本機、妥善備份。正式自用 App ID 另行確定，後續更新需保留簽章金鑰。使用相應 flavor 建出簽章版後，用 SDK 的 `apksigner verify --verbose --print-certs` 和 `apkanalyzer manifest permissions` 驗證，再用 ADB 安裝已核對的 APK。 [Android 簽章](https://developer.android.com/studio/publish/app-signing)
 

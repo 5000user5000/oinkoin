@@ -7,7 +7,8 @@
 | 區域 | 現有責任與入口 |
 | --- | --- |
 | 啟動 | [main.dart](../lib/main.dart) 初始化時區、語系、主題、SharedPreferences、帳本、錯誤記錄、桌面捷徑和資料庫寫入後的回呼。 |
-| 導覽（改版後） | [shell.dart](../lib/shell.dart) 的分頁為首頁、日曆、分析、預算，中央按鈕開啟 [AddRecordPage](../lib/records/add-record-page.dart)。設定、分類、錢包與個人檔案由右上角進入。新畫面共用 [Ledger](../lib/services/ledger-query.dart) 查詢與加總。 |
+| 導覽（改版後） | [shell.dart](../lib/shell.dart) 的分頁為首頁、日曆、分析、財務，中央按鈕開啟 [AddRecordPage](../lib/records/add-record-page.dart)。設定、分類、錢包與個人檔案由右上角進入。新畫面共用 [Ledger](../lib/services/ledger-query.dart) 查詢與加總。 |
+| 財務 | [finance](../lib/finance)：`finance-items` 定義資料，`finance-summary` 與 `portfolio` 是不碰資料庫的純計算，`finance-service` 負責讀寫，`stock-prices` 是唯一會連網的地方，其餘為畫面。 |
 | 導覽（改版前） | [shell.dart](../lib/shell.dart) 以每分頁 Navigator 和控制器保留狀態，現有主要頁籤是記帳、錢包、分類、預算、設定。錢包與預算可隱藏。分析由記帳頁進入，新增交易主要由動作按鈕和捷徑觸發。 |
 | 狀態 | [ServiceConfig](../lib/services/service-config.dart) 提供共享的資料庫介面、偏好與 ValueNotifier。[ProfileService](../lib/services/profile-service.dart) 控制目前帳本，啟動優先選預設帳本。頁面主要透過 StatefulWidget、控制器與通知更新。 |
 | 記帳與分析 | [記帳控制器](../lib/records/controllers/tab_records_controller.dart) 查詢、切換範圍、套用篩選與匯出。[交易編輯頁](../lib/records/edit-record-page.dart) 管理輸入與寫入。分析在 [statistics](../lib/statistics)，預算在 [budgets](../lib/budgets)。 |
