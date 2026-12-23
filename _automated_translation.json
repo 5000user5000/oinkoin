@@ -8,7 +8,7 @@
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
     "last_updated": "2026-12-23",
-    "total_keys": 1015
+    "total_keys": 1017
   },
   "keys": {
     "%s days": {
@@ -10191,6 +10191,26 @@
       "component": "Summary",
       "meaning": "Income less expenses in displayed period",
       "notes": "Short label",
+      "status": "verified"
+    },
+    "Show this note in the list": {
+      "key": "Show this note in the list",
+      "context": "Switch below the note on the edit record page",
+      "file": "lib/records/edit-record-page.dart",
+      "page": "Edit record",
+      "component": "Switch label",
+      "meaning": "Whether this record's note appears under it in the record list",
+      "notes": "On by default; \"note\" is the free text of one record",
+      "status": "verified"
+    },
+    "Notes show under each record. Open a record to hide one.": {
+      "key": "Notes show under each record. Open a record to hide one.",
+      "context": "Tutorial step for adding records",
+      "file": "lib/guide/guide-topics.dart",
+      "page": "Settings > Tutorial",
+      "component": "Tutorial step text",
+      "meaning": "Explains where notes appear and how to hide a single one",
+      "notes": "Two short sentences",
       "status": "verified"
     }
   }

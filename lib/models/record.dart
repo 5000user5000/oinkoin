@@ -27,6 +27,8 @@ class Record extends Model {
   /// Where the user chose to pay this from, or to put it (see `Allocation`).
   /// Null means automatic.
   String? allocation;
+  /// Keeps the note out of the record list. Notes are shown unless turned off.
+  bool noteHidden = false;
 
   // Transient: the fund that pays for this category, resolved when reading
   // from the database. Not persisted.
@@ -79,6 +81,7 @@ class Record extends Model {
     this.transferValue,
     this.profileId,
     this.allocation,
+    this.noteHidden = false,
     Set<String>? tags,
     this.isFutureRecord = false,
   }) {
@@ -120,6 +123,7 @@ class Record extends Model {
       transferValue: (map['transfer_value'] as num?)?.toDouble(),
       profileId: map['profile_id'] as int?,
       allocation: map['allocation'] as String?,
+      noteHidden: map['note_hidden'] == 1,
       tags:
           map['tags'] != null ? (map['tags'] as String).split(',').toSet() : {},
     )
@@ -145,6 +149,7 @@ class Record extends Model {
       'transfer_value': transferValue,
       'profile_id': profileId,
       'allocation': allocation,
+      'note_hidden': noteHidden ? 1 : null,
     };
   }
 
@@ -189,6 +194,7 @@ class Record extends Model {
     double? transferValue,
     int? profileId,
     String? allocation,
+    bool? noteHidden,
     bool? isFutureRecord,
     bool? isDestinationTransferView,
     bool? isSingleSideTransferView,
@@ -208,6 +214,7 @@ class Record extends Model {
       transferValue: transferValue ?? this.transferValue,
       profileId: profileId ?? this.profileId,
       allocation: allocation ?? this.allocation,
+      noteHidden: noteHidden ?? this.noteHidden,
       tags: tags ?? this.tags,
       isFutureRecord: isFutureRecord ?? this.isFutureRecord,
     );

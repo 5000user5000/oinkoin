@@ -695,7 +695,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
   List<Widget> _chips() => [
     PillButton(label: _momentLabel, onTap: _pickMoment),
     PillButton(
-      label: _title.trim().isEmpty ? '＋ ${'Note'.i18n}' : _title.trim(),
+      label: _title.trim().isEmpty ? '＋ ${'Record name'.i18n}' : _title.trim(),
       onTap: _editTitle,
     ),
     PillButton(
@@ -901,7 +901,7 @@ class _TitleSheetState extends State<_TitleSheet> {
           onChanged: _suggest,
           onSubmitted: _done,
           decoration: InputDecoration(
-            labelText: 'Note'.i18n,
+            labelText: 'Record name'.i18n,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),

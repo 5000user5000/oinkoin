@@ -411,7 +411,8 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
     final category = _categoryNameFor(movement);
     final wallet = _walletNameFor(movement);
     final tags = movement.tags.toList();
-    final description = movement.description?.trim();
+    final description =
+        movement.noteHidden ? null : movement.description?.trim();
     final note = description == null || description.isEmpty ? null : description;
 
     final hasContent = visibleFields.any((field) => switch (field) {
@@ -427,7 +428,7 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
       fields: visibleFields,
       separator: _subtitleSeparator,
       textStyle: TextStyle(
-        fontSize: 14.0,
+        fontSize: 13.0,
         color: Theme.of(context).textTheme.bodySmall?.color,
       ),
       time: time,

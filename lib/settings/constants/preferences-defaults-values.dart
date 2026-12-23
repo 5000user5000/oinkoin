@@ -52,7 +52,7 @@ class PreferencesDefaultValues {
         1, // Default start day (e.g., 1st day of the month)
     PreferencesKeys.homepageOverviewWidgetTimeInterval: OverviewTimeInterval
         .DisplayedRecords.index, // Default interval (e.g., current month)
-    PreferencesKeys.homepageRecordNotesVisible: 0,
+    PreferencesKeys.homepageRecordNotesVisible: 2,
     PreferencesKeys.rememberLastTimePeriod: false, // Default to disabled
     // Legacy visibility mirrors kept in sync by RecordSubtitleSettings.save.
     PreferencesKeys.visualiseTagsInMainPage: true, // Default to enabled

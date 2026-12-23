@@ -60,7 +60,7 @@ class SqliteDatabase implements DatabaseInterface {
   final Transaction? _restoreTransaction;
   bool _restoreChanged = false;
   static final SqliteDatabase instance = SqliteDatabase._privateConstructor();
-  static int get version => 40;
+  static int get version => 41;
   static Database? _db;
 
   static const String databaseFileName = 'movements.db';
@@ -2266,6 +2266,7 @@ class SqliteDatabase implements DatabaseInterface {
         recurrencePatternId: record.recurrencePatternId,
         profileId: record.profileId,
         allocation: record.allocation,
+        noteHidden: record.noteHidden,
         timeZoneName: record.timeZoneName,
       );
       await addRecord(duplicate);

@@ -46,7 +46,8 @@ class SqliteMigrationService {
               transfer_wallet_id INTEGER,
               transfer_value REAL,
               profile_id  INTEGER,
-              allocation  TEXT
+              allocation  TEXT,
+              note_hidden INTEGER
           );
       """;
     batch.execute(query);
@@ -149,7 +150,8 @@ class SqliteMigrationService {
                 profile_id INTEGER,
                 custom_interval_value INTEGER,
                 custom_interval_unit INTEGER,
-                allocation TEXT
+                allocation TEXT,
+                note_hidden INTEGER
             );
         """;
     batch.execute(query);
@@ -766,6 +768,17 @@ class SqliteMigrationService {
     await batch.commit(noResult: true);
   }
 
+  static Future<void> _migrateTo41(Database db) async {
+    await safeAlterTable(
+      db,
+      'ALTER TABLE records ADD COLUMN note_hidden INTEGER;',
+    );
+    await safeAlterTable(
+      db,
+      'ALTER TABLE recurrent_record_patterns ADD COLUMN note_hidden INTEGER;',
+    );
+  }
+
   static Map<int, Function(Database)?> migrationFunctions = {
     6: SqliteMigrationService._migrateTo6,
     7: SqliteMigrationService._migrateTo7,
@@ -800,6 +813,7 @@ class SqliteMigrationService {
     38: SqliteMigrationService._migrateTo38,
     39: SqliteMigrationService._migrateTo39,
     40: SqliteMigrationService._migrateTo40,
+    41: SqliteMigrationService._migrateTo41,
   };
 
   // Public Methods

@@ -37,6 +37,7 @@ import '../settings/preferences-utils.dart';
 import 'components/custom_interval_dialog.dart';
 import 'components/tag_selection_dialog.dart';
 import 'components/wallet_transfer_row.dart';
+import '../settings/constants/record-subtitle-options.dart';
 
 class EditRecordPage extends StatefulWidget {
   final Record? passedRecord;
@@ -221,6 +222,7 @@ class EditRecordPageState extends State<EditRecordPage> {
         transferValue: passedRecurrentRecordPattern!.transferValue,
         profileId: passedRecurrentRecordPattern!.profileId,
         allocation: passedRecurrentRecordPattern!.allocation,
+        noteHidden: passedRecurrentRecordPattern!.noteHidden,
       );
       // Use the localDateTime for display
       localDisplayDate = passedRecurrentRecordPattern!.localDateTime;
@@ -315,6 +317,14 @@ class EditRecordPageState extends State<EditRecordPage> {
     super.dispose();
   }
 
+  /// The choice only matters for a note that exists, while the list shows notes.
+  bool get _canHideNote {
+    final prefs = ServiceConfig.sharedPreferences;
+    return (record!.description?.trim().isNotEmpty ?? false) &&
+        (prefs == null ||
+            RecordSubtitleSettings.isVisible(prefs, RecordSubtitleField.note));
+  }
+
   Widget _createAddNoteCard() {
     if (readOnly && record!.description == null) {
       return Container();
@@ -339,8 +349,10 @@ class EditRecordPageState extends State<EditRecordPage> {
             ),
           ),
           Expanded(
-            child: Semantics(
-              identifier: 'note-field',
+            child: Column(
+              children: [
+                Semantics(
+                  identifier: 'note-field',
               child: TextFormField(
                   onChanged: (text) {
                     setState(() {
@@ -360,6 +372,19 @@ class EditRecordPageState extends State<EditRecordPage> {
                       border: InputBorder.none,
                       contentPadding: EdgeInsets.fromLTRB(20, 10, 10, 10),
                       label: Text("Note".i18n))),
+                ),
+                if (_canHideNote)
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.only(left: 20),
+                    dense: true,
+                    title: Text('Show this note in the list'.i18n),
+                    value: !record!.noteHidden,
+                    onChanged: readOnly
+                        ? null
+                        : (show) =>
+                            setState(() => record!.noteHidden = !show),
+                  ),
+              ],
             ),
           ),
         ],

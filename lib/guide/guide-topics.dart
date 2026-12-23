@@ -58,6 +58,7 @@ List<GuideGroup> guideGroups() => [
           'What you enter often shows up as a shortcut that fills everything in.'
               .i18n,
           'Tap a record to change it. Press and hold to select several.'.i18n,
+          'Notes show under each record. Open a record to hide one.'.i18n,
         ],
         open: _shell((shell) => shell.openAdd()),
       ),

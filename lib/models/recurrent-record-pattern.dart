@@ -25,6 +25,9 @@ class RecurrentRecordPattern {
 
   /// Copied to every generated record (see `Record.allocation`).
   String? allocation;
+
+  /// Copied to every generated record (see `Record.noteHidden`).
+  bool noteHidden = false;
   // Only meaningful when recurrentPeriod == RecurrentPeriod.Custom.
   int? customIntervalValue;
   CustomIntervalUnit? customIntervalUnit;
@@ -41,6 +44,7 @@ class RecurrentRecordPattern {
       this.transferValue,
       this.profileId,
       this.allocation,
+      this.noteHidden = false,
       this.customIntervalValue,
       this.customIntervalUnit,
       Set<String>? tags}) {
@@ -70,6 +74,7 @@ class RecurrentRecordPattern {
         transferValue = record.transferValue,
         profileId = record.profileId,
         allocation = record.allocation,
+        noteHidden = record.noteHidden,
         tags = record.tags;
 
   /// Serialize to database
@@ -91,6 +96,7 @@ class RecurrentRecordPattern {
       'transfer_value': transferValue,
       'profile_id': profileId,
       'allocation': allocation,
+      'note_hidden': noteHidden ? 1 : null,
       'custom_interval_value': customIntervalValue,
       'custom_interval_unit': customIntervalUnit?.index,
     };
@@ -148,6 +154,7 @@ class RecurrentRecordPattern {
       transferValue: (map['transfer_value'] as num?)?.toDouble(),
       profileId: map['profile_id'] as int?,
       allocation: map['allocation'] as String?,
+      noteHidden: map['note_hidden'] == 1,
       customIntervalValue: map['custom_interval_value'] as int?,
       customIntervalUnit: customIntervalUnitIndex != null
           ? CustomIntervalUnit.values[customIntervalUnitIndex]
