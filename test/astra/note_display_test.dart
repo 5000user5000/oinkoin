@@ -85,6 +85,21 @@ void main() {
     expect(find.text('Lunch'), findsOneWidget);
   });
 
+  testWidgets('hiding the amounts hides the notes too', (tester) async {
+    await tester.runAsync(fresh);
+    addTearDown(() => ServiceConfig.privacyModeHiddenNotifier.value = false);
+    await pump(tester, list(lunch()));
+
+    ServiceConfig.privacyModeHiddenNotifier.value = true;
+    await tester.pump();
+    expect(find.text('With the team'), findsNothing);
+    expect(find.text('Lunch'), findsOneWidget);
+
+    ServiceConfig.privacyModeHiddenNotifier.value = false;
+    await tester.pump();
+    expect(find.text('With the team'), findsOneWidget);
+  });
+
   testWidgets('the edit page switches the note of one record off', (
     tester,
   ) async {

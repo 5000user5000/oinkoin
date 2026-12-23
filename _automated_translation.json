@@ -7868,13 +7868,13 @@
       "notes": "Keep the technical tone; 'Export Backup' is a UI label that should match the actual button text in the app",
       "status": "verified"
     },
-    "The eye at the top hides every amount.": {
-      "key": "The eye at the top hides every amount.",
+    "The eye at the top hides amounts and notes.": {
+      "key": "The eye at the top hides amounts and notes.",
       "context": "Row or page title on: Settings > Tutorial",
       "file": "lib/guide/guide-topics.dart:228",
       "page": "Settings > Tutorial",
       "component": "row or page title",
-      "meaning": "Says exactly what the English text says",
+      "meaning": "The eye button hides amounts and the notes in the record list",
       "notes": null,
       "status": "verified"
     },

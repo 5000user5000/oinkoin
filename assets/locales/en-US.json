@@ -869,7 +869,7 @@
   "The current database will be copied to the new folder. Restart the app to apply the change. Never open the same database in two apps at once.": "The current database will be copied to the new folder. Restart the app to apply the change. Never open the same database in two apps at once.",
   "The data from the backup file are now restored.": "The data from the backup file are now restored.",
   "The database export is not the app backup. Use 'Export Backup' to create a backup of your data. The database file is intended for advanced users who want to access the raw data or use it with other apps.": "The database export is not the app backup. Use 'Export Backup' to create a backup of your data. The database file is intended for advanced users who want to access the raw data or use it with other apps.",
-  "The eye at the top hides every amount.": "The eye at the top hides every amount.",
+  "The eye at the top hides amounts and notes.": "The eye at the top hides amounts and notes.",
   "The folder already contains a database, which will be used from now on. Restart the app to apply the change. Never open the same database in two apps at once.": "The folder already contains a database, which will be used from now on. Restart the app to apply the change. Never open the same database in two apps at once.",
   "The keypad can calculate, such as 120 + 45.": "The keypad can calculate, such as 120 + 45.",
   "The magnifier finds records and can filter them by category or tag.": "The magnifier finds records and can filter them by category or tag.",

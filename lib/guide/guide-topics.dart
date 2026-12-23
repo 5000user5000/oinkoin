@@ -250,7 +250,7 @@ List<GuideGroup> guideGroups() => [
         sticker: 'key',
         title: 'Privacy'.i18n,
         steps: [
-          'The eye at the top hides every amount.'.i18n,
+          'The eye at the top hides amounts and notes.'.i18n,
           'Under Customization you can lock the app with your PIN or fingerprint.'
               .i18n,
           'Your records are stored on this device only.'.i18n,

@@ -287,7 +287,6 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
         movement.id != null &&
         widget.selectedRecordIds.contains(movement.id);
     final canSelect = !movement.isFutureRecord && movement.id != null;
-    final subtitle = _buildSubtitle(movement);
     final title = movement.title?.trim();
     final categoryFirst = !_subtitleFields.contains(RecordSubtitleField.category) && movement.category?.name?.isNotEmpty == true;
     final hasTitle = categoryFirst && title != null && title.isNotEmpty && title != movement.category!.name;
@@ -331,11 +330,19 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
           if (hasTitle)
             Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          if (subtitle != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4.0),
-              child: subtitle,
-            ),
+          // Notes are hidden together with the amounts.
+          ValueListenableBuilder<bool>(
+            valueListenable: ServiceConfig.privacyModeHiddenNotifier,
+            builder: (context, hidden, _) {
+              final subtitle = _buildSubtitle(movement, hideNote: hidden);
+              return subtitle == null
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 4.0),
+                      child: subtitle,
+                    );
+            },
+          ),
         ],
       ),
       trailing: ConstrainedBox(constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .38),
@@ -404,7 +411,7 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
     return name;
   }
 
-  Widget? _buildSubtitle(Record movement) {
+  Widget? _buildSubtitle(Record movement, {required bool hideNote}) {
     final visibleFields = _subtitleFields;
     if (visibleFields.isEmpty) return null;
     final time = _timeLabelFor(movement);
@@ -412,7 +419,7 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
     final wallet = _walletNameFor(movement);
     final tags = movement.tags.toList();
     final description =
-        movement.noteHidden ? null : movement.description?.trim();
+        hideNote || movement.noteHidden ? null : movement.description?.trim();
     final note = description == null || description.isEmpty ? null : description;
 
     final hasContent = visibleFields.any((field) => switch (field) {

@@ -869,7 +869,7 @@
   "The current database will be copied to the new folder. Restart the app to apply the change. Never open the same database in two apps at once.": "當前資料庫將被複制到新資料夾。重新啟動應用程式以套用變更。切勿在兩個應用程式中同時開啟同一資料庫。",
   "The data from the backup file are now restored.": "已從備份中還原",
   "The database export is not the app backup. Use 'Export Backup' to create a backup of your data. The database file is intended for advanced users who want to access the raw data or use it with other apps.": "資料庫匯出不是應用程式備份。請使用“匯出備份”來建立資料備份。資料庫檔案面向希望存取原始資料或將其用於其他應用程式的進階使用者。",
-  "The eye at the top hides every amount.": "按右上角的眼睛，金額會全部藏起來。",
+  "The eye at the top hides amounts and notes.": "上方的眼睛可以隱藏金額和備註。",
   "The folder already contains a database, which will be used from now on. Restart the app to apply the change. Never open the same database in two apps at once.": "該資料夾已包含資料庫，將從現在起使用它。重新啟動應用程式以套用變更。切勿在兩個應用程式中同時開啟同一資料庫。",
   "The keypad can calculate, such as 120 + 45.": "鍵盤可以直接加減乘除，例如 120 + 45。",
   "The magnifier finds records and can filter them by category or tag.": "放大鏡可以搜尋記錄，也能依分類或標籤篩選。",
