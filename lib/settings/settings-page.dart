@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:piggybank/categories/categories-tab-page-edit.dart';
 import 'package:piggybank/components/astra-controls.dart';
+import 'package:piggybank/guide/guide-page.dart';
 import 'package:piggybank/helpers/alert-dialog-builder.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/main.dart';
@@ -180,6 +181,16 @@ class TabSettings extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.only(top: 8, bottom: 16),
         children: <Widget>[
+          SettingsGroup(
+            children: [
+              SettingsItem(
+                icon: const Icon(Icons.school_outlined),
+                title: 'Tutorial'.i18n,
+                subtitle: 'How to use each feature'.i18n,
+                onPressed: () => _open(context, const GuidePage()),
+              ),
+            ],
+          ),
           SettingsGroup(
             title: 'Records'.i18n,
             children: [

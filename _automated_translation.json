@@ -8,7 +8,7 @@
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
     "last_updated": "2026-12-23",
-    "total_keys": 958
+    "total_keys": 1015
   },
   "keys": {
     "%s days": {
@@ -279,6 +279,16 @@
       "component": "segmented control option",
       "meaning": "Look at the last six months",
       "notes": "Short label; keep it brief",
+      "status": "verified"
+    },
+    "A character or an emoji works as a picture too.": {
+      "key": "A character or an emoji works as a picture too.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:69",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "About %s a day": {
@@ -800,6 +810,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Appearance, backup and import. The tutorial for every feature is here too.": {
+      "key": "Appearance, backup and import. The tutorial for every feature is here too.",
+      "context": "Text on: Tour of the home page",
+      "file": "lib/guide/tour.dart:68",
+      "page": "Tour of the home page",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Apply": {
       "key": "Apply",
       "context": "Action button to apply changes",
@@ -829,6 +849,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Archive the ones you no longer use. Their records stay.": {
+      "key": "Archive the ones you no longer use. Their records stay.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:70",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "Archived": {
       "key": "Archived",
@@ -1424,6 +1454,16 @@
       "notes": "Short label; keep it brief",
       "status": "verified"
     },
+    "Choose a CSV file from your bank or another app.": {
+      "key": "Choose a CSV file from your bank or another app.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:219",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Compared with %s: earned %s less": {
       "key": "Compared with %s: earned %s less",
       "context": "Headline on: Insights",
@@ -1659,6 +1699,16 @@
       "page": "Settings > Customization > Appearance",
       "component": "ListTile subtitle",
       "meaning": "Explains the monthly banner feature",
+      "notes": null,
+      "status": "verified"
+    },
+    "Choose a month": {
+      "key": "Choose a month",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:86, lib/guide/tour.dart:43",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
     },
@@ -2870,6 +2920,16 @@
       "notes": null,
       "status": "verified"
     },
+    "For rent or subscriptions, set Repeat while adding the record.": {
+      "key": "For rent or subscriptions, set Repeat while adding the record.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:78",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "For shares bought earlier. Your savings do not change.": {
       "key": "For shares bought earlier. Your savings do not change.",
       "context": "Text on: Finance > Stocks and ETFs",
@@ -3390,6 +3450,16 @@
       "notes": "Short label; keep it brief",
       "status": "verified"
     },
+    "Tap ＋ at the bottom, enter the amount and pick a category.": {
+      "key": "Tap ＋ at the bottom, enter the amount and pick a category.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:57",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Text": {
       "key": "Text",
       "context": "Icon group option on: Category editor",
@@ -3416,6 +3486,26 @@
       "file": "lib/finance/plan-page.dart:307",
       "page": "Finance > Monthly plan",
       "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "The button at the top exports a CSV or PDF file.": {
+      "key": "The button at the top exports a CSV or PDF file.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:110",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "The card on the home page shows what you can still spend this month, and per day.": {
+      "key": "The card on the home page shows what you can still spend this month, and per day.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:124",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
       "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
@@ -3840,6 +3930,16 @@
       "notes": null,
       "status": "verified"
     },
+    "Enter the symbol, the shares and the price. Use Already owned for what you bought earlier.": {
+      "key": "Enter the symbol, the shares and the price. Use Already owned for what you bought earlier.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:194",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Enter your monthly income first": {
       "key": "Enter your monthly income first",
       "context": "Message on: Finance > Monthly plan",
@@ -3899,6 +3999,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Every day shows what you spent. Tap one to see its records.": {
+      "key": "Every day shows what you spent. Tap one to see its records.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:98",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "Every four months": {
       "key": "Every four months",
@@ -4230,6 +4340,16 @@
       "notes": "Keep the %s placeholder",
       "status": "verified"
     },
+    "From then on it is entered for you every time.": {
+      "key": "From then on it is entered for you every time.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:79",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Full in %s": {
       "key": "Full in %s",
       "context": "Text on: Finance > Funds",
@@ -4247,6 +4367,16 @@
       "page": "Finance > Funds",
       "component": "text",
       "meaning": "Money set aside for a purpose, not investment funds",
+      "notes": null,
+      "status": "verified"
+    },
+    "Further down is your salary growth, and where the money you kept went.": {
+      "key": "Further down is your salary growth, and where the money you kept went.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:109",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
     },
@@ -4476,6 +4606,16 @@
       "file": "lib/finance/finance-page.dart:182",
       "page": "Finance",
       "component": "label or button",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "How to use each feature": {
+      "key": "How to use each feature",
+      "context": "Row subtitle on: settings-page.dart",
+      "file": "lib/settings/settings-page.dart:189",
+      "page": "settings-page.dart",
+      "component": "row subtitle",
       "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
@@ -4833,6 +4973,16 @@
       "notes": null,
       "status": "verified"
     },
+    "Link categories to a fund, and it pays for them by itself.": {
+      "key": "Link categories to a fund, and it pays for them by itself.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:155",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Live Preview": {
       "context": "Section header showing real-time preview of how current mapping affects a sample row",
       "file": "lib/settings/csv_import/csv_mapping_screen.dart",
@@ -4982,6 +5132,16 @@
       "file": "lib/finance/finance-page.dart:560, lib/finance/stocks-page.dart:178",
       "page": "Finance",
       "component": "label of a value",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Match its columns to amount, category and date, and check the preview.": {
+      "key": "Match its columns to amount, category and date, and check the preview.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:220",
+      "page": "Settings > Tutorial",
+      "component": "text",
       "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
@@ -5814,6 +5974,16 @@
       "meaning": "Hint under the Budget pin row",
       "notes": "Assignment happens post-pin via the instance list."
     },
+    "Pick your own folder, so the files stay when the app is removed.": {
+      "key": "Pick your own folder, so the files stay when the app is removed.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:210",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Pin widgets showing your totals. They follow the homepage time interval and refresh when you open the app.": {
       "key": "Pin widgets showing your totals. They follow the homepage time interval and refresh when you open the app.",
       "context": "Explainer at the top of the widgets page",
@@ -6573,6 +6743,36 @@
       "notes": null,
       "status": "pending"
     },
+    "See every feature": {
+      "key": "See every feature",
+      "context": "Text on: Tour of the home page",
+      "file": "lib/guide/tour.dart:268",
+      "page": "Tour of the home page",
+      "component": "text",
+      "meaning": "Button at the end of the tour; opens the list of all features",
+      "notes": null,
+      "status": "verified"
+    },
+    "See where everything is, in less than a minute.": {
+      "key": "See where everything is, in less than a minute.",
+      "context": "Row subtitle on: Settings > Tutorial",
+      "file": "lib/guide/guide-page.dart:42, lib/guide/tour.dart:27",
+      "page": "Settings > Tutorial",
+      "component": "row subtitle",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "See where the money goes in a month, six months, a year or your own dates.": {
+      "key": "See where the money goes in a month, six months, a year or your own dates.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:107",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Select CSV File": {
       "context": "Button label to open file picker for selecting a CSV file",
       "file": "lib/settings/csv_import/csv_import_page.dart",
@@ -7200,6 +7400,16 @@
       "notes": null,
       "status": "verified"
     },
+    "Skip": {
+      "key": "Skip",
+      "context": "Text on: Tour of the home page",
+      "file": "lib/guide/tour.dart:268",
+      "page": "Tour of the home page",
+      "component": "text",
+      "meaning": "Closes the tour of the app before it is finished",
+      "notes": null,
+      "status": "verified"
+    },
     "Skipped (duplicates)": {
       "context": "Result summary label for records that were duplicates and not imported",
       "file": "lib/settings/csv_import/csv_import_summary_screen.dart",
@@ -7348,6 +7558,26 @@
       "notes": null,
       "status": "pending"
     },
+    "Swipe sideways on the home page or the calendar to change the month.": {
+      "key": "Swipe sideways on the home page or the calendar to change the month.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:89",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Switch between light and dark right in the settings.": {
+      "key": "Switch between light and dark right in the settings.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:238",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Switch to bar chart": {
       "key": "Switch to bar chart",
       "context": null,
@@ -7488,6 +7718,36 @@
       "notes": "Keep the %s placeholder",
       "status": "verified"
     },
+    "Take the tour": {
+      "key": "Take the tour",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-page.dart:35",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Starts the short tour of the main pages",
+      "notes": null,
+      "status": "verified"
+    },
+    "Tap Update prices to get the closing prices. Only then does the app go online.": {
+      "key": "Tap Update prices to get the closing prices. Only then does the app go online.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:195",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Tap a category to see its records.": {
+      "key": "Tap a category to see its records.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:108",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Tap a month to choose its banner image. Long-press to preview.": {
       "key": "Tap a month to choose its banner image. Long-press to preview.",
       "context": "Instruction text at the top of the monthly banner page",
@@ -7498,12 +7758,62 @@
       "notes": "Keep the two actions (tap to choose, long-press to preview) clear",
       "status": "verified"
     },
+    "Tap a record to change it. Press and hold to select several.": {
+      "key": "Tap a record to change it. Press and hold to select several.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:60",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Tap here to see another month or a whole year.": {
+      "key": "Tap here to see another month or a whole year.",
+      "context": "Text on: Tour of the home page",
+      "file": "lib/guide/tour.dart:44",
+      "page": "Tour of the home page",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Tap here whenever you spend or receive money. An amount and a category are enough.": {
+      "key": "Tap here whenever you spend or receive money. An amount and a category are enough.",
+      "context": "Text on: Tour of the home page",
+      "file": "lib/guide/tour.dart:32",
+      "page": "Tour of the home page",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Tap the button below to register your first shares.": {
       "key": "Tap the button below to register your first shares.",
       "context": "Text on: Finance > Stocks and ETFs",
       "file": "lib/finance/stocks-page.dart:183",
       "page": "Finance > Stocks and ETFs",
       "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Tap the card, then drag or type the amount.": {
+      "key": "Tap the card, then drag or type the amount.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:125",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Tap the month at the top to pick another month, a whole year or your own dates.": {
+      "key": "Tap the month at the top to pick another month, a whole year or your own dates.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:88",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
       "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
@@ -7558,6 +7868,16 @@
       "notes": "Keep the technical tone; 'Export Backup' is a UI label that should match the actual button text in the app",
       "status": "verified"
     },
+    "The eye at the top hides every amount.": {
+      "key": "The eye at the top hides every amount.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:228",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "The folder already contains a database, which will be used from now on. Restart the app to apply the change. Never open the same database in two apps at once.": {
       "key": "The folder already contains a database, which will be used from now on. Restart the app to apply the change. Never open the same database in two apps at once.",
       "context": "Warning when the target folder already holds a database",
@@ -7568,11 +7888,41 @@
       "meaning": "Warning when the target folder already holds a database",
       "notes": "Must convey: existing data wins, restart needed, no simultaneous access (corruption risk)."
     },
+    "The keypad can calculate, such as 120 + 45.": {
+      "key": "The keypad can calculate, such as 120 + 45.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:58",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "The magnifier finds records and can filter them by category or tag.": {
+      "key": "The magnifier finds records and can filter them by category or tag.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:90",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "The money returns to general savings and is not income.": {
       "key": "The money returns to general savings and is not income.",
       "context": "Text on: Finance > Stocks and ETFs",
       "file": "lib/finance/stocks-page.dart:613",
       "page": "Finance > Stocks and ETFs",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "The months follow from your everyday spending. What funds pay is not included.": {
+      "key": "The months follow from your everyday spending. What funds pay is not included.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:165",
+      "page": "Settings > Tutorial",
       "component": "text",
       "meaning": "Says exactly what the English text says",
       "notes": null,
@@ -7792,6 +8142,16 @@
         "fr",
         "pl"
       ],
+      "status": "verified"
+    },
+    "Try it": {
+      "key": "Try it",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-page.dart:194",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Opens the feature that was just explained",
+      "notes": null,
       "status": "verified"
     },
     "Try searching or create a new tag": {
@@ -8133,12 +8493,32 @@
       "notes": "Always plural, used together with a numeric field, e.g. '3' + 'Weeks'.",
       "status": "verified"
     },
+    "Welcome to Astra Ledger": {
+      "key": "Welcome to Astra Ledger",
+      "context": "Text on: Tour of the home page",
+      "file": "lib/guide/tour.dart:26",
+      "page": "Tour of the home page",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "What is left after everything that has a purpose.": {
       "key": "What is left after everything that has a purpose.",
       "context": "Row or page title on: Finance > Funds",
       "file": "lib/finance/fund-sheets.dart:154",
       "page": "Finance > Funds",
       "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "What is left can add up month by month or return to savings.": {
+      "key": "What is left can add up month by month or return to savings.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:156",
+      "page": "Settings > Tutorial",
+      "component": "text",
       "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
@@ -8183,12 +8563,42 @@
       "notes": null,
       "status": "verified"
     },
+    "What you can still spend this month. Tap the card to set the amount.": {
+      "key": "What you can still spend this month. Tap the card to set the amount.",
+      "context": "Text on: Tour of the home page",
+      "file": "lib/guide/tour.dart:38",
+      "page": "Tour of the home page",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "What you enter often shows up as a shortcut that fills everything in.": {
+      "key": "What you enter often shows up as a shortcut that fills everything in.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:59",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "What you really have now": {
       "key": "What you really have now",
       "context": "Text field label on: Finance > Funds",
       "file": "lib/finance/fund-sheets.dart:75",
       "page": "Finance > Funds",
       "component": "text field label",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "What you spent on each day.": {
+      "key": "What you spent on each day.",
+      "context": "Text on: Tour of the home page",
+      "file": "lib/guide/tour.dart:50",
+      "page": "Tour of the home page",
+      "component": "text",
       "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
@@ -8293,6 +8703,26 @@
       "notes": null,
       "status": "verified"
     },
+    "Where the money goes, and whether it is more or less than before.": {
+      "key": "Where the money goes, and whether it is more or less than before.",
+      "context": "Text on: Tour of the home page",
+      "file": "lib/guide/tour.dart:56",
+      "page": "Tour of the home page",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "While adding a record, tap New category and type a name. Fitting pictures come first.": {
+      "key": "While adding a record, tap New category and type a name. Fitting pictures come first.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:68",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "White": {
       "key": "White",
       "context": "Color name option shared by the keyboard background, button, and text color dropdowns",
@@ -8301,6 +8731,16 @@
       "component": "Color dropdown option",
       "meaning": "The color white, used as a fixed color choice for keyboard customization",
       "notes": "Simple color name",
+      "status": "verified"
+    },
+    "Widgets show your budget or totals on the home screen of your phone.": {
+      "key": "Widgets show your budget or totals on the home screen of your phone.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:248",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Wish list": {
@@ -8339,6 +8779,16 @@
       "file": "lib/finance/goal-sheets.dart:59",
       "page": "Finance > Goals",
       "component": "label of a value",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "With a day selected, ＋ adds the record to that day.": {
+      "key": "With a day selected, ＋ adds the record to that day.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:99",
+      "page": "Settings > Tutorial",
+      "component": "text",
       "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
@@ -8432,6 +8882,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Your records are stored on this device only.": {
+      "key": "Your records are stored on this device only.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:230",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
     },
     "apostrophe": {
       "key": "apostrophe",
@@ -8531,6 +8991,26 @@
       "component": "SliderCustomizationItem group subtitle",
       "meaning": "Explains what the four sliders under it change",
       "notes": "Keep the four nouns consistent with the individual slider labels in the same locale.",
+      "status": "verified"
+    },
+    "Turn on the automatic backup and choose every day, week or month.": {
+      "key": "Turn on the automatic backup and choose every day, week or month.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:209",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Tutorial": {
+      "key": "Tutorial",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-page.dart:20, lib/settings/settings-page.dart:188",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Explains how to use the app; settings row and page title",
+      "notes": null,
       "status": "verified"
     },
     "Blur": {
@@ -8846,6 +9326,26 @@
       "notes": "Short, fits beside the date range in the image header",
       "status": "verified"
     },
+    "Money for bad times. Choose how many months it should last.": {
+      "key": "Money for bad times. Choose how many months it should last.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:164",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Money without a purpose is general savings. Use it whenever you like.": {
+      "key": "Money without a purpose is general savings. Use it whenever you like.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:135",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "No wallet": {
       "key": "No wallet",
       "context": "Label for the wallet column node grouping records that have no wallet assigned (wallet flow mode)",
@@ -8876,6 +9376,16 @@
       "notes": "Keep short; opposite of Deficit; fits inside a diagram node",
       "status": "verified"
     },
+    "Savings, funds, wishes, milestones and stocks.": {
+      "key": "Savings, funds, wishes, milestones and stocks.",
+      "context": "Text on: Tour of the home page",
+      "file": "lib/guide/tour.dart:62",
+      "page": "Tour of the home page",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Uncategorized": {
       "key": "Uncategorized",
       "context": "Category node label for records that have no category assigned",
@@ -8884,6 +9394,26 @@
       "component": "Sankey node label",
       "meaning": "Records without a category",
       "notes": "Short label for a diagram node",
+      "status": "verified"
+    },
+    "Under Customization you can change the language, the colors and the home page.": {
+      "key": "Under Customization you can change the language, the colors and the home page.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:239",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
+    "Under Customization you can lock the app with your PIN or fingerprint.": {
+      "key": "Under Customization you can lock the app with your PIN or fingerprint.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:229",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
       "status": "verified"
     },
     "Composition": {
@@ -8960,6 +9490,16 @@
       "page": "Export Sankey",
       "component": "bottom sheet subtitle above checkbox list",
       "meaning": "Pick the detail items visible in the diagram",
+      "notes": null,
+      "status": "verified"
+    },
+    "Choose who pays: general savings or a fund.": {
+      "key": "Choose who pays: general savings or a fund.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:174",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
     },
@@ -9163,6 +9703,16 @@
       "notes": null,
       "status": "verified"
     },
+    "Aim for total assets, months of emergency fund or dividends, or make up your own goal.": {
+      "key": "Aim for total assets, months of emergency fund or dividends, or make up your own goal.",
+      "context": "Row or page title on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:184",
+      "page": "Settings > Tutorial",
+      "component": "row or page title",
+      "meaning": "Says exactly what the English text says",
+      "notes": null,
+      "status": "verified"
+    },
     "Titles": {
       "key": "Titles",
       "context": "Switch label enabling the optional Titles column at the end of the Sankey expense side",
@@ -9170,6 +9720,16 @@
       "page": "Export Sankey",
       "component": "SwitchListTile label",
       "meaning": "Split expenses by record title in a final column",
+      "notes": null,
+      "status": "verified"
+    },
+    "To stop it, delete it from the recurrent records in the settings.": {
+      "key": "To stop it, delete it from the recurrent records in the settings.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:80",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
     },
@@ -9200,6 +9760,16 @@
       "page": "Settings > Restore Backup",
       "component": "Restore confirmation dialog",
       "meaning": "Before starting the existing merge restore, explain the effect on the local data.",
+      "notes": null,
+      "status": "verified"
+    },
+    "Restoring shows what will change before anything is written.": {
+      "key": "Restoring shows what will change before anything is written.",
+      "context": "Text on: Settings > Tutorial",
+      "file": "lib/guide/guide-topics.dart:211",
+      "page": "Settings > Tutorial",
+      "component": "text",
+      "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
     },

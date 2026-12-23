@@ -17,6 +17,11 @@ class ProductDefaults {
     try {
       final wallets = await ServiceConfig.database.getAllWallets();
       final records = await ServiceConfig.database.getAllRecords();
+      // Before the rest: without the tour a new user would only see an empty
+      // page. Anyone with records already knows the app.
+      if (records.isEmpty) {
+        await prefs.setBool(PreferencesKeys.tourPending, true);
+      }
       await applyTo(
         prefs,
         activeWallets: wallets.where((w) => !w.isArchived).length,

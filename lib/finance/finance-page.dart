@@ -17,7 +17,7 @@ import 'package:piggybank/services/logger.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/theme/astra-colors.dart';
 
-enum _Section { savings, goals, assets }
+enum FinanceSection { savings, goals, assets }
 
 /// Savings by purpose, wishes and milestones, and everything the user owns.
 class FinancePage extends StatefulWidget {
@@ -33,7 +33,7 @@ class FinancePage extends StatefulWidget {
 class FinancePageState extends State<FinancePage> {
   static final _logger = Logger.withContext('FinancePage');
 
-  _Section _section = _Section.savings;
+  FinanceSection _section = FinanceSection.savings;
   FinanceSummary? _summary;
   bool _failed = false;
   int _request = 0;
@@ -43,6 +43,9 @@ class FinancePageState extends State<FinancePage> {
     super.initState();
     reload();
   }
+
+  /// Lets the tutorial open one part directly.
+  void show(FinanceSection section) => setState(() => _section = section);
 
   Future<void> reload() async {
     final request = ++_request;
@@ -93,11 +96,11 @@ class FinancePageState extends State<FinancePage> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           children: [
-            SegmentedPill<_Section>(
+            SegmentedPill<FinanceSection>(
               options: {
-                _Section.savings: 'Deposits'.i18n,
-                _Section.goals: 'Goals'.i18n,
-                _Section.assets: 'Assets'.i18n,
+                FinanceSection.savings: 'Deposits'.i18n,
+                FinanceSection.goals: 'Goals'.i18n,
+                FinanceSection.assets: 'Assets'.i18n,
               },
               selected: _section,
               onSelected: (section) => setState(() => _section = section),
@@ -115,9 +118,9 @@ class FinancePageState extends State<FinancePage> {
               )
             else
               ...switch (_section) {
-                _Section.savings => _savings(summary),
-                _Section.goals => _goals(summary),
-                _Section.assets => _assets(summary),
+                FinanceSection.savings => _savings(summary),
+                FinanceSection.goals => _goals(summary),
+                FinanceSection.assets => _assets(summary),
               },
             const BottomBarSpacer(extra: 0),
           ],
@@ -497,7 +500,7 @@ class FinancePageState extends State<FinancePage> {
               title: 'Deposits'.i18n,
               subtitle: !s.isTracking ? 'Not entered yet'.i18n : null,
               amount: shownMoney(s.cash),
-              onTap: () => setState(() => _section = _Section.savings),
+              onTap: () => setState(() => _section = FinanceSection.savings),
             ),
             if (p.etfValue > 0)
               MoneyRow(

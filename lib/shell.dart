@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,8 @@ import 'package:piggybank/components/floating-bar/floating-bar-items.dart';
 import 'package:piggybank/components/floating-bar/floating-bar-tuning.dart';
 import 'package:piggybank/components/tab-destination.dart';
 import 'package:piggybank/components/tab-route-tracker.dart';
+import 'package:piggybank/guide/guide-page.dart';
+import 'package:piggybank/guide/tour.dart';
 import 'package:piggybank/helpers/amount-input-utils.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/records/records-page.dart';
@@ -313,14 +316,73 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
       final type = _pendingAdd;
       if (!mounted || !_unlocked || _lockScreenOpen || type == null) return;
       _pendingAdd = null;
-      _openAdd(type: type);
+      openAdd(type: type);
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
+  bool _tourOpen = false;
+
+  /// A new installation begins with the tour, unless the app was opened to
+  /// add a record; then it waits for the next start.
+  void _startFirstTour() {
+    final prefs = ServiceConfig.sharedPreferences;
+    if (!(prefs?.getBool(PreferencesKeys.tourPending) ?? false)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _pendingAdd == null && !_addOpen) startTour();
+    });
+  }
+
+  /// Points at the main controls of the home page. Safe to call from any page
+  /// of a tab.
+  Future<void> startTour() async {
+    if (_tourOpen) return;
+    _tourOpen = true;
+    var readMore = false;
+    try {
+      // The records may take a moment; the welcome does not wait for them.
+      unawaited(showHome());
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      readMore = await showTour(context);
+      // Only now: a tour cut short by a closed app is offered again.
+      await ServiceConfig.sharedPreferences?.remove(
+        PreferencesKeys.tourPending,
+      );
+    } finally {
+      _tourOpen = false;
+    }
+    if (!mounted || !readMore) return;
+    await _currentNavigator?.push<void>(
+      MaterialPageRoute(builder: (_) => const GuidePage()),
+    );
+  }
+
+  Future<void> showHome() => _showTab(_homeTab);
+  Future<void> showCalendar() => _showTab(_calendarTab);
+  Future<void> showInsights() => _showTab(_insightsTab);
+
+  Future<void> showFinance(FinanceSection section) async {
+    final refreshed = _showTab(_financeTab);
+    // A tab opened for the first time exists after the next frame.
+    if (_tabFinanceKey.currentState == null) {
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    _tabFinanceKey.currentState?.show(section);
+    await refreshed;
+  }
+
+  /// Leaves the open pages of the current tab and shows the first page of
+  /// [tab].
+  Future<void> _showTab(int tab) {
+    _currentNavigator?.popUntil((route) => route.isFirst);
+    _navigatorKeys[tab].currentState?.popUntil((route) => route.isFirst);
+    return _selectDestination(tab);
+  }
+
   bool _addOpen = false;
 
-  Future<void> _openAdd({
+  Future<void> openAdd({
     CategoryType type = CategoryType.expense,
     DateTime? date,
   }) async {
@@ -462,6 +524,7 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
           if (!_unlocked) {
             _unlocked = true;
             _openPendingAdd();
+            _startFirstTour();
           }
           return _buildMainUI(context);
         }
@@ -611,14 +674,14 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
           _homeTab,
           () => TabRecords(
             key: _tabRecordsKey,
-            onAdd: (date) => _openAdd(date: date),
+            onAdd: (date) => openAdd(date: date),
           ),
         ),
         _tab(
           _calendarTab,
           () => CalendarPage(
             key: _tabCalendarKey,
-            onAdd: (date) => _openAdd(date: date),
+            onAdd: (date) => openAdd(date: date),
           ),
         ),
         _tab(_insightsTab, () => InsightsPage(key: _tabInsightsKey)),
@@ -652,7 +715,7 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
       final day = _currentIndex == _calendarTab
           ? _tabCalendarKey.currentState?.selectedDay
           : null;
-      return _openAdd(date: day);
+      return openAdd(date: day);
     }
     if (logicalIndex == _currentIndex) {
       _currentNavigator?.popUntil((route) => route.isFirst);

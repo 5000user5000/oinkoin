@@ -174,4 +174,7 @@ class PreferencesKeys {
   // Home screen budget widgets: pinned widget instance id -> budget id.
   // Device- and launcher-specific, never exported.
   static const homeWidgetBudgetMap = 'homeWidgetBudgetMap';
+
+  // Set on a new installation until the tour was seen. Never exported.
+  static const tourPending = 'tourPending';
 }

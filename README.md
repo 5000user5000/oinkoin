@@ -24,7 +24,15 @@
 | :---: | :---: | :---: | :---: |
 | <img src="docs/images/category.png" width="200" alt="新增分類，內建圖示依用途分組"> | <img src="docs/images/period.png" width="200" alt="展開整年的月份按鈕"> | <img src="docs/images/calendar.png" width="200" alt="日曆，顯示每天的支出"> | <img src="docs/images/budget.png" width="200" alt="用拉桿調整每月預算"> |
 
+| 第一次開啟的導覽 | 新手教學 | 每個功能的步驟 |
+| :---: | :---: | :---: |
+| <img src="docs/images/tour.png" width="200" alt="導覽點亮記一筆按鈕，旁邊有一句說明"> | <img src="docs/images/guide.png" width="200" alt="新手教學，依主題列出每個功能"> | <img src="docs/images/guide_topic.png" width="200" alt="里程碑的使用步驟，下方有去試試按鈕"> |
+
 ## 功能
+
+**第一次使用**
+- 第一次打開時有不到一分鐘的導覽，隨時可以略過。
+- 「設定 → 新手教學」列出每個功能的步驟，按「去試試」就會帶你到那個畫面。
 
 **記帳**
 - 金額、分類、日期、備註都在同一頁，可以連續記好幾筆。
