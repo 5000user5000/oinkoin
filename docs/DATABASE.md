@@ -2,7 +2,7 @@
 
 ## 現有 schema
 
-Android 上使用 app 私有資料庫路徑，檔名 `movements.db`。[SqliteDatabase](../lib/services/database/sqlite-database.dart) 目前版號 **40**（Phase 0 的基線為 v37）。[SQLite migration service](../lib/services/database/sqlite-migration-service.dart) 定義以下九張表。初始 seed 建立預設分類、帳本和錢包。
+Android 上使用 app 私有資料庫路徑，檔名 `movements.db`。[SqliteDatabase](../lib/services/database/sqlite-database.dart) 目前版號 **40**（Phase 0 的基線為 v37）。[SQLite migration service](../lib/services/database/sqlite-migration-service.dart) 定義以下九張表。新安裝只建立預設帳本和錢包，不預建分類。
 
 | 表 | 主鍵 | 主要內容與關聯 |
 | --- | --- | --- |

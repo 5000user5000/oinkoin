@@ -88,7 +88,7 @@
 目前沒有上架，需要自行建置。先準備 Flutter 和 Android SDK，再執行：
 
 ```sh
-git clone https://github.com/5000user5000/oinkoin.git
+git clone -b astra-ledger https://github.com/5000user5000/oinkoin.git
 cd oinkoin
 flutter pub get --enforce-lockfile
 flutter build apk --debug --flavor dev --target-platform android-arm64

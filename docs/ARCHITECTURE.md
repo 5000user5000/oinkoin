@@ -2,7 +2,7 @@
 
 ## 現有基線
 
-本次稽核的 Oinkoin 基線為 `1.22.0+8170`、提交 `d77b44a2`。本地分支和本地的 `origin/master` 指向同一提交，提交及檔案樹與先前核對的 [Oinkoin 官方提交](https://github.com/emavgl/oinkoin/commit/d77b44a25b7ed458f69317ff438140824cd915b9) 一致。稽核開始時未發現已追蹤的產品程式修改。工作區有使用者的歷史明細與彙總，之後加入 `PROJECT_SPEC.md`；若另一分支或 APK 帶有個人化程式，本次基線無法反映其差異。
+本次稽核的 Oinkoin 基線為 `1.22.0+8170`、提交 `d77b44a2`。本地分支和本地的 `origin/master` 指向同一提交，提交及檔案樹與先前核對的 [Oinkoin 官方提交](https://github.com/emavgl/oinkoin/commit/d77b44a25b7ed458f69317ff438140824cd915b9) 一致。稽核開始時未發現已追蹤的產品程式修改。之後加入 `PROJECT_SPEC.md`；若另一分支或 APK 帶有個人化程式，本次基線無法反映其差異。
 
 | 區域 | 現有責任與入口 |
 | --- | --- |

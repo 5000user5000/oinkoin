@@ -2,7 +2,9 @@
 
 ## Phase 0 現有行為
 
-- SQLite 與偏好留在 Android 應用程式資料目錄。靜態追查未看到 App 主路徑的帳務上傳、廣告 SDK、遙測整合或銀行登入。公告從包內素材載入，支援、評價、隱私連結與貢獻者頁可交給外部程式開啟。套件鎖定有間接 `http`；有套件及權限本身不等於執行時會上傳。先前以 OSV 的 Pub feed 比對兩份鎖檔，當時無已列版本命中。實際 release 的原生相依、合併後 manifest、行為與 APK 簽章仍需驗證。[公告載入](../lib/services/communication-service.dart) · [支援頁](../lib/settings/feedback-page.dart)
+這一節是改版前的紀錄，部分內容已不適用，例如 Pro、F-Droid 版現在沒有移除網路權限，公告與回饋入口也已移除。目前的行為以「改版後的狀態」為準。
+
+- SQLite 與偏好留在 Android 應用程式資料目錄。靜態追查未看到 App 主路徑的帳務上傳、廣告 SDK、遙測整合或銀行登入。公告從包內素材載入，支援、評價、隱私連結與貢獻者頁可交給外部程式開啟。套件鎖定有間接 `http`；有套件及權限本身不等於執行時會上傳。先前以 OSV 的 Pub feed 比對兩份鎖檔，當時無已列版本命中。實際 release 的原生相依、合併後 manifest、行為與 APK 簽章仍需驗證。
 - 主 manifest 宣告 `INTERNET` 及生物辨識權限。Pro、Alpha、F-Droid 原始設定移除網路權限；debug/profile 也有開發用網路宣告。[主 manifest](../android/app/src/main/AndroidManifest.xml) · [F-Droid manifest](../android/app/src/fdroid/AndroidManifest.xml)
 - Android 原始 manifest 未定義 `allowBackup`、`fullBackupContent` 或 `dataExtractionRules`。在支援的裝置和備份設定下，系統備份可處理資料庫、偏好和部分 App 檔案。Android 12 以上部分製造商仍會進行裝置間移轉，即使停用雲端備份。正式版本需設符合版本的排除規則，並在 vivo 檢查系統備份和換機路徑。[Android Auto Backup](https://developer.android.com/identity/data/autobackup) · [Android 備份安全指引](https://developer.android.com/privacy-and-security/risks/backup-best-practices)
 - CSV 解析與備份／還原診斷可能記錄金額、資料值、路徑或錢包名稱。Talker 保存歷史並可在設定開啟。App 鎖是 UI 驗證，資料庫、桌面小工具及可分享的檔案有各自的資料邊界。快速記帳捷徑另走根導覽，與 App 鎖的冷啟動時序需用合成資料在實機驗收。[記錄器](../lib/services/logger.dart) · [CSV 匯入](../lib/services/csv_import_service.dart) · [捷徑](../lib/main.dart) · [App 鎖](../lib/shell.dart)
@@ -19,12 +21,20 @@
   - 只採用格式正確的正數價格。任何錯誤都保留原本的價格。
   - 沒有排程，也不會在開啟頁面時自動更新。一小時內重按不會再下載。
 - 設定 `allowBackup="false"`、`fullBackupContent="false"`，並以 [data_extraction_rules.xml](../android/app/src/main/res/xml/data_extraction_rules.xml) 排除 Android 12 以上的雲端備份與裝置轉移。換手機請使用 App 的備份與還原。廠牌自有的換機工具仍待實機確認。
-- 資料庫、錢包與備份清理的日誌不記錄金額、名稱與標題。
+- 資料庫、錢包與備份的日誌不記錄金額、交易標題與錢包名稱。新增或點選標籤時，標籤名稱會寫進日誌。日誌可在設定中查看。
 - 匯出檔放在暫存目錄 `astra_export`，下次匯出前清除上一次的檔案。
 - App 本身不排程背景工作，也不輪詢。合併後的 manifest 仍有 `WAKE_LOCK`、`RECEIVE_BOOT_COMPLETED`、`FOREGROUND_SERVICE` 和 `ACCESS_NETWORK_STATE`，來自桌面小工具套件使用的 WorkManager。
 - 固定存檔預設不加密，存在共用資料夾時，其他取得檔案權限的 App 可能讀得到。備份含完整帳務，建議開啟「備份加密」。
 
 以上各點說明程式碼現況，驗證範圍見 [TESTING](TESTING.md)。上面「Phase 0 現有行為」保留為改版前的紀錄。
+
+## 已知弱點
+
+- 備份加密：密碼只經過一次 SHA-256，沒有加鹽，短密碼容易被暴力猜出。加密沒有防竄改檢查。請使用長密碼。
+- 畫面沒有阻擋截圖，切換 App 的預覽可能露出金額。
+- App 鎖預設關閉，而且只擋畫面。手機裡的資料庫沒有加密。
+- 目前只有除錯金鑰簽署的測試版 APK，可被除錯。開啟 USB 除錯時，已獲授權的電腦能讀出帳本。長期使用前應改用正式簽章版。
+- 套件漏洞比對只涵蓋 Dart 套件，沒有涵蓋 Android 原生相依套件，也沒有做過滲透測試。
 
 ## 後續安全驗收
 
