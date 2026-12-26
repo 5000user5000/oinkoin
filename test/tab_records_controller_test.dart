@@ -913,14 +913,17 @@ void main() {
       // The records page refreshes after cold start, on resume and on tab
       // changes without awaiting the previous refresh, so several refreshes
       // can run at the same time (discussion #463).
-      final now = DateTime.now();
-      final startOfToday = DateTime(now.year, now.month, now.day);
+      //
+      // Due right now. "Today" is read in the time zone the records use, which
+      // is a different day than on this computer for part of the day.
+      final dueNow = DateTime.now().toUtc();
+      final now = createTzDateTime(dueNow, ServiceConfig.localTimezone);
       await database.addRecurrentRecordPattern(
         RecurrentRecordPattern(
           1500.0,
           'IG Metall',
           testCategory,
-          startOfToday.toUtc(),
+          dueNow,
           RecurrentPeriod.EveryMonth,
         ),
       );

@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybank/models/category-type.dart';
+import 'package:piggybank/models/category.dart';
 import 'package:piggybank/models/profile.dart';
 import 'package:piggybank/models/wallet.dart';
 import 'package:piggybank/services/database/database-interface.dart';
@@ -113,8 +115,16 @@ void main() {
     SqliteDatabase sqliteDb = ServiceConfig.database as SqliteDatabase;
     final rawDb = (await sqliteDb.database)!;
 
+    // A new ledger starts without categories.
+    await db.addCategory(
+      Category('House', categoryType: CategoryType.expense),
+    );
+    await db.addCategory(
+      Category('Salary', categoryType: CategoryType.income),
+    );
+
     final categoriesBefore = await rawDb.query('categories');
-    expect(categoriesBefore.length, greaterThan(0));
+    expect(categoriesBefore.length, 2);
 
     await db.deleteDatabase();
 
