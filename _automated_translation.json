@@ -2702,10 +2702,10 @@
     },
     "Drag to change the order": {
       "key": "Drag to change the order",
-      "context": "Tooltip on: Finance",
-      "file": "lib/finance/finance-page.dart:336",
-      "page": "Finance",
-      "component": "tooltip",
+      "context": "Tooltip on the drag handles of wishes and categories; also a step in the Categories tutorial",
+      "file": "lib/finance/finance-page.dart, lib/categories/categories-list.dart, lib/guide/guide-topics.dart",
+      "page": "Finance, Categories, Tutorial",
+      "component": "tooltip, tutorial step",
       "meaning": "Says exactly what the English text says",
       "notes": null,
       "status": "verified"
@@ -3682,13 +3682,13 @@
     },
     "Edit": {
       "key": "Edit",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
+      "context": "Generic edit action for profiles, funds, goals and budgets; also the button beside the category heading while adding a record, which opens the category list",
+      "file": "lib/records/add-record-page.dart",
+      "page": "Add record",
+      "component": "text button",
+      "meaning": "Change the thing shown",
+      "notes": "Verb, keep it short",
+      "status": "verified"
     },
     "Edit Custom Currency": {
       "key": "Edit Custom Currency",
@@ -6358,13 +6358,13 @@
     },
     "Record name": {
       "key": "Record name",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
+      "context": "Pill and text field label for the short name of a record",
+      "file": "lib/records/add-record-page.dart",
+      "page": "Add record",
+      "component": "pill button, TextField label",
+      "meaning": "Short name of the transaction, separate from the longer note",
       "notes": null,
-      "status": "pending"
+      "status": "verified"
     },
     "Records": {
       "key": "Records",
@@ -9135,8 +9135,8 @@
     },
     "Note": {
       "key": "Note",
-      "context": "Checkbox label in the record subtitle dialog for showing the record note/description.",
-      "file": "lib/settings/record-subtitle-customization-item.dart",
+      "context": "Checkbox label in the record subtitle dialog for showing the record note/description. Also the pill and text field for the note while adding a record.",
+      "file": "lib/settings/record-subtitle-customization-item.dart, lib/records/add-record-page.dart",
       "page": "Settings > Customization > Homepage settings > Record subtitle dialog",
       "component": "checkbox label",
       "meaning": "The note/description attached to the transaction",

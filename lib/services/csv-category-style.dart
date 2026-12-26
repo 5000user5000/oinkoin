@@ -97,6 +97,8 @@ class CsvCategoryStyle {
   };
 
   static final _stickers = <IconData, String>{
+    FontAwesomeIcons.breadSlice.data: 'toast',
+    FontAwesomeIcons.drumstickBite.data: 'plate',
     FontAwesomeIcons.burger.data: 'bento',
     FontAwesomeIcons.mugSaucer.data: 'tea',
     FontAwesomeIcons.basketShopping.data: 'groceries',

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:piggybank/categories/categories-tab-page-edit.dart';
 import 'package:piggybank/categories/categories-tab-page-view.dart';
 import 'package:piggybank/categories/category-editor-page.dart';
 import 'package:piggybank/components/astra-controls.dart';
@@ -9,6 +11,7 @@ import 'package:piggybank/finance/source-picker.dart';
 import 'package:piggybank/helpers/date_picker_utils.dart';
 import 'package:piggybank/helpers/datetime-utility-functions.dart';
 import 'package:piggybank/helpers/intl-locale-utils.dart';
+import 'package:piggybank/helpers/list-utility-functions.dart';
 import 'package:piggybank/helpers/new-record-wallet.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/i18n.dart';
@@ -31,6 +34,7 @@ import 'package:piggybank/services/sticker-catalog.dart';
 import 'package:piggybank/settings/constants/preferences-keys.dart';
 import 'package:piggybank/theme/astra-colors.dart';
 import 'package:piggybank/wallets/wallet-picker-page.dart';
+import 'package:reorderable_grid/reorderable_grid.dart';
 
 /// Records an expense or income on one screen: amount, category, details.
 ///
@@ -75,6 +79,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
   /// Local date and time picked by the user; null means the moment of saving.
   DateTime? _moment;
   late String _title = widget.initialTitle ?? '';
+  String _note = '';
   Set<String> _tags = {};
   RecurrentPeriod? _repeat;
   CustomIntervalSelection? _customInterval;
@@ -135,13 +140,13 @@ class _AddRecordPageState extends State<AddRecordPage> {
         .whereType<Category>()
         .where((category) => !category.isArchived)
         .toList();
-    // Most used first, so everyday categories need no scrolling. Dart's sort
-    // is not stable: equal counts fall back to the user's own order.
+    // The user's own order wins. Until they arrange a type, its most used
+    // categories come first, so everyday ones need no scrolling.
     categories.sort((a, b) {
-      final used = (b.recordCount ?? 0).compareTo(a.recordCount ?? 0);
-      if (used != 0) return used;
       final order = (a.sortOrder ?? 0).compareTo(b.sortOrder ?? 0);
-      return order != 0 ? order : a.name!.compareTo(b.name!);
+      if (order != 0) return order;
+      final used = (b.recordCount ?? 0).compareTo(a.recordCount ?? 0);
+      return used != 0 ? used : a.name!.compareTo(b.name!);
     });
     if (!mounted) return;
     setState(() {
@@ -226,6 +231,35 @@ class _AddRecordPageState extends State<AddRecordPage> {
     if (mounted) await _load();
   }
 
+  /// Moves one of [options], the categories of the current type as shown.
+  Future<void> _moveCategory(List<Category> options, int from, int to) async {
+    final ordered = moveListItem(options, from, to);
+    setState(() {
+      for (final (i, category) in ordered.indexed) {
+        category.sortOrder = i;
+      }
+      _categories = [
+        ...ordered,
+        for (final category in _categories!)
+          if (!ordered.contains(category)) category,
+      ];
+    });
+    try {
+      await _database.resetCategoryOrderIndexes(ordered);
+    } catch (e, st) {
+      _logger.handle(e, st, 'Could not save the category order');
+      if (mounted) _notify('Could not save'.i18n);
+    }
+  }
+
+  Future<void> _editCategories() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => TabCategories(initialType: _type)),
+    );
+    if (mounted) await _load();
+  }
+
   Future<void> _save({required bool another}) async {
     if (_saving) return;
     final value = _amount.value;
@@ -250,6 +284,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
             // that turning the feature on later stays consistent.
             : (await _database.getDefaultWalletForProfile(profileId))?.id,
         profileId: profileId,
+        description: _note.isEmpty ? null : _note,
         allocation: _allocation,
         tags: _tags,
       );
@@ -284,6 +319,7 @@ class _AddRecordPageState extends State<AddRecordPage> {
       setState(() {
         _amount.clear();
         _title = '';
+        _note = '';
         _tags = {};
         _repeat = null;
         _customInterval = null;
@@ -427,7 +463,14 @@ class _AddRecordPageState extends State<AddRecordPage> {
     );
   }
 
-  Widget _details() {
+  Widget _details() => LayoutBuilder(
+    builder: (context, box) {
+      // Without room for a fixed row the details scroll, but still come first.
+      return _detailsColumn(fixedChips: box.maxHeight >= 300);
+    },
+  );
+
+  Widget _detailsColumn({required bool fixedChips}) {
     return Column(
       children: [
         Padding(
@@ -446,19 +489,27 @@ class _AddRecordPageState extends State<AddRecordPage> {
         ),
         _amountRow(),
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _categorySection(),
-                const SizedBox(height: 10),
-                Wrap(spacing: 8, runSpacing: 8, children: _chips()),
+          child: LayoutBuilder(
+            builder: (context, box) => CustomScrollView(
+              slivers: [
+                if (!fixedChips)
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverToBoxAdapter(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: _chips(),
+                      ),
+                    ),
+                  ),
+                ..._categorySlivers(box.maxWidth - 32),
               ],
             ),
           ),
         ),
         if (_amount.isEmpty && _title.isEmpty) _frequentRow(),
+        if (fixedChips) _chipRow(),
       ],
     );
   }
@@ -527,8 +578,9 @@ class _AddRecordPageState extends State<AddRecordPage> {
     );
   }
 
-  Widget _categorySection() {
-    final colors = AstraColors.of(context);
+  /// Heading and grid. The grid is part of the page's own scroll view, so
+  /// dragging a category to the edge scrolls on to the hidden ones.
+  List<Widget> _categorySlivers(double width) {
     final categories = _categories;
     final options = [
       for (final category in categories ?? <Category>[])
@@ -537,80 +589,118 @@ class _AddRecordPageState extends State<AddRecordPage> {
     final starters = categories != null && options.isEmpty
         ? StickerCatalog.startersFor(_type)
         : const <(String, String)>[];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: Text(
-                  starters.isEmpty
-                      ? 'Category'.i18n
-                      : 'Tap the ones you use to add them'.i18n,
-                  style: TextStyle(fontSize: 13.5, color: colors.muted),
+    final grid = SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: (width / 88).floor().clamp(3, 8),
+      mainAxisExtent: 84,
+    );
+    return [
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverToBoxAdapter(
+          child: _categoryHeading(starting: starters.isNotEmpty),
+        ),
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        sliver: options.isEmpty
+            ? SliverGrid(
+                gridDelegate: grid,
+                delegate: SliverChildListDelegate([
+                  for (final starter in starters)
+                    _categoryTile(
+                      starter.$1,
+                      StickerImage(
+                        asset: StickerCatalog.assetFor(starter.$2),
+                        size: 42,
+                      ),
+                      selected: false,
+                      onTap: () => _addCategory(starter),
+                    ),
+                ]),
+              )
+            : SliverReorderableGrid(
+                key: ValueKey(_type),
+                gridDelegate: grid,
+                itemCount: options.length,
+                onReorderStart: (_) => HapticFeedback.mediumImpact(),
+                onReorder: (from, to) => _moveCategory(options, from, to),
+                proxyDecorator: (child, _, __) => Material(
+                  color: AstraColors.of(context).card,
+                  elevation: 6,
+                  borderRadius: BorderRadius.circular(16),
+                  child: child,
+                ),
+                // Press and hold to move: a tap selects, a swipe scrolls.
+                itemBuilder: (_, i) => ReorderableGridDelayedDragStartListener(
+                  key: ValueKey(options[i].name),
+                  index: i,
+                  enabled: options.length > 1,
+                  child: _optionTile(options[i]),
                 ),
               ),
+      ),
+    ];
+  }
+
+  Widget _optionTile(Category category) => _categoryTile(
+    category.name!,
+    CategoryIconCircle(
+      categoryName: category.name,
+      iconEmoji: category.iconEmoji,
+      iconDataFromDefaultIconSet: category.icon,
+      backgroundColor: category.color,
+      circleSize: 42,
+    ),
+    selected: category == _category,
+    onTap: () => setState(() {
+      _selected[_type] = category;
+      // A stock belongs to a dividend, not to a salary.
+      if (Allocation.stockOf(_allocation) != null) {
+        _allocation = null;
+      }
+    }),
+  );
+
+  /// [starting] is true while only suggestions are shown.
+  Widget _categoryHeading({required bool starting}) => Row(
+    children: [
+      Expanded(
+        flex: starting ? 3 : 1,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text(
+            starting
+                ? 'Tap the ones you use to add them'.i18n
+                : 'Category'.i18n,
+            style: TextStyle(
+              fontSize: 13.5,
+              color: AstraColors.of(context).muted,
             ),
-            Expanded(
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton.icon(
-                  onPressed: _addCategory,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text('New category'.i18n),
-                ),
+          ),
+        ),
+      ),
+      Expanded(
+        flex: 3,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            if (_category != null)
+              TextButton(
+                onPressed: _editCategories,
+                child: Text('Edit'.i18n),
+              ),
+            Flexible(
+              child: TextButton.icon(
+                onPressed: _addCategory,
+                icon: const Icon(Icons.add, size: 18),
+                label: Text('New category'.i18n),
               ),
             ),
           ],
         ),
-        LayoutBuilder(
-          builder: (context, box) {
-            final columns = (box.maxWidth / 88).floor().clamp(3, 8);
-            return GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.zero,
-              crossAxisCount: columns,
-              childAspectRatio: (box.maxWidth / columns) / 84,
-              children: [
-                for (final category in options)
-                  _categoryTile(
-                    category.name!,
-                    CategoryIconCircle(
-                      categoryName: category.name,
-                      iconEmoji: category.iconEmoji,
-                      iconDataFromDefaultIconSet: category.icon,
-                      backgroundColor: category.color,
-                      circleSize: 42,
-                    ),
-                    selected: category == _category,
-                    onTap: () => setState(() {
-                      _selected[_type] = category;
-                      // A stock belongs to a dividend, not to a salary.
-                      if (Allocation.stockOf(_allocation) != null) {
-                        _allocation = null;
-                      }
-                    }),
-                  ),
-                for (final starter in starters)
-                  _categoryTile(
-                    starter.$1,
-                    StickerImage(
-                      asset: StickerCatalog.assetFor(starter.$2),
-                      size: 42,
-                    ),
-                    selected: false,
-                    onTap: () => _addCategory(starter),
-                  ),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 
   Widget _categoryTile(
     String name,
@@ -692,11 +782,36 @@ class _AddRecordPageState extends State<AddRecordPage> {
     );
   }
 
+  /// Always in view above the keypad, whatever the number of categories.
+  Widget _chipRow() => SizedBox(
+    height: 54,
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Row(
+        spacing: 8,
+        children: [
+          for (final chip in _chips())
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 200),
+              child: chip,
+            ),
+        ],
+      ),
+    ),
+  );
+
   List<Widget> _chips() => [
     PillButton(label: _momentLabel, onTap: _pickMoment),
     PillButton(
       label: _title.trim().isEmpty ? '＋ ${'Record name'.i18n}' : _title.trim(),
       onTap: _editTitle,
+    ),
+    PillButton(
+      label: _note.isEmpty
+          ? '＋ ${'Note'.i18n}'
+          : _note.replaceAll(RegExp(r'\s+'), ' '),
+      onTap: _editNote,
     ),
     PillButton(
       label: _repeat == null
@@ -784,6 +899,17 @@ class _AddRecordPageState extends State<AddRecordPage> {
     if (title != null && mounted) setState(() => _title = title);
   }
 
+  Future<void> _editNote() async {
+    final note = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => _NoteSheet(initial: _note),
+    );
+    if (note != null && mounted) setState(() => _note = note);
+  }
+
   Future<void> _pickRepeat() async {
     final picked = await showModalBottomSheet<(RecurrentPeriod?,)>(
       context: context,
@@ -845,7 +971,59 @@ class _AddRecordPageState extends State<AddRecordPage> {
   }
 }
 
-/// Short note, with earlier notes of the same category as suggestions.
+/// Free text of any length, on several lines when needed.
+class _NoteSheet extends StatefulWidget {
+  const _NoteSheet({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_NoteSheet> createState() => _NoteSheetState();
+}
+
+class _NoteSheetState extends State<_NoteSheet> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: EdgeInsets.fromLTRB(
+      16,
+      0,
+      16,
+      16 + MediaQuery.viewInsetsOf(context).bottom,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _controller,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 5,
+          keyboardType: TextInputType.multiline,
+          decoration: InputDecoration(
+            labelText: 'Note'.i18n,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: Text('OK'.i18n),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Record name, with earlier names of the same category as suggestions.
 class _TitleSheet extends StatefulWidget {
   const _TitleSheet({
     required this.initial,

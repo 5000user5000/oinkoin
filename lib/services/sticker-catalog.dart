@@ -140,7 +140,7 @@ class StickerCatalog {
     'fish': '魚',
     'apple': '水果',
     'groceries': '菜籃',
-    'plate': '餐具',
+    'plate': '餐盤',
     'coffee': '咖啡',
     'tea': '珍奶',
     'beer': '啤酒',

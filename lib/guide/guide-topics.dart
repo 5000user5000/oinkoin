@@ -69,6 +69,7 @@ List<GuideGroup> guideGroups() => [
           'While adding a record, tap New category and type a name. Fitting pictures come first.'
               .i18n,
           'A character or an emoji works as a picture too.'.i18n,
+          'Drag to change the order'.i18n,
           'Archive the ones you no longer use. Their records stay.'.i18n,
         ],
         open: _page(() => TabCategories()),

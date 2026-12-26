@@ -2,6 +2,7 @@ import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/models/category.dart';
 import 'package:piggybank/categories/category-editor-page.dart';
+import 'package:piggybank/helpers/list-utility-functions.dart';
 import 'package:piggybank/i18n.dart';
 
 import '../components/category_icon_circle.dart';
@@ -13,7 +14,11 @@ class CategoriesList extends StatefulWidget {
   final List<Category?> categories;
   final void Function()? callback;
 
-  CategoriesList(this.categories, {this.callback});
+  /// Called with the categories in their new order after a drag. Null hides
+  /// the drag handles.
+  final void Function(List<Category?>)? onReorder;
+
+  CategoriesList(this.categories, {this.callback, this.onReorder});
 
   @override
   CategoriesListState createState() => CategoriesListState();
@@ -28,21 +33,44 @@ class CategoriesListState extends State<CategoriesList> {
   final _biggerFont = const TextStyle(fontSize: 16.0);
 
   Widget _buildCategories() {
-    return ListView.separated(
-      separatorBuilder: (context, index) => const Divider(height: 1),
-      itemCount: widget.categories.length,
+    final categories = widget.categories;
+    final onReorder = widget.onReorder;
+    return ReorderableListView.builder(
+      buildDefaultDragHandles: false,
+      itemCount: categories.length,
+      onReorderItem: (from, to) =>
+          onReorder?.call(moveListItem(categories, from, to)),
       // The page has an "add category" button: keep the last row above it.
       padding: withBottomBarClearance(
         context,
         const EdgeInsets.fromLTRB(6, 6, 6, 6 + bottomBarFabSpace),
       ),
-      itemBuilder: /*1*/ (context, i) {
-        return _buildCategory(widget.categories[i]!);
-      },
+      itemBuilder: (context, i) => Column(
+        key: ValueKey(categories[i]!.name),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildCategory(
+            categories[i]!,
+            handle: onReorder == null || categories.length < 2
+                ? null
+                : ReorderableDragStartListener(
+                    index: i,
+                    child: Tooltip(
+                      message: 'Drag to change the order'.i18n,
+                      child: const SizedBox.square(
+                        dimension: 48,
+                        child: Icon(Icons.drag_handle),
+                      ),
+                    ),
+                  ),
+          ),
+          if (i < categories.length - 1) const Divider(height: 1),
+        ],
+      ),
     );
   }
 
-  Widget _buildCategory(Category category) {
+  Widget _buildCategory(Category category, {Widget? handle}) {
     return InkWell(
       onTap: () async {
         await Navigator.push(
@@ -64,6 +92,7 @@ class CategoriesListState extends State<CategoriesList> {
             overlayIcon: category.isArchived ? Icons.archive : null,
           ),
           title: Text(category.name!, style: _biggerFont),
+          trailing: handle,
         ),
       ),
     );

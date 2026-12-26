@@ -15,7 +15,11 @@ class TabCategories extends StatefulWidget {
   /// for incomes. It has a single Floating Button that, dependending from which
   /// tab you clicked, it open the EditCategory page passing the selected Category type.
 
-  TabCategories({Key? key}) : super(key: key);
+  /// The tab shown first.
+  final CategoryType initialType;
+
+  TabCategories({Key? key, this.initialType = CategoryType.expense})
+      : super(key: key);
 
   @override
   TabCategoriesState createState() => TabCategoriesState();
@@ -40,7 +44,9 @@ class TabCategoriesState extends State<TabCategories>
   void initState() {
     super.initState();
     titleBarStr = activeCategoryTitle;
-    _tabController = new TabController(length: 2, vsync: this);
+    _previousTabIndex = widget.initialType == CategoryType.expense ? 0 : 1;
+    _tabController = new TabController(
+        length: 2, vsync: this, initialIndex: _previousTabIndex);
     _tabController!.addListener(_handleTabChange);
     _fetchCategories().then((_) => _initializeSortPreference());
   }
@@ -294,6 +300,23 @@ class TabCategoriesState extends State<TabCategories>
     });
   }
 
+  /// Saves the order after a drag. The list being dragged may be sorted by
+  /// name or use: what the user sees then becomes their own order.
+  Future<void> _reorder(List<Category?> ordered) async {
+    for (final (i, category) in ordered.indexed) {
+      category!.sortOrder = i;
+    }
+    setState(() {
+      _selectedSortOption = SortOption.original;
+      _storedDefaultOption = SortOption.original;
+      _categories!.sort((a, b) => a!.sortOrder!.compareTo(b!.sortOrder!));
+    });
+    await database.resetCategoryOrderIndexes(ordered.cast<Category>());
+    // Otherwise the page would open with the old sorting and hide the change.
+    await ServiceConfig.sharedPreferences?.setInt(
+        PreferencesKeys.categoryListSortOption, SortOption.original.index);
+  }
+
   refreshCategories() async {
     await _fetchCategories();
     _applySort(_selectedSortOption);
@@ -392,7 +415,8 @@ class TabCategoriesState extends State<TabCategories>
                             element!.categoryType == CategoryType.expense &&
                             element.isArchived == showArchived)
                         .toList(),
-                    callback: refreshCategories)
+                    callback: refreshCategories,
+                    onReorder: showArchived ? null : _reorder)
                 : Container(),
             _categories != null
                 ? CategoriesList(
@@ -401,7 +425,8 @@ class TabCategoriesState extends State<TabCategories>
                             element!.categoryType == CategoryType.income &&
                             element.isArchived == showArchived)
                         .toList(),
-                    callback: refreshCategories)
+                    callback: refreshCategories,
+                    onReorder: showArchived ? null : _reorder)
                 : Container(),
           ],
         ),

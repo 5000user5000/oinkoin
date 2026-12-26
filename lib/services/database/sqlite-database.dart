@@ -2434,22 +2434,20 @@ class SqliteDatabase implements DatabaseInterface {
   Future<void> resetCategoryOrderIndexes(
     List<Category> orderedCategories,
   ) async {
-    final db = (await database)!;
     _logger.debug('Resetting order for ${orderedCategories.length} categories');
 
-    // Update the sortOrder of each category based on its index in the ordered list
-    for (int i = 0; i < orderedCategories.length; i++) {
-      Category category = orderedCategories[i];
-      int sortOrder =
-          i; // Index of category in the ordered list is the sortOrder
-
-      await db.update(
-        "categories",
-        {"sort_order": sortOrder},
-        where: "name = ? AND category_type = ?",
-        whereArgs: [category.name, category.categoryType!.index],
-      );
-    }
+    // The position in the list is the sort order. All or nothing, so two quick
+    // drags cannot mix their orders.
+    await _inTransaction((txn) async {
+      for (final (i, category) in orderedCategories.indexed) {
+        await txn.update(
+          "categories",
+          {"sort_order": i},
+          where: "name = ? AND category_type = ?",
+          whereArgs: [category.name, category.categoryType!.index],
+        );
+      }
+    });
     _notifyDatabaseChanged();
   }
 

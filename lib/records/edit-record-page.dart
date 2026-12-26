@@ -326,12 +326,9 @@ class EditRecordPageState extends State<EditRecordPage> {
   }
 
   Widget _createAddNoteCard() {
-    if (readOnly && record!.description == null) {
-      return Container();
-    }
     return Padding(
       padding:
-          const EdgeInsets.only(bottom: 40.0, top: 10, right: 16, left: 16),
+          const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1786,12 +1783,14 @@ class EditRecordPageState extends State<EditRecordPage> {
             _createReceivedAmountCard(),
             Divider(height: 1),
           ],
-          _createSourceCard(),
           _createDateAndRepeatCard(),
           Divider(height: 1),
+          if (!readOnly || record!.description != null) ...[
+            _createAddNoteCard(),
+            Divider(height: 1),
+          ],
+          _createSourceCard(),
           _createTagsSection(),
-          Divider(height: 1),
-          _createAddNoteCard(),
         ]),
       ),
     );

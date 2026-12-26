@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybank/models/category-type.dart';
+import 'package:piggybank/services/csv-category-style.dart';
 import 'package:piggybank/services/sticker-catalog.dart';
 
 void main() {
@@ -31,6 +33,18 @@ void main() {
     for (final name in ['衣服', '捷運', '電影', '房租', '薪水', '保險', '貓']) {
       expect(StickerCatalog.ids, containsAll(StickerCatalog.suggestionsFor(name)),
           reason: name);
+    }
+  });
+
+  test('meals have a picture, from an import or by name', () {
+    for (final (name, id) in [('早餐', 'toast'), ('晚餐', 'plate')]) {
+      final imported = CsvCategoryStyle.create(name, CategoryType.expense);
+      expect(
+        CsvCategoryStyle.stickerFor(
+            name, imported.icon, imported.color, imported.iconEmoji),
+        StickerCatalog.assetFor(id),
+      );
+      expect(StickerCatalog.suggestionsFor(name).first, id);
     }
   });
 

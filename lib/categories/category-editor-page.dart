@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:i18n_extension/i18n_extension.dart' show I18n;
 import 'package:piggybank/components/astra-controls.dart';
@@ -123,7 +125,7 @@ class _CategoryEditorPageState extends State<CategoryEditorPage> {
         lastUsed: old?.lastUsed,
         recordCount: old?.recordCount,
         isArchived: old?.isArchived ?? false,
-        sortOrder: old?.sortOrder ?? 0,
+        sortOrder: old?.sortOrder ?? await _nextSortOrder(),
       );
       if (old == null) {
         await _database.addCategory(category);
@@ -137,6 +139,16 @@ class _CategoryEditorPageState extends State<CategoryEditorPage> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// The end of the list once the user has arranged it, otherwise 0.
+  Future<int> _nextSortOrder() async {
+    final orders = [
+      for (final category in await _database.getAllCategories())
+        if (category!.categoryType == _type) category.sortOrder ?? 0,
+    ];
+    final last = orders.fold(0, max);
+    return last == 0 ? 0 : last + 1;
   }
 
   Future<bool> _confirm({
